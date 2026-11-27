@@ -56,8 +56,6 @@ public sealed class Service
     public static GaugeVisualizer GaugeVisualizer = null!;
     public static ICamera Camera = null!;
     public static IShadowcast Shadowcast = null!;
-    public static ActionTweaks.CustomCombos.SlotComboService? SlotCombos;
-    public static ActionTweaks.CustomCombos.ComboHotbarService? ComboHotbars;
 #pragma warning restore CA2211
 
     //public static SharpDX.Direct3D11.Device? Device = null;

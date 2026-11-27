@@ -240,6 +240,7 @@ public sealed class AIHints
     }
 
     // copy everything except actions to execute (which are cleared); keep in sync with Clear
+    // TODO: replace with codegen
     public void CopyFrom(AIHints other)
     {
         PathfindMapCenter = other.PathfindMapCenter;

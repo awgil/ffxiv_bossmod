@@ -45,7 +45,7 @@ public sealed partial class ConfigUI : IDisposable
     private readonly List<List<string>> _filterNodes = [];
     private readonly EventSubscriptions _subscriptions;
 
-    public ConfigUI(WorldState ws, DirectoryInfo? replayDir, RotationDatabase? rotationDB)
+    public ConfigUI(WorldState ws, DirectoryInfo? replayDir, RotationDatabase? rotationDB, ActionTweaks.CustomCombos.SlotComboService? slotCombos = null, ActionTweaks.CustomCombos.ComboHotbarService? comboHotbars = null)
     {
         _root = Service.Config;
         _ws = ws;
@@ -53,7 +53,7 @@ public sealed partial class ConfigUI : IDisposable
         _mv = new(rotationDB?.Plans, ws);
         _presets = rotationDB != null ? new(rotationDB) : null;
         _rotationDB = rotationDB;
-        _combos = new(ws, rotationDB);
+        _combos = new(ws, rotationDB, slotCombos, comboHotbars);
 
         _tabs.Add("About", _about.Draw);
         _tabs.Add("Settings", DrawSettings);

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
-public sealed unsafe class ComboHotbarService(IClientState clientState, IGameConfig gameConfig, ConfigRoot configRoot) : IHostedService, IDisposable
+public sealed unsafe class ComboHotbarService(IClientState clientState, IGameConfig gameConfig, IFramework framework, ConfigRoot configRoot) : IHostedService, IDisposable
 {
     public const int NormalBarSlots = 12;
 
@@ -54,12 +54,11 @@ public sealed unsafe class ComboHotbarService(IClientState clientState, IGameCon
         gameConfig.UiConfigChanged += OnUiConfigChanged;
         _configSubscription = _comboConfig.Modified.Subscribe(OnConfigModified);
 
-        _ = Service.Framework.Run(() =>
+        return framework.Run(() =>
         {
             _wasActive = IsActive;
             ApplyAll();
         }, cancellationToken);
-        return Task.CompletedTask;
     }
 
     Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

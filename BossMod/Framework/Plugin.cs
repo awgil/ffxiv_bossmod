@@ -104,8 +104,6 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
 
             Service.Camera = scope.Resolve<ICamera>();
             Service.Shadowcast = scope.Resolve<IShadowcast>();
-            Service.SlotCombos = scope.ResolveOptional<SlotComboService>();
-            Service.ComboHotbars = scope.ResolveOptional<ComboHotbarService>();
 
             Service.WindowSystem = scope.Resolve<IWindowSystemFactory>().Create("vbm");
         });

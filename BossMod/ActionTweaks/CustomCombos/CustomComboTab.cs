@@ -6,7 +6,7 @@ using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
-public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db)
+public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, SlotComboService? slotCombos, ComboHotbarService? hotbars)
 {
     public const string Name = "Custom Combos";
 
@@ -19,10 +19,26 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db)
     private readonly CustomComboConfig _config = Service.Config.Get<CustomComboConfig>();
     private (uint Bar, uint Slot)? _selected;
     private string _actionSearch = "";
+    private readonly ComboHotbarsEditor? _hotbarsEditor = hotbars != null ? new(hotbars) : null;
 
-    public bool Visible => _config.Enabled;
+    public bool Visible => slotCombos != null && _config.Enabled || _hotbarsEditor != null && _config.Hotbars.Enabled;
 
     public void Draw()
+    {
+        using var tabs = ImRaii.TabBar("combotabs");
+        if (!tabs)
+            return;
+        if (slotCombos != null && _config.Enabled)
+            using (var tab = ImRaii.TabItem("Slot combos"))
+                if (tab)
+                    DrawSlotCombos(slotCombos);
+        if (_hotbarsEditor != null && _config.Hotbars.Enabled)
+            using (var tab = ImRaii.TabItem("Combo hotbars"))
+                if (tab)
+                    _hotbarsEditor.Draw(_config);
+    }
+
+    private void DrawSlotCombos(SlotComboService slotCombos)
     {
         var m = RaptureHotbarModule.Instance();
         var player = ws.Party.Player();
@@ -42,16 +58,16 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db)
                 ImGui.TableSetupColumn("Hotbars", ImGuiTableColumnFlags.WidthFixed, gridWidth);
                 ImGui.TableSetupColumn("Details");
                 ImGui.TableNextColumn();
-                DrawHotbars(m, iconSize);
+                DrawHotbars(m, slotCombos, iconSize);
                 ImGui.TableNextColumn();
-                modified |= DrawDetails(m, player);
+                modified |= DrawDetails(m, slotCombos, player);
             }
         }
         if (modified)
             _config.Modified.Fire();
     }
 
-    private void DrawHotbars(RaptureHotbarModule* m, Vector2 iconSize)
+    private void DrawHotbars(RaptureHotbarModule* m, SlotComboService slotCombos, Vector2 iconSize)
     {
         using var child = ImRaii.Child("##hotbars", new(0, ImGui.GetContentRegionAvail().Y));
         if (!child)
@@ -68,15 +84,15 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db)
             {
                 if (slot > 0)
                     ImGui.SameLine(0, slot % 4 == 0 ? 6 * ImGuiHelpers.GlobalScale : 2 * ImGuiHelpers.GlobalScale);
-                DrawSlot(m, bar, slot, iconSize);
+                DrawSlot(m, slotCombos, bar, slot, iconSize);
             }
         }
     }
 
-    private void DrawSlot(RaptureHotbarModule* m, uint bar, uint slot, Vector2 size)
+    private void DrawSlot(RaptureHotbarModule* m, SlotComboService slotCombos, uint bar, uint slot, Vector2 size)
     {
         var s = m->Hotbars[(int)bar].GetHotbarSlot(slot);
-        var combo = Service.SlotCombos?.Find(m, bar, slot);
+        var combo = slotCombos.Find(m, bar, slot);
         var pos = ImGui.GetCursorScreenPos();
         var dl = ImGui.GetWindowDrawList();
         dl.AddRectFilled(pos, pos + size, ColorEmpty);
@@ -90,7 +106,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db)
         dl.AddRect(pos, pos + size, color, 0, ImDrawFlags.None, selected || combo != null ? 3 : 1);
     }
 
-    private bool DrawDetails(RaptureHotbarModule* m, Actor player)
+    private bool DrawDetails(RaptureHotbarModule* m, SlotComboService slotCombos, Actor player)
     {
         using var child = ImRaii.Child("##details", new(0, ImGui.GetContentRegionAvail().Y));
         if (!child)
@@ -145,7 +161,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db)
         ImGui.SameLine();
         modified |= ImGui.Checkbox("Enabled", ref combo.Enabled);
 
-        var res = Service.SlotCombos?.Resolve(combo) ?? default;
+        var res = slotCombos.Resolve(combo);
         UIMisc.Image(res.Action != 0 ? Service.Texture?.GetFromGameIcon(CustomComboData.ActionIcon(res.Action)) : null, new(ImGui.GetFrameHeight()));
         ImGui.SameLine();
         ImGui.AlignTextToFramePadding();

@@ -5,13 +5,13 @@ using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
-public sealed class ComboHotbarsEditor
+public sealed class ComboHotbarsEditor(ComboHotbarService svc)
 {
     private const uint ColorCovered = 0xff50c050;
     private const uint ColorUncovered = 0xff606060;
     private const uint ColorEmpty = 0x80303030;
 
-    public unsafe void Draw(CustomComboConfig root)
+    public static void DrawSettings(CustomComboConfig root)
     {
         var config = root.Hotbars;
         UIMisc.SectionHeader("Combo hotbars");
@@ -27,12 +27,15 @@ public sealed class ComboHotbarsEditor
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 ImGui.SetTooltip("Hide the combo layout. Use this to edit your vanilla hotbars.");
         }
+    }
 
+    public unsafe void Draw(CustomComboConfig root)
+    {
+        var config = root.Hotbars;
         ImGui.TextDisabled("Click a slot to make it a combo slot. Combo slots are saved internally to vbm while keeping your vanilla layouts.");
 
-        var svc = Service.ComboHotbars;
         var m = RaptureHotbarModule.Instance();
-        if (svc == null || !ComboHotbarService.IsReady(m))
+        if (!ComboHotbarService.IsReady(m))
         {
             ImGui.TextDisabled("n/a: not logged in");
             return;
@@ -40,7 +43,7 @@ public sealed class ComboHotbarsEditor
         if (m->PvPHotbarsActive)
             ImGui.TextUnformatted("Showing PvP hotbars");
 
-        DrawPending(root, svc);
+        DrawPending(root);
 
         var iconSize = new Vector2(32 * ImGuiHelpers.GlobalScale);
         for (var bar = 0u; bar < m->Hotbars.Length; ++bar)
@@ -77,12 +80,12 @@ public sealed class ComboHotbarsEditor
             {
                 if (slot > 0)
                     ImGui.SameLine(0, slot % 4 == 0 ? 8 * ImGuiHelpers.GlobalScale : 2 * ImGuiHelpers.GlobalScale);
-                DrawSlot(m, config, svc, job, bar, slot, iconSize);
+                DrawSlot(m, config, job, bar, slot, iconSize);
             }
         }
     }
 
-    private static void DrawPending(CustomComboConfig root, ComboHotbarService svc)
+    private void DrawPending(CustomComboConfig root)
     {
         var config = root.Hotbars;
         if (config.Pending.Count > 0)
@@ -106,7 +109,7 @@ public sealed class ComboHotbarsEditor
         }
     }
 
-    private static unsafe void DrawSlot(RaptureHotbarModule* m, ComboHotbarsConfig config, ComboHotbarService svc, uint job, uint bar, uint slot, Vector2 size)
+    private unsafe void DrawSlot(RaptureHotbarModule* m, ComboHotbarsConfig config, uint job, uint bar, uint slot, Vector2 size)
     {
         var s = m->Hotbars[(int)bar].GetHotbarSlot(slot);
         var entry = config.Find(job, bar, slot);

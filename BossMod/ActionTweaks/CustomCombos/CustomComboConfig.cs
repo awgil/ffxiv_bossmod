@@ -1,5 +1,4 @@
 using BossMod.Autorotation;
-using System.Text.Json.Serialization;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
@@ -22,13 +21,10 @@ public sealed class CustomComboConfig : ConfigNode
     public List<SlotCombo> Slots = [];
     public ComboHotbarsConfig Hotbars = new();
 
-    [JsonIgnore]
-    private readonly ComboHotbarsEditor _hotbarsEditor = new();
-
     public SlotCombo? Find(uint job, uint bar, uint slot) => Slots.Find(s => s.Job == job && s.Bar == bar && s.Slot == slot);
 
     public override void DrawCustom(string? page, UITree tree, WorldState ws, RotationDatabase? db)
     {
-        _hotbarsEditor.Draw(this);
+        ComboHotbarsEditor.DrawSettings(this);
     }
 }

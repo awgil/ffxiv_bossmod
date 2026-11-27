@@ -42,7 +42,9 @@ internal sealed class TickService(
     AIHintsBuilder hintsBuilder,
     AIHints hintsGlobal,
     IEnumerable<MainDevWindow> devWindow,
-    IEnumerable<MainDebugWindow> debugWindow
+    IEnumerable<MainDebugWindow> debugWindow,
+    ActionTweaks.CustomCombos.SlotComboService slotCombos,
+    ActionTweaks.CustomCombos.ComboHotbarService comboHotbars
 ) : DisposableMediatorSubscriberBase(mLogger, mediator), IHostedService
 {
 #nullable disable
@@ -63,7 +65,7 @@ internal sealed class TickService(
     {
         MigratePlans(configDir.FullName);
 
-        _wndConfig = new(new(worldstateGlobal, replayDir, rotationDB));
+        _wndConfig = new(new(worldstateGlobal, replayDir, rotationDB, slotCombos, comboHotbars));
         _wndBossmod = new BossModuleMainWindow(bossmod, zonemod, hintsGlobal);
         _wndBossmodHints = new BossModuleHintsWindow(bossmod, zonemod, hintsGlobal);
         _wndZone = new ZoneModuleWindow(zonemod, rotation);
