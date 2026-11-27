@@ -104,7 +104,7 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
 
             Service.Camera = scope.Resolve<ICamera>();
             Service.Shadowcast = scope.Resolve<IShadowcast>();
-            Service.CustomCombos = scope.ResolveOptional<CustomComboTweak>();
+            Service.SlotCombos = scope.ResolveOptional<SlotComboService>();
             Service.ComboHotbars = scope.ResolveOptional<ComboHotbarService>();
 
             Service.WindowSystem = scope.Resolve<IWindowSystemFactory>().Create("vbm");
@@ -120,7 +120,7 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
 
         containerBuilder.RegisterSingletonSelfAndInterfaces<ActionManagerEx>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<AutorotationSuggestions>();
-        containerBuilder.RegisterSingletonSelfAndInterfaces<CustomComboTweak>();
+        containerBuilder.RegisterSingletonSelfAndInterfaces<SlotComboService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<ComboHotbarService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<MovementOverride>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<WorldStateGameSync>();

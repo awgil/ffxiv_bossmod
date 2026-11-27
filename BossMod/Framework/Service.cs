@@ -56,7 +56,7 @@ public sealed class Service
     public static GaugeVisualizer GaugeVisualizer = null!;
     public static ICamera Camera = null!;
     public static IShadowcast Shadowcast = null!;
-    public static ActionTweaks.CustomCombos.CustomComboTweak? CustomCombos;
+    public static ActionTweaks.CustomCombos.SlotComboService? SlotCombos;
     public static ActionTweaks.CustomCombos.ComboHotbarService? ComboHotbars;
 #pragma warning restore CA2211
 

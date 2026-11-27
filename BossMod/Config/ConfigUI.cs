@@ -53,7 +53,7 @@ public sealed partial class ConfigUI : IDisposable
         _mv = new(rotationDB?.Plans, ws);
         _presets = rotationDB != null ? new(rotationDB) : null;
         _rotationDB = rotationDB;
-        _combos = new(ws);
+        _combos = new(ws, rotationDB);
 
         _tabs.Add("About", _about.Draw);
         _tabs.Add("Settings", DrawSettings);

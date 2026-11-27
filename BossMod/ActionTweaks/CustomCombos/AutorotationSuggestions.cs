@@ -2,58 +2,59 @@ using BossMod.Autorotation;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
-// private autorot for custom combo suggestions, independent of actual autorot being enabled
-public sealed class AutorotationSuggestions : IDisposable
+public sealed class AutorotationSuggestions(WorldState ws, AIHints realHints, RotationDatabase db, BossModuleManager bossmods) : IDisposable
 {
-    public readonly AIHints Hints = new();
-    private readonly WorldState _ws;
-    private readonly AIHints _realHints;
-    private readonly RotationDatabase _db;
-    private readonly RotationModuleManager _manager;
-    private Preset? _preset;
-
-    public AutorotationSuggestions(WorldState ws, AIHints realHints, RotationDatabase db, BossModuleManager bossmods)
+    private sealed class Source : IDisposable
     {
-        _ws = ws;
-        _realHints = realHints;
-        _db = db;
-        _manager = new(db, bossmods, Hints);
+        public readonly AIHints Hints = new();
+        public readonly RotationModuleManager Manager;
+        public Preset? Preset;
+
+        public Source(RotationDatabase db, BossModuleManager bossmods) => Manager = new(db, bossmods, Hints);
+
+        public void Dispose() => Manager.Dispose();
     }
 
-    public void Dispose() => _manager.Dispose();
+    private readonly Dictionary<string, Source> _sources = [];
 
-    public Preset? ResolvePreset(string name, Class cls, bool pvp)
+    public void Dispose()
     {
-        if (name.Length > 0 && _db.Presets.FindPresetByName(name) is { } named)
-            return named;
-        var presets = PresetsForClass(cls, pvp);
-        return presets.FirstOrDefault(p => p.Modules.Any(m => IsRotation(m.Definition, cls, pvp))) ?? presets.FirstOrDefault();
+        foreach (var s in _sources.Values)
+            s.Dispose();
+        _sources.Clear();
     }
 
-    public List<Preset> PresetsForClass(Class cls, bool pvp) => [.. _db.Presets.PresetsForClass(cls).Where(p => p.Modules.Any(m => Compatible(m.Definition, cls, pvp)))];
-    private static bool Compatible(RotationModuleDefinition def, Class cls, bool pvp) => def.Classes[(int)cls] && def.PvP == (pvp ? PvPCompatibility.PvPOnly : PvPCompatibility.None);
-    public static bool IsRotation(RotationModuleDefinition def, Class cls, bool pvp) => Compatible(def, cls, pvp) && def.Classes.NumSetBits() <= 2; // to exclude utility modules
+    public static List<Preset> PresetsForClass(RotationDatabase db, Class cls, bool pvp)
+        => [.. db.Presets.PresetsForClass(cls).Where(p => p.Modules.Any(m => m.Definition.Classes[(int)cls] && (m.Definition.PvP == PvPCompatibility.PvPOnly) == pvp))];
 
-    public void Update(CustomComboConfig config, float animLockDelay, bool isMoving)
+    public AIHints? HintsFor(string preset) => _sources.GetValueOrDefault(preset)?.Hints;
+
+    public void Update(IReadOnlySet<string> presets, float animLockDelay, bool isMoving)
     {
-        var player = _ws.Party.Player();
-        var preset = player != null ? ResolvePreset(config.SuggestionPreset(_ws.IsPvPArea), player.Class, _ws.IsPvPArea) : null;
-        if (preset == null)
+        foreach (var name in _sources.Keys.Where(k => !presets.Contains(k)).ToList())
         {
-            if (_preset != null)
-                _manager.Clear();
+            _sources[name].Dispose();
+            _sources.Remove(name);
         }
-        else if (preset != _preset || !_manager.Presets.Contains(preset) || _manager.IsForceDisabled)
+
+        if (ws.Party.Player() == null)
+            return;
+
+        foreach (var name in presets)
         {
-            // manager force-disables or clears presets on death, pulls and combat end, but this doesn't care about that
-            _manager.Activate(preset, true);
+            var preset = db.Presets.FindPresetByName(name, StringComparison.Ordinal);
+            if (preset == null)
+                continue;
+            if (!_sources.TryGetValue(name, out var source))
+                _sources[name] = source = new(db, bossmods);
+
+            var mgr = source.Manager;
+            if (preset != source.Preset || !mgr.Presets.Contains(preset) || mgr.IsForceDisabled)
+                mgr.Activate(preset, true); // keep enabled after death/wipe/etc
+            source.Preset = preset;
+
+            source.Hints.CopyFrom(realHints);
+            mgr.Update(animLockDelay, isMoving, false);
         }
-        _preset = preset;
-
-        Hints.CopyFrom(_realHints);
-        if (preset != null) // without a preset, manager would execute the cooldown plan instead
-            _manager.Update(animLockDelay, isMoving, false);
     }
-
-    public void Clear() => Hints.ActionsToExecute.Clear();
 }

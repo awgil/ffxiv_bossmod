@@ -1,284 +1,206 @@
+using BossMod.Autorotation;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using System.Text.Json;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
-public sealed class CustomComboTab(WorldState ws)
+public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db)
 {
     public const string Name = "Custom Combos";
 
+    private const uint ColorBound = 0xff50c050;
+    private const uint ColorDisabled = 0xff3070a0;
+    private const uint ColorSelected = 0xffffffff;
+    private const uint ColorSlot = 0xff606060;
+    private const uint ColorEmpty = 0x80303030;
+
     private readonly CustomComboConfig _config = Service.Config.Get<CustomComboConfig>();
-    private CustomCombo? _selected;
-    private CustomComboPreset? _selectedPreset;
-    private bool _revealSelected;
-    private string _importError = "";
-    private bool? _pvp;
+    private (uint Bar, uint Slot)? _selected;
+    private string _actionSearch = "";
 
     public bool Visible => _config.Enabled;
 
     public void Draw()
     {
-        _pvp ??= ws.IsPvPArea;
-        if (_selected != null && (_selected.PvP != _pvp || _selectedPreset == null && !_config.Combos.Contains(_selected)))
-            _selected = null;
+        var m = RaptureHotbarModule.Instance();
+        var player = ws.Party.Player();
+        if (!ComboHotbarService.IsReady(m) || player == null)
+        {
+            ImGui.TextUnformatted("Log in to set up your hotbar slots.");
+            return;
+        }
 
-        var modified = DrawToolbar();
-        using (var table = ImRaii.Table("combos", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))
+        var modified = false;
+        var iconSize = new Vector2(28 * ImGuiHelpers.GlobalScale);
+        var gridWidth = 16 * (iconSize.X + 2 * ImGuiHelpers.GlobalScale) + 3 * 6 * ImGuiHelpers.GlobalScale + 110 * ImGuiHelpers.GlobalScale;
+        using (var table = ImRaii.Table("slots", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))
         {
             if (table)
             {
-                ImGui.TableSetupColumn("List", ImGuiTableColumnFlags.WidthFixed, 300 * ImGuiHelpers.GlobalScale);
+                ImGui.TableSetupColumn("Hotbars", ImGuiTableColumnFlags.WidthFixed, gridWidth);
                 ImGui.TableSetupColumn("Details");
                 ImGui.TableNextColumn();
-                modified |= DrawList();
+                DrawHotbars(m, iconSize);
                 ImGui.TableNextColumn();
-                modified |= DrawDetails();
+                modified |= DrawDetails(m, player);
             }
         }
-
         if (modified)
             _config.Modified.Fire();
     }
 
-    private bool DrawToolbar()
+    private void DrawHotbars(RaptureHotbarModule* m, Vector2 iconSize)
     {
-        var modified = false;
-        UIMisc.HelpMarker("A combo replaces an action on your hotbar: its conditional actions are checked first, then its combo chain.\nPvP combos are separate, they only work in PvP.");
-        ImGui.SameLine();
-        if (ImGui.RadioButton("PvE", _pvp == false))
-            _pvp = false;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("PvP", _pvp == true))
-            _pvp = true;
-        ImGui.SameLine();
-        if (ImGui.Button("New"))
-        {
-            Add(new() { Name = "New combo", Job = ws.Party.Player()?.Class ?? Class.None, PvP = _pvp == true });
-            modified = true;
-        }
-        ImGui.SameLine();
-        if (UIMisc.Button("Copy", _selected == null, "No combo is selected"))
-        {
-            var preset = _selectedPreset;
-            var copy = Clone(_selected!);
-            if (preset != null)
-                _config.Presets.Remove(preset.Key);
-            else
-                copy.Name += " (copy)";
-            Add(copy);
-            modified = true;
-        }
-        ImGui.SameLine();
-        if (UIMisc.Button("Delete", 0, (_selected == null, "No combo is selected"), (_selectedPreset != null, "Presets can't be deleted, only turned off"), (!ImGui.GetIO().KeyShift, "Hold shift to delete")))
-        {
-            _config.Combos.Remove(_selected!);
-            _selected = null;
-            modified = true;
-        }
-        ImGui.SameLine();
-        if (UIMisc.Button("Export", _selected == null, "No combo is selected"))
-            ImGui.SetClipboardText(JsonSerializer.Serialize(_selected, Serialization.BuildSerializationOptions()));
-        ImGui.SameLine();
-        if (ImGui.Button("Import"))
-            modified |= Import();
-        if (_importError.Length > 0)
-        {
-            ImGui.SameLine();
-            ImGui.TextColored(0xff4c4cff, _importError);
-        }
-        return modified;
-    }
-
-    private bool DrawList()
-    {
-        using var child = ImRaii.Child("##list", new(0, ImGui.GetContentRegionAvail().Y));
+        using var child = ImRaii.Child("##hotbars", new(0, ImGui.GetContentRegionAvail().Y));
         if (!child)
-            return false;
-
-        var modified = false;
-        var player = ws.Party.Player();
-        var byJob = _config.Combos.Select((c, i) => (Combo: c, Index: i)).Where(e => e.Combo.PvP == _pvp).ToLookup(e => e.Combo.Job);
-        if (byJob[Class.None].Any())
-            modified |= DrawJob(Class.None, [.. byJob[Class.None]], player);
-        foreach (var (label, classes) in CustomComboEditor.GetJobGroups(_pvp == true))
+            return;
+        for (var bar = 0u; bar < m->Hotbars.Length; ++bar)
         {
-            if (classes.Count == 0)
-                continue;
-            ImGui.Spacing();
-            ImGui.TextDisabled(label);
-            foreach (var job in classes)
-                modified |= DrawJob(job, [.. byJob[job]], player);
+            using var id = ImRaii.PushId((int)bar);
+            ImGui.AlignTextToFramePadding();
+            var cross = ComboHotbarService.IsCrossBar(m, bar);
+            ImGui.TextUnformatted(cross ? $"Cross {bar - m->StandardHotbars.Length + 1}" : $"Hotbar {bar + 1}");
+            ImGui.SameLine(110 * ImGuiHelpers.GlobalScale);
+            var numSlots = ComboHotbarService.NumSlots(m, bar);
+            for (var slot = 0u; slot < numSlots; ++slot)
+            {
+                if (slot > 0)
+                    ImGui.SameLine(0, slot % 4 == 0 ? 6 * ImGuiHelpers.GlobalScale : 2 * ImGuiHelpers.GlobalScale);
+                DrawSlot(m, bar, slot, iconSize);
+            }
         }
-        _revealSelected = false;
-        return modified;
     }
 
-    private bool DrawJob(Class job, List<(CustomCombo Combo, int Index)> combos, Actor? player)
+    private void DrawSlot(RaptureHotbarModule* m, uint bar, uint slot, Vector2 size)
     {
-        using var id = ImRaii.PushId((int)job);
-        var pvp = _pvp == true;
-        var prefix = CustomComboPresets.KeyPrefix(job, pvp);
-        var count = combos.Count + _config.Presets.Count(k => k.StartsWith(prefix, StringComparison.Ordinal));
-        CustomComboEditor.DrawJobIcon(job);
-        ImGui.SameLine();
-        if (_revealSelected && _selected?.Job == job)
-            ImGui.SetNextItemOpen(true);
-        var flags = job == Class.None || job == player?.Class ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
-        using var node = ImRaii.TreeNode($"{CustomComboEditor.JobName(job)}{(count > 0 ? $" ({count})" : "")}###job", flags);
-        if (!node)
-            return false;
-
-        var modified = false;
-        (int A, int B) swap = (-1, -1);
-        for (var k = 0; k < combos.Count; ++k)
-        {
-            var (combo, index) = combos[k];
-            using var rowId = ImRaii.PushId(index);
-            modified |= ImGui.Checkbox("##enabled", ref combo.Enabled);
-            if (DrawEntry(combo, combo.Name.Length > 0 ? combo.Name : "<unnamed>", combo.Enabled))
-                Select(combo, null);
-            if (ImGui.IsItemActive() && !ImGui.IsItemHovered())
-            {
-                var j = ImGui.GetMouseDragDelta().Y < 0 ? k - 1 : k + 1;
-                if (j >= 0 && j < combos.Count)
-                {
-                    swap = (index, combos[j].Index);
-                    ImGui.ResetMouseDragDelta();
-                }
-            }
-        }
-        if (swap.A >= 0)
-        {
-            (_config.Combos[swap.A], _config.Combos[swap.B]) = (_config.Combos[swap.B], _config.Combos[swap.A]);
-            modified = true;
-        }
-
-        if (job == Class.None)
-            return modified;
-        var presets = CustomComboPresets.ForClass(job, pvp);
-        if (presets.Count > 0)
-            ImGui.TextDisabled("Presets");
-        foreach (var preset in presets)
-        {
-            using var rowId = ImRaii.PushId(preset.Key);
-            var enabled = _config.Presets.Contains(preset.Key);
-            if (ImGui.Checkbox("##enabled", ref enabled))
-            {
-                if (enabled)
-                    _config.Presets.Add(preset.Key);
-                else
-                    _config.Presets.Remove(preset.Key);
-                modified = true;
-            }
-            if (DrawEntry(preset.Combo, preset.Combo.Name, enabled))
-                Select(preset.Combo, preset);
-            if (ImGui.IsItemHovered() && preset.Description != null)
-                ImGui.SetTooltip(preset.Description);
-            if (enabled && ShadowedBy(preset) is { } other)
-            {
-                ImGui.SameLine();
-                using (ImRaii.PushColor(ImGuiCol.Text, 0xff40c0ff))
-                    UIMisc.IconText(FontAwesomeIcon.ExclamationTriangle);
-                if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip($"{other} replaces the same action and comes first, so this does nothing");
-            }
-        }
-        return modified;
+        var s = m->Hotbars[(int)bar].GetHotbarSlot(slot);
+        var combo = Service.SlotCombos?.Find(m, bar, slot);
+        var pos = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(pos, pos + size, ColorEmpty);
+        UIMisc.Image(s->IconId != 0 ? Service.Texture?.GetFromGameIcon(s->IconId) : null, size);
+        if (ImGui.IsItemClicked())
+            _selected = (bar, slot);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(combo != null ? $"{ComboHotbarService.SlotName(s->CommandType, s->CommandId)}\nBound to {combo.Preset}" : ComboHotbarService.SlotName(s->CommandType, s->CommandId));
+        var selected = _selected == (bar, slot);
+        var color = selected ? ColorSelected : combo == null ? ColorSlot : combo.Enabled ? ColorBound : ColorDisabled;
+        dl.AddRect(pos, pos + size, color, 0, ImDrawFlags.None, selected || combo != null ? 3 : 1);
     }
 
-    private bool DrawEntry(CustomCombo combo, string name, bool enabled)
-    {
-        ImGui.SameLine();
-        UIMisc.Image(combo.Trigger != 0 ? Service.Texture?.GetFromGameIcon(CustomComboEditor.TriggerIcon(combo, ws)) : null, new(ImGui.GetFrameHeight()));
-        ImGui.SameLine();
-        ImGui.AlignTextToFramePadding();
-        using var dim = ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled), !enabled);
-        var clicked = ImGui.Selectable($"{name}###entry", combo == _selected);
-        if (_revealSelected && combo == _selected)
-            ImGui.SetScrollHereY();
-        return clicked;
-    }
-
-    private bool DrawDetails()
+    private bool DrawDetails(RaptureHotbarModule* m, Actor player)
     {
         using var child = ImRaii.Child("##details", new(0, ImGui.GetContentRegionAvail().Y));
         if (!child)
             return false;
-        if (_selected == null)
+        if (_selected is not var (bar, slot) || bar >= m->Hotbars.Length || slot >= ComboHotbarService.NumSlots(m, bar))
         {
-            ImGui.TextUnformatted("Select a combo to edit, or create a new one.");
+            ImGui.TextUnformatted("Click a hotbar slot to set it up.");
             return false;
         }
 
-        if (_selectedPreset != null)
+        var s = m->Hotbars[(int)bar].GetHotbarSlot(slot);
+        var job = ComboHotbarService.EffectiveJob(m, bar);
+        var combo = _config.Find(job, bar, slot);
+        var pvp = m->PvPHotbarsActive;
+        var modified = false;
+
+        ImGui.TextUnformatted($"{(ComboHotbarService.IsCrossBar(m, bar) ? $"Cross hotbar {bar - m->StandardHotbars.Length + 1}" : $"Hotbar {bar + 1}")}, slot {slot + 1}{(m->IsHotbarShared(bar) ? " (shared)" : "")}: {ComboHotbarService.SlotName(s->CommandType, s->CommandId)}");
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Preset:");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
+        using (var presets = ImRaii.Combo("##preset", combo?.Preset ?? "<not bound>"))
         {
-            if (_selectedPreset.Description != null)
-                ImGui.TextWrapped(_selectedPreset.Description);
-            ImGui.TextDisabled("Presets can't be edited. Copy it to make your own version.");
+            if (presets)
+            {
+                if (ImGui.Selectable("<not bound>", combo == null) && combo != null)
+                {
+                    _config.Slots.Remove(combo);
+                    combo = null;
+                    modified = true;
+                }
+                foreach (var p in db != null ? AutorotationSuggestions.PresetsForClass(db, player.Class, pvp) : [])
+                {
+                    if (!ImGui.Selectable(p.Name, p.Name == combo?.Preset))
+                        continue;
+                    if (combo == null)
+                    {
+                        combo = new() { Job = job, Bar = bar, Slot = slot };
+                        if (s->CommandType == RaptureHotbarModule.HotbarSlotType.Action && s->CommandId != 0)
+                            combo.Actions.Add(CustomComboData.Canonical(s->CommandId)); // start with the slot's own action
+                        _config.Slots.Add(combo);
+                    }
+                    combo.Preset = p.Name;
+                    modified = true;
+                }
+            }
         }
-        CustomComboEditor.DrawPreviewIcon(_selected);
+        if (combo == null)
+            return modified;
+
+        ImGui.SameLine();
+        modified |= ImGui.Checkbox("Enabled", ref combo.Enabled);
+
+        var res = Service.SlotCombos?.Resolve(combo) ?? default;
+        UIMisc.Image(res.Action != 0 ? Service.Texture?.GetFromGameIcon(CustomComboData.ActionIcon(res.Action)) : null, new(ImGui.GetFrameHeight()));
         ImGui.SameLine();
         ImGui.AlignTextToFramePadding();
-        ImGui.TextDisabled("Preview");
-        var modified = CustomComboEditor.DrawCombo(_selected, ws, _selectedPreset != null);
-        return modified && _selectedPreset == null;
-    }
+        ImGui.TextDisabled(res.Action != 0 ? $"Right now: {CustomComboData.ActionName(res.Action)}{(res.Target != null && res.Target.InstanceID != player.TargetID ? $" on {res.Target.Name}" : "")}" : "Right now: works as usual");
 
-    private void Select(CustomCombo combo, CustomComboPreset? preset)
-    {
-        _selected = combo;
-        _selectedPreset = preset;
-    }
-
-    private void Add(CustomCombo combo)
-    {
-        _config.Combos.Add(combo);
-        _pvp = combo.PvP;
-        Select(combo, null);
-        _revealSelected = true;
-    }
-
-    private bool Import()
-    {
-        try
+        UIMisc.SectionHeader("Allowed actions");
+        ImGui.TextDisabled(combo.Actions.Count == 0 ? "Nothing ticked: anything the preset wants" : $"{combo.Actions.Count} ticked");
+        ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
+        ImGui.InputTextWithHint("##search", "Search...", ref _actionSearch, 100);
+        if (combo.Actions.Count > 0)
         {
-            var combo = JsonSerializer.Deserialize<CustomCombo>(ImGui.GetClipboardText(), Serialization.BuildSerializationOptions());
-            if (combo == null)
+            ImGui.SameLine();
+            if (ImGui.Button("Untick all"))
             {
-                _importError = "Clipboard does not contain a combo";
-                return false;
+                combo.Actions.Clear();
+                modified = true;
             }
-            Add(combo);
-            _importError = "";
-            return true;
         }
-        catch (Exception ex)
-        {
-            _importError = $"Failed to import: {ex.Message}";
-            return false;
-        }
-    }
 
-    private static CustomCombo Clone(CustomCombo combo)
-    {
-        var options = Serialization.BuildSerializationOptions();
-        return JsonSerializer.Deserialize<CustomCombo>(JsonSerializer.Serialize(combo, options), options)!;
-    }
+        var level = ws.Client.ClassJobLevel(player.Class);
+        var iconSize = new Vector2(ImGui.GetFrameHeight());
+        using var list = ImRaii.Child("##actions");
+        if (!list)
+            return modified;
 
-    // name of the active combo that's checked before the preset for the same action
-    private string? ShadowedBy(CustomComboPreset preset)
-    {
-        var trigger = CustomComboData.Canonical(preset.Combo.Trigger);
-        foreach (var combo in CustomComboPresets.ActiveCombos(_config, preset.Combo.Job, preset.Combo.PvP))
+        foreach (var a in CustomComboData.ActionsForClass(player.Class, pvp).OrderBy(a => !combo.Actions.Contains(a.ID)))
         {
-            if (combo == preset.Combo)
-                return null;
-            if (CustomComboData.Canonical(combo.Trigger) == trigger)
-                return combo.Name;
+            var shown = CustomComboData.DisplayAction(a.ID, level);
+            var name = shown == a.ID ? a.Name : CustomComboData.ActionName(shown);
+            if (_actionSearch.Length > 0 && !name.Contains(_actionSearch, StringComparison.OrdinalIgnoreCase))
+                continue;
+            using var id = ImRaii.PushId((int)a.ID);
+            var ticked = combo.Actions.Contains(a.ID);
+            if (ImGui.Checkbox("##allowed", ref ticked))
+            {
+                if (ticked)
+                    combo.Actions.Add(a.ID);
+                else
+                    combo.Actions.Remove(a.ID);
+                modified = true;
+            }
+            ImGui.SameLine();
+            if (ImGui.IsRectVisible(iconSize))
+                UIMisc.Image(Service.Texture?.GetFromGameIcon(CustomComboData.ActionIcon(shown)), iconSize);
+            else
+                ImGui.Dummy(iconSize);
+            ImGui.SameLine();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(name);
+            if (!pvp)
+            {
+                ImGui.SameLine();
+                ImGui.TextDisabled($"lv{CustomComboData.ActionLevel(shown)}");
+            }
         }
-        return null;
+        return modified;
     }
 }
