@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D15WanderersPalace.D152GiantBavarois;
+﻿namespace BossMod.RealmReborn.Dungeon.D13WanderersPalace.D132GiantBavarois;
 
 public enum OID : uint
 {
@@ -51,9 +51,9 @@ class AmorphicFlail(BossModule module) : BossComponent(module)
     }
 }
 
-class D152GiantBavaroisStates : StateMachineBuilder
+class D132GiantBavaroisStates : StateMachineBuilder
 {
-    public D152GiantBavaroisStates(BossModule module) : base(module)
+    public D132GiantBavaroisStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<Fire>()
@@ -62,4 +62,4 @@ class D152GiantBavaroisStates : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 10, NameID = 1549)]
-public class D152GiantBavarois(ModuleInit init) : BossModule(init, new(43, -232), new ArenaBoundsSquare(20));
+public class D132GiantBavarois(ModuleInit init) : BossModule(init, new(43, -232), new ArenaBoundsSquare(20));

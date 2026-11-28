@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D15WanderersPalace.D153TonberryKing;
+﻿namespace BossMod.RealmReborn.Dungeon.D13WanderersPalace.D133TonberryKing;
 
 public enum OID : uint
 {
@@ -24,16 +24,16 @@ public enum SID : uint
     Rancor = 351, // Tonberry->Boss, extra=num stacks
 }
 
-class D153TonberryKingStates : StateMachineBuilder
+class D133TonberryKingStates : StateMachineBuilder
 {
-    public D153TonberryKingStates(BossModule module) : base(module)
+    public D133TonberryKingStates(BossModule module) : base(module)
     {
         TrivialPhase();
     }
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 10, NameID = 1547)]
-public class D153TonberryKing(ModuleInit init) : BossModule(init, new(73, -435), new ArenaBoundsCircle(30))
+public class D133TonberryKing(ModuleInit init) : BossModule(init, new(73, -435), new ArenaBoundsCircle(30))
 {
     protected override void CalculateModuleAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {

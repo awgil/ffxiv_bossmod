@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D15WanderersPalace.D151KeeperOfHalidom;
+﻿namespace BossMod.RealmReborn.Dungeon.D13WanderersPalace.D131KeeperOfHalidom;
 
 public enum OID : uint
 {
@@ -64,9 +64,9 @@ class InhaleGoobbuesGrief(BossModule module) : Components.GenericAOEs(module)
 
 class MoldyPhlegm(BossModule module) : Components.StandardAOEs(module, AID.MoldyPhlegm, 6);
 
-class D151KeeperOfHalidomStates : StateMachineBuilder
+class D131KeeperOfHalidomStates : StateMachineBuilder
 {
-    public D151KeeperOfHalidomStates(BossModule module) : base(module)
+    public D131KeeperOfHalidomStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<MoldySneeze>()
@@ -76,4 +76,4 @@ class D151KeeperOfHalidomStates : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 10, NameID = 1548)]
-public class D151KeeperOfHalidom(ModuleInit init) : BossModule(init, new(125, 108), new ArenaBoundsSquare(20));
+public class D131KeeperOfHalidom(ModuleInit init) : BossModule(init, new(125, 108), new ArenaBoundsSquare(20));
