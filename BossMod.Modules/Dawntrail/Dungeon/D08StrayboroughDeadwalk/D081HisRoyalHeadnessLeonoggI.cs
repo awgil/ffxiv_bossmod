@@ -1,4 +1,4 @@
-namespace BossMod.Dawntrail.Dungeon.D07StrayboroughDeadwalk.D071HisRoyalHeadnessLeonoggI;
+namespace BossMod.Dawntrail.Dungeon.D08StrayboroughDeadwalk.D081HisRoyalHeadnessLeonoggI;
 
 public enum OID : uint
 {
@@ -57,7 +57,7 @@ class MistDeathwall(BossModule module) : Components.GenericAOEs(module)
         if (index == 0x00 && state == 0x00020001)
         {
             _aoe = null;
-            Arena.Bounds = D071HisRoyalHeadnessLeonoggI.DefaultBounds;
+            Arena.Bounds = D081HisRoyalHeadnessLeonoggI.DefaultBounds;
         }
     }
 }
@@ -160,9 +160,9 @@ class EvilScheme(BossModule module) : Components.Exaflare(module, 4)
 
 class Scream(BossModule module) : Components.StandardAOEs(module, AID.Scream, new AOEShapeCone(20, 30.Degrees()), maxCasts: 4);
 
-class D071HisRoyalHeadnessLeonoggIStates : StateMachineBuilder
+class D081HisRoyalHeadnessLeonoggIStates : StateMachineBuilder
 {
-    public D071HisRoyalHeadnessLeonoggIStates(BossModule module) : base(module)
+    public D081HisRoyalHeadnessLeonoggIStates(BossModule module) : base(module)
     {
         // TODO: Morbid Fascination and Scream never seen (two clears)
         TrivialPhase()
@@ -177,7 +177,7 @@ class D071HisRoyalHeadnessLeonoggIStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 981, NameID = 13073)]
-public class D071HisRoyalHeadnessLeonoggI(ModuleInit init) : BossModule(init, ArenaCenter, StartingBounds)
+public class D081HisRoyalHeadnessLeonoggI(ModuleInit init) : BossModule(init, ArenaCenter, StartingBounds)
 {
     public static readonly WPos ArenaCenter = new(0, 150);
     public static readonly ArenaBoundsCircle StartingBounds = new(19.5f);

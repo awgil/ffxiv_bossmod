@@ -1,4 +1,4 @@
-namespace BossMod.Dawntrail.Dungeon.D07StrayboroughDeadwalk.D073Traumerei;
+namespace BossMod.Dawntrail.Dungeon.D08StrayboroughDeadwalk.D083Traumerei;
 
 public enum OID : uint
 {
@@ -66,7 +66,7 @@ class CrossArena(BossModule module) : BossComponent(module)
         if (ghostly && !isSquare)
             Arena.Bounds = new ArenaBoundsSquare(19.5f);
         else if (!ghostly && isSquare)
-            Arena.Bounds = D073Traumerei.CrossArena;
+            Arena.Bounds = D083Traumerei.CrossArena;
     }
 }
 
@@ -233,9 +233,9 @@ class Ghostduster(BossModule module) : Components.SpreadFromCastTargets(module, 
     }
 }
 
-class D073TraumereiStates : StateMachineBuilder
+class D083TraumereiStates : StateMachineBuilder
 {
-    public D073TraumereiStates(BossModule module) : base(module)
+    public D083TraumereiStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<MaliciousMistRaidwide>()
@@ -253,7 +253,7 @@ class D073TraumereiStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 981, NameID = 12763)]
-public class D073Traumerei(ModuleInit init) : BossModule(init, new(148, -433), new ArenaBoundsSquare(19.5f))
+public class D083Traumerei(ModuleInit init) : BossModule(init, new(148, -433), new ArenaBoundsSquare(19.5f))
 {
     public static readonly ArenaBoundsCustom CrossArena = BuildCross();
 

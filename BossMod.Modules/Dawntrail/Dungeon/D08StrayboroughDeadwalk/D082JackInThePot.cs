@@ -1,4 +1,4 @@
-namespace BossMod.Dawntrail.Dungeon.D07StrayboroughDeadwalk.D072JackInThePot;
+namespace BossMod.Dawntrail.Dungeon.D08StrayboroughDeadwalk.D082JackInThePot;
 
 public enum OID : uint
 {
@@ -135,9 +135,9 @@ class TeaAwhirl(BossModule module) : Components.GenericAOEs(module)
 class SordidSteam(BossModule module) : Components.RaidwideCast(module, AID.SordidSteam);
 class LastDrop(BossModule module) : Components.SingleTargetCast(module, AID.LastDrop);
 
-class D072JackInThePotStates : StateMachineBuilder
+class D082JackInThePotStates : StateMachineBuilder
 {
-    public D072JackInThePotStates(BossModule module) : base(module)
+    public D082JackInThePotStates(BossModule module) : base(module)
     {
         // TODO: Sordid Steam never seen (two clears)
         TrivialPhase()
@@ -149,4 +149,4 @@ class D072JackInThePotStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 981, NameID = 12760)]
-public class D072JackInThePot(ModuleInit init) : BossModule(init, new(17, -170), new ArenaBoundsCircle(19.5f));
+public class D082JackInThePot(ModuleInit init) : BossModule(init, new(17, -170), new ArenaBoundsCircle(19.5f));
