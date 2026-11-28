@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D14Praetorium.D142Nero;
+﻿namespace BossMod.RealmReborn.Dungeon.D15Praetorium.D152Nero;
 
 public enum OID : uint
 {
@@ -37,9 +37,9 @@ class AugmentedShatter(BossModule module) : Components.StackWithCastTargets(modu
 class AugmentedUprising(BossModule module) : Components.StandardAOEs(module, AID.AugmentedUprising, new AOEShapeCone(45, 45.Degrees()));
 class WheelOfSuffering(BossModule module) : Components.StandardAOEs(module, AID.WheelOfSuffering, new AOEShapeCircle(7));
 
-class D142NeroStates : StateMachineBuilder
+class D152NeroStates : StateMachineBuilder
 {
-    public D142NeroStates(BossModule module) : base(module)
+    public D152NeroStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<IronUprising>()
@@ -52,7 +52,7 @@ class D142NeroStates : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 16, NameID = 2135)]
-public class D142Nero(ModuleInit init) : BossModule(init, new(-164, 0), new ArenaBoundsCircle(20))
+public class D152Nero(ModuleInit init) : BossModule(init, new(-164, 0), new ArenaBoundsCircle(20))
 {
     protected override void CalculateModuleAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {

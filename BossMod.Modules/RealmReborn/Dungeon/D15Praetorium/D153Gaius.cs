@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D14Praetorium.D143Gaius;
+﻿namespace BossMod.RealmReborn.Dungeon.D15Praetorium.D153Gaius;
 
 public enum OID : uint
 {
@@ -63,9 +63,9 @@ class AddEnrage(BossModule module) : BossComponent(module)
 
 class Heirsbane(BossModule module) : Components.SingleTargetCast(module, AID.Innocence, "");
 
-class D143GaiusStates : StateMachineBuilder
+class D153GaiusStates : StateMachineBuilder
 {
-    public D143GaiusStates(BossModule module) : base(module)
+    public D153GaiusStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<TerminusEstTriple>()
@@ -81,7 +81,7 @@ class D143GaiusStates : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 16, NameID = 2136)]
-public class D143Gaius(ModuleInit init) : BossModule(init, new(-562, 220), new ArenaBoundsRect(15, 20))
+public class D153Gaius(ModuleInit init) : BossModule(init, new(-562, 220), new ArenaBoundsRect(15, 20))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {

@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D14Praetorium.D141Colossus;
+﻿namespace BossMod.RealmReborn.Dungeon.D15Praetorium.D151Colossus;
 
 public enum OID : uint
 {
@@ -25,9 +25,9 @@ class PrototypeLaserAlpha2(BossModule module) : Components.StandardAOEs(module, 
 class PrototypeLaserBeta(BossModule module) : Components.SpreadFromCastTargets(module, AID.IronKissBeta, 5, false);
 class GrandSword(BossModule module) : Components.StandardAOEs(module, AID.GrandSword, new AOEShapeCone(25, 45.Degrees()));
 
-class D141ColossusStates : StateMachineBuilder
+class D151ColossusStates : StateMachineBuilder
 {
-    public D141ColossusStates(BossModule module) : base(module)
+    public D151ColossusStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<CeruleumVent>()
@@ -39,4 +39,4 @@ class D141ColossusStates : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 16, NameID = 2134)]
-public class D141Colossus(ModuleInit init) : BossModule(init, new(192, 0), new ArenaBoundsCircle(15));
+public class D151Colossus(ModuleInit init) : BossModule(init, new(192, 0), new ArenaBoundsCircle(15));
