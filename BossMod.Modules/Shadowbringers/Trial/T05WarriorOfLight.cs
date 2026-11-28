@@ -1,4 +1,4 @@
-namespace BossMod.Shadowbringers.Trial.T04WarriorOfLight;
+namespace BossMod.Shadowbringers.Trial.T05WarriorOfLight;
 
 public enum OID : uint
 {
@@ -383,7 +383,7 @@ class AbsoluteFireIce(BossModule module) : Components.StayMove(module)
 
 class SpectralAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.SpectralNinja, (uint)OID.SpectralWhiteMage, (uint)OID.SpectralBlackMage, (uint)OID.SpectralDarkKnight, (uint)OID.SpectralBard, (uint)OID.SpectralWarrior, (uint)OID.SpectralSummoner, (uint)OID.SpectralEgi, (uint)OID.WyrmOfLight], 1);
 
-static class T04WarriorOfLightComponents
+static class T05WarriorOfLightComponents
 {
     public static StateMachineBuilder.Phase ActivateShared(StateMachineBuilder.Phase p) => p
         .ActivateOnEnter<CoruscantSaberIn>()
@@ -417,24 +417,24 @@ static class T04WarriorOfLightComponents
         .ActivateOnEnter<UltimateCrossoverAOE>();
 }
 
-class T04WarriorOfLightStates : StateMachineBuilder
+class T05WarriorOfLightStates : StateMachineBuilder
 {
-    public T04WarriorOfLightStates(T04WarriorOfLight module) : base(module)
+    public T05WarriorOfLightStates(T05WarriorOfLight module) : base(module)
     {
-        T04WarriorOfLightComponents.ActivateShared(TrivialPhase());
+        T05WarriorOfLightComponents.ActivateShared(TrivialPhase());
     }
 }
 
-class T04WarriorOfLightP2States : StateMachineBuilder
+class T05WarriorOfLightP2States : StateMachineBuilder
 {
-    public T04WarriorOfLightP2States(T04WarriorOfLightP2 module) : base(module)
+    public T05WarriorOfLightP2States(T05WarriorOfLightP2 module) : base(module)
     {
-        T04WarriorOfLightComponents.ActivateP2(TrivialPhase());
+        T05WarriorOfLightComponents.ActivateP2(TrivialPhase());
     }
 }
 
 [ModuleInfo(Contributors = "Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 738, NameID = 9462)]
-public class T04WarriorOfLight(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsSquare(20));
+public class T05WarriorOfLight(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsSquare(20));
 
 [ModuleInfo(Contributors = "Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 738, NameID = 9462, PrimaryActorOID = (uint)OID.BossP2, SortOrder = 2)]
-public class T04WarriorOfLightP2(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsSquare(20));
+public class T05WarriorOfLightP2(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsSquare(20));
