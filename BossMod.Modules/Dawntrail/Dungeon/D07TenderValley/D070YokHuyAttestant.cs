@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Dungeon.D08TenderValley.D080YokHuyAttestant;
+﻿namespace BossMod.Dawntrail.Dungeon.D07TenderValley.D070YokHuyAttestant;
 
 public enum OID : uint
 {
@@ -69,9 +69,9 @@ class AncientWrath(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-class D080YokHuyAttestantStates : StateMachineBuilder
+class D070YokHuyAttestantStates : StateMachineBuilder
 {
-    public D080YokHuyAttestantStates(BossModule module) : base(module)
+    public D070YokHuyAttestantStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<SunToss>()
@@ -82,7 +82,7 @@ class D080YokHuyAttestantStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "CerQ, Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834, NameID = 12801, SortOrder = -1)]
-public class D080YokHuyAttestant(ModuleInit init) : BossModule(init, new(-130, -475.25f), new ArenaBoundsRect(17.5f, 24.5f))
+public class D070YokHuyAttestant(ModuleInit init) : BossModule(init, new(-130, -475.25f), new ArenaBoundsRect(17.5f, 24.5f))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {

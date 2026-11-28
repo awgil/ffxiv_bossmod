@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Dungeon.D08TenderValley.D081Barreltender;
+﻿namespace BossMod.Dawntrail.Dungeon.D07TenderValley.D071Barreltender;
 
 public enum OID : uint
 {
@@ -55,9 +55,9 @@ class BarrelBreaker(BossModule module) : Components.Knockback(module)
     }
 }
 
-class D081BarreltenderStates : StateMachineBuilder
+class D071BarreltenderStates : StateMachineBuilder
 {
-    public D081BarreltenderStates(BossModule module) : base(module)
+    public D071BarreltenderStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<BarbedBellow>()
@@ -73,4 +73,4 @@ class D081BarreltenderStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "CerQ, Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834, NameID = 12889)]
-public class D081Barreltender(ModuleInit init) : BossModule(init, new(-65, 470), new ArenaBoundsRect(17, 15.5f));
+public class D071Barreltender(ModuleInit init) : BossModule(init, new(-65, 470), new ArenaBoundsRect(17, 15.5f));

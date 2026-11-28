@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Dungeon.D08TenderValley.D082Anthracite;
+﻿namespace BossMod.Dawntrail.Dungeon.D07TenderValley.D072Anthracite;
 
 public enum OID : uint
 {
@@ -72,9 +72,9 @@ class Anthrabombs(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-class D082AnthraciteStates : StateMachineBuilder
+class D072AnthraciteStates : StateMachineBuilder
 {
-    public D082AnthraciteStates(BossModule module) : base(module)
+    public D072AnthraciteStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<CarbonaceousCombustion>()
@@ -87,4 +87,4 @@ class D082AnthraciteStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "CerQ, Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834, NameID = 12853)]
-public class D082Anthracite(ModuleInit init) : BossModule(init, new(-130, -57), new ArenaBoundsRect(15, 20));
+public class D072Anthracite(ModuleInit init) : BossModule(init, new(-130, -57), new ArenaBoundsRect(15, 20));

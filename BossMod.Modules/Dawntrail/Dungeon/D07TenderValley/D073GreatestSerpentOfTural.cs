@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Dungeon.D08TenderValley.D083GreatestSerpentOfTural;
+﻿namespace BossMod.Dawntrail.Dungeon.D07TenderValley.D073GreatestSerpentOfTural;
 
 public enum OID : uint
 {
@@ -182,9 +182,9 @@ class MightyBlorpPuddles1(BossModule module) : Components.Voidzone(module, 6, (u
 class MightyBlorpPuddles2(BossModule module) : Components.Voidzone(module, 6, (uint)OID.MightyBlorpPuddle2);
 class MightyBlorpPuddles3(BossModule module) : Components.Voidzone(module, 6, (uint)OID.MightyBlorpPuddle3);
 
-class D083GreatestSerpentOfTuralStates : StateMachineBuilder
+class D073GreatestSerpentOfTuralStates : StateMachineBuilder
 {
-    public D083GreatestSerpentOfTuralStates(BossModule module) : base(module)
+    public D073GreatestSerpentOfTuralStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<DubiousTulidisaster>()
@@ -206,4 +206,4 @@ class D083GreatestSerpentOfTuralStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "CerQ, Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834, NameID = 12709)]
-public class D083GreatestSerpentOfTural(ModuleInit init) : BossModule(init, new(-130, -554), new ArenaBoundsSquare(12));
+public class D073GreatestSerpentOfTural(ModuleInit init) : BossModule(init, new(-130, -554), new ArenaBoundsSquare(12));
