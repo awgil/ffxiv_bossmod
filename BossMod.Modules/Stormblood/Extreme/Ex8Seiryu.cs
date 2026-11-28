@@ -1,4 +1,4 @@
-namespace BossMod.Stormblood.Extreme.Ex9Seiryu;
+namespace BossMod.Stormblood.Extreme.Ex8Seiryu;
 
 public enum OID : uint
 {
@@ -57,26 +57,26 @@ class Phase2Water(BossModule module) : BossComponent(module)
         if (spell.Action.ID == (uint)AID.DragonsWake)
         {
             Active = true;
-            Arena.Bounds = new ArenaBoundsCircle(Ex9Seiryu.ArenaRadius);
+            Arena.Bounds = new ArenaBoundsCircle(Ex8Seiryu.ArenaRadius);
         }
     }
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)
     {
         if (Active)
-            Arena.ZoneDonut(Arena.Center, Ex9Seiryu.IslandRadius, Ex9Seiryu.ArenaRadius, ArenaColor.AOE);
+            Arena.ZoneDonut(Arena.Center, Ex8Seiryu.IslandRadius, Ex8Seiryu.ArenaRadius, ArenaColor.AOE);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (Active && !actor.Position.InCircle(Arena.Center, Ex9Seiryu.IslandRadius))
+        if (Active && !actor.Position.InCircle(Arena.Center, Ex8Seiryu.IslandRadius))
             hints.Add("Return to the island!");
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (Active)
-            hints.AddForbiddenZone(ShapeDistance.Donut(Arena.Center, Ex9Seiryu.IslandRadius, Ex9Seiryu.ArenaRadius));
+            hints.AddForbiddenZone(ShapeDistance.Donut(Arena.Center, Ex8Seiryu.IslandRadius, Ex8Seiryu.ArenaRadius));
     }
 }
 
@@ -102,18 +102,18 @@ class ForceOfNatureAOE(BossModule module) : Components.StandardAOEs(module, AID.
 class ForceOfNature(BossModule module) : Components.KnockbackFromCastTarget(module, AID.ForceOfNatureKnockback, 10, shape: new AOEShapeCircle(21))
 {
     // safe area is the island, not the full (water-filled) phase-2 arena bounds
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => ShapeDistance.InvertedCircle(Arena.Center, Ex9Seiryu.IslandRadius).Discretize();
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => ShapeDistance.InvertedCircle(Arena.Center, Ex8Seiryu.IslandRadius).Discretize();
 }
 
 // Coursing River is the Blue Orochi "river current" push: a directional knockback along the snake's facing that can fling players off the island
 class CoursingRiverLine(BossModule module) : Components.KnockbackFromCastTarget(module, AID.CoursingRiverLine, 25, shape: new AOEShapeRect(90, 45), kind: Kind.DirForward)
 {
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => ShapeDistance.InvertedCircle(Arena.Center, Ex9Seiryu.IslandRadius).Discretize();
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => ShapeDistance.InvertedCircle(Arena.Center, Ex8Seiryu.IslandRadius).Discretize();
 }
 
-class Ex9SeiryuStates : StateMachineBuilder
+class Ex8SeiryuStates : StateMachineBuilder
 {
-    public Ex9SeiryuStates(BossModule module) : base(module)
+    public Ex8SeiryuStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<Phase2Water>()
@@ -138,7 +138,7 @@ class Ex9SeiryuStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "skmagiik", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 638, NameID = 7922)]
-public class Ex9Seiryu(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsCircle(IslandRadius))
+public class Ex8Seiryu(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsCircle(IslandRadius))
 {
     public const float IslandRadius = 20; // phase-1 arena and phase-2 safe island
     public const float ArenaRadius = 38; // phase-2 full arena (island + surrounding water)
