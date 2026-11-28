@@ -13,9 +13,9 @@ class ThinIce(BossModule module) : BossComponent(module)
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (actor.FindStatus(SID.ThinIce) != null)
-            hints.AddSpecialMode(AIHints.SpecialMode.PyreticMove, WorldState.CurrentTime);
+            hints.AddSpecialMode(AIHints.SpecialMode.NoMovement, WorldState.CurrentTime);
         else if (_lands != default && WorldState.CurrentTime < _lands)
-            hints.AddSpecialMode(AIHints.SpecialMode.PyreticMove, _lands);
+            hints.AddSpecialMode(AIHints.SpecialMode.NoMovement, _lands);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

@@ -285,7 +285,7 @@ class ThinIce(BossModule module) : Components.Knockback(module, ignoreImmunes: t
         var isUnsafe = DestinationUnsafe(slot, actor);
         if (!isUnsafe.CallOnce(actor.Position))
         {
-            hints.AddSpecialMode(AIHints.SpecialMode.PyreticMove, WorldState.CurrentTime);
+            hints.AddSpecialMode(AIHints.SpecialMode.NoMovement, WorldState.CurrentTime);
             return;
         }
 

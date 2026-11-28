@@ -428,7 +428,7 @@ public sealed class MNK(RotationModuleManager manager, Actor player) : Attackxan
             case OffensiveStrategy.Automatic:
                 var shouldUse = EffectiveDowntimeIn > 0 && !CanFitGCD(EffectiveDowntimeIn, 1);
 
-                if (Hints.ImminentSpecialMode.mode == SpecialMode.Pyretic)
+                if (Hints.ImminentSpecialMode.mode.HasFlag(SpecialMode.NoActions))
                 {
                     var pyreticDeadline = (float)Math.Max(0, (Hints.ImminentSpecialMode.activation - World.CurrentTime).TotalSeconds);
                     shouldUse |= pyreticDeadline > 0 && !CanFitGCD(pyreticDeadline, 1);
