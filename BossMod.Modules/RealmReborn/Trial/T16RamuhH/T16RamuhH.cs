@@ -1,4 +1,4 @@
-namespace BossMod.RealmReborn.Trial.T11RamuhH;
+namespace BossMod.RealmReborn.Trial.T16RamuhH;
 
 public enum OID : uint
 {
@@ -142,9 +142,9 @@ class RollingThunder(BossModule module) : BossComponent(module)
     }
 }
 
-class T11RamuhHStates : StateMachineBuilder
+class T16RamuhHStates : StateMachineBuilder
 {
-    public T11RamuhHStates(BossModule module) : base(module)
+    public T16RamuhHStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<ShockStrike>()
@@ -159,4 +159,4 @@ class T11RamuhHStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "Nonu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 77, NameID = 2832)]
-public class T11RamuhH(ModuleInit init) : BossModule(init, new(0, 0), new ArenaBoundsCircle(20));
+public class T16RamuhH(ModuleInit init) : BossModule(init, new(0, 0), new ArenaBoundsCircle(20));
