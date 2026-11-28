@@ -1,4 +1,4 @@
-namespace BossMod.RealmReborn.Trial.T10DragonsNeck;
+namespace BossMod.RealmReborn.Trial.T09DragonsNeck;
 
 public enum OID : uint
 {
@@ -234,9 +234,9 @@ class Imps(BossModule module) : BossComponent(module)
     }
 }
 
-class T10DragonsNeckStates : StateMachineBuilder
+class T09DragonsNeckStates : StateMachineBuilder
 {
-    public T10DragonsNeckStates(BossModule module) : base(module)
+    public T09DragonsNeckStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<SevereSnort>()
@@ -254,7 +254,7 @@ class T10DragonsNeckStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "Nonu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 81, NameID = 3047)]
-public class T10DragonsNeck(ModuleInit init) : BossModule(init, new(-258.1f, 18.1f), new ArenaBoundsCircle(20))
+public class T09DragonsNeck(ModuleInit init) : BossModule(init, new(-258.1f, 18.1f), new ArenaBoundsCircle(20))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {
