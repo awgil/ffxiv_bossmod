@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D13CastrumMeridianum.D131BlackEft;
+﻿namespace BossMod.RealmReborn.Dungeon.D14CastrumMeridianum.D141BlackEft;
 
 public enum OID : uint
 {
@@ -23,9 +23,9 @@ class IncendiarySupport(BossModule module) : Components.CastHint(module, AID.Inc
 class HighPoweredMagitekRay(BossModule module) : Components.StandardAOEs(module, AID.HighPoweredMagitekRay, new AOEShapeRect(50, 2));
 class MagitekCannon(BossModule module) : Components.StandardAOEs(module, AID.MagitekCannon, 6);
 
-class D131BlackEftStates : StateMachineBuilder
+class D141BlackEftStates : StateMachineBuilder
 {
-    public D131BlackEftStates(BossModule module) : base(module)
+    public D141BlackEftStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<IncendiarySupport>()
@@ -40,4 +40,4 @@ class D131BlackEftStates : StateMachineBuilder
 // second wave = 2x colossus
 // third wave = 2x colossus + 2x signifier + 2x laquearius
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 15, NameID = 557)]
-public class D131BlackEft(ModuleInit init) : BossModule(init, new(10, -40), new ArenaBoundsSquare(20));
+public class D141BlackEft(ModuleInit init) : BossModule(init, new(10, -40), new ArenaBoundsSquare(20));

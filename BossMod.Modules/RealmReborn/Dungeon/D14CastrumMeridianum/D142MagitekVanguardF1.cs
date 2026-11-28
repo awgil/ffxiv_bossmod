@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D13CastrumMeridianum.D132MagitekVanguardF1;
+﻿namespace BossMod.RealmReborn.Dungeon.D14CastrumMeridianum.D142MagitekVanguardF1;
 
 public enum OID : uint
 {
@@ -27,9 +27,9 @@ class TargetedSupport(BossModule module) : Components.StandardAOEs(module, AID.T
 class CermetDrill(BossModule module) : Components.SingleTargetCast(module, AID.CermetDrill);
 class Overcharge(BossModule module) : Components.StandardAOEs(module, AID.Overcharge, new AOEShapeCone(11, 60.Degrees()));
 
-class D132MagitekVanguardF1States : StateMachineBuilder
+class D142MagitekVanguardF1States : StateMachineBuilder
 {
-    public D132MagitekVanguardF1States(BossModule module) : base(module)
+    public D142MagitekVanguardF1States(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<ThermobaricCharge>()
@@ -42,4 +42,4 @@ class D132MagitekVanguardF1States : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 15, NameID = 2116)]
-public class D132MagitekVanguardF1(ModuleInit init) : BossModule(init, new(-13, 31), new ArenaBoundsRect(20, 20, 20.Degrees()));
+public class D142MagitekVanguardF1(ModuleInit init) : BossModule(init, new(-13, 31), new ArenaBoundsRect(20, 20, 20.Degrees()));

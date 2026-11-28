@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Dungeon.D13CastrumMeridianum.D133Livia;
+﻿namespace BossMod.RealmReborn.Dungeon.D14CastrumMeridianum.D143Livia;
 
 public enum OID : uint
 {
@@ -201,9 +201,9 @@ class AngrySalamander(BossModule module) : Components.GenericAOEs(module, AID.An
     };
 }
 
-class D133LiviaStates : StateMachineBuilder
+class D143LiviaStates : StateMachineBuilder
 {
-    public D133LiviaStates(BossModule module) : base(module)
+    public D143LiviaStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<AglaeaClimb>()
@@ -216,4 +216,4 @@ class D133LiviaStates : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 15, NameID = 2118)]
-public class D133Livia(ModuleInit init) : BossModule(init, new(-98, -33), new ArenaBoundsCircle(20));
+public class D143Livia(ModuleInit init) : BossModule(init, new(-98, -33), new ArenaBoundsCircle(20));
