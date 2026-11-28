@@ -162,7 +162,6 @@ public sealed unsafe class ActionManagerEx(
 
     public void FaceDirection(Angle direction)
     {
-        logger.Debug($"face direction requested: {direction}");
         var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
         if (player != null)
         {
