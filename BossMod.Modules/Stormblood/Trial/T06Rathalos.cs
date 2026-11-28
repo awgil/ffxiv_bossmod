@@ -187,9 +187,9 @@ class TargetHints(BossModule module) : BossComponent(module)
     }
 }
 
-class T05RathalosStates : StateMachineBuilder
+class T06RathalosStates : StateMachineBuilder
 {
-    public T05RathalosStates(BossModule module) : base(module)
+    public T06RathalosStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<Mangle>()
@@ -208,4 +208,4 @@ class T05RathalosStates : StateMachineBuilder
 }
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 474, NameID = 7221)]
-public class T05Rathalos(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsCircle(20));
+public class T06Rathalos(ModuleInit init) : BossModule(init, new(100, 100), new ArenaBoundsCircle(20));
