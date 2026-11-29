@@ -15,6 +15,9 @@ class P2Nails(BossModule module) : BossComponent(module)
         Arena.Actors(_nails, ArenaColor.Enemy);
         foreach (var n in _nails.Where(n => !n.IsDead))
             Arena.AddCircle(n.Position, n.HitboxRadius, ArenaColor.Object);
+
+        //foreach (var (i, ko) in KilledOrder.Index())
+        //    Arena.TextWorld(ko, i.ToString(), 0xFFFFFFFF, 24);
     }
 
     public override void OnActorCreated(Actor actor)

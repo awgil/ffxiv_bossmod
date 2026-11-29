@@ -68,7 +68,7 @@ public sealed class ClassWHMUtilityEx(RotationModuleManager manager, Actor playe
         });
 
         // C3 is a gain on 2
-        var (c3target, numtargets) = healTargets.Select(t => (t, healTargets.InRadius(t.Position, 10).Count())).MaxBy(t => t.Item2);
+        var (c3target, numtargets) = healTargets.Select(t => (t, healTargets.InRadius(t.Position, 10).Count())).MinBy(t => (-t.Item2, t.t.HPRatio));
 
         if (deadline >= 12 && numtargets > 0)
         {

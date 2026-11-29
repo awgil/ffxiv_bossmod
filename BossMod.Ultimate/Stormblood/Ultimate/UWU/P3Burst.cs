@@ -10,7 +10,6 @@ class P3Upheaval(BossModule module) : Components.KnockbackFromCastTarget(module,
 
         if (spell.Action == WatchedAction)
         {
-            Service.Log($"setting center");
             SafeAngles = new(spell.LocXZ, 29);
 
             SafeAngles.ForbidInverseCircle(Arena.Center, 16);
@@ -61,5 +60,27 @@ class P3Burst(BossModule module) : Components.GenericAOEs(module, AID.Burst)
     {
         if (spell.Action == WatchedAction)
             _bombActivation[caster.InstanceID] = null;
+    }
+}
+
+class P3AwakenedBury(BossModule module) : Components.GenericAOEs(module, AID.Bury)
+{
+    private readonly List<AOEInstance> _predicted = [];
+
+    static readonly WDir[] BombOffsets = [.. CurveApprox.Rect(new(3, 0), new(0, 3))];
+
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _predicted;
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if ((AID)spell.Action.ID == AID.BoulderDrop)
+            _predicted.AddRange(BombOffsets.Select(b => new AOEInstance(new AOEShapeCircle(4.3f), Arena.Center + b, default, WorldState.FutureTime(3.1f))));
+
+        if (spell.Action == WatchedAction)
+        {
+            _predicted.RemoveAll(p => p.Origin.AlmostEqual(caster.Position, 1));
+            foreach (ref var p in _predicted.AsSpan())
+                p.Activation = p.Activation.AddSeconds(2);
+        }
     }
 }

@@ -12,12 +12,12 @@ class ReplayDetailsWindow : UIWindow
 {
     private readonly ILifetimeScope _parentScope;
     private ILifetimeScope _playerScope;
-    private readonly AIHints _hints = new();
     private ReplayPlayer Player => _playerScope.Resolve<ReplayPlayer>();
     private BossModuleManager Bmm => _playerScope.Resolve<BossModuleManager>();
     private ZoneModuleManager Zmm => _playerScope.Resolve<ZoneModuleManager>();
     private RotationModuleManager Rmm => _playerScope.Resolve<RotationModuleManager>();
     private AIHintsBuilder HintsBuilder => _playerScope.Resolve<AIHintsBuilder>();
+    private AIHints Hints => _playerScope.Resolve<AIHints>();
     private RotationDatabase RotationDB => _playerScope.Resolve<RotationDatabase>();
     private readonly DateTime _first;
     private readonly DateTime _last;
@@ -104,7 +104,7 @@ class ReplayDetailsWindow : UIWindow
         ImGui.DragFloat("Camera azimuth", ref _azimuth, 1, -180, 180);
         ImGui.SameLine();
         ImGui.Checkbox("Override", ref _azimuthOverride);
-        HintsBuilder.Update(_hints, _povSlot, false);
+        HintsBuilder.Update(Hints, _povSlot, false);
         Rmm.Update(0, false, false);
         var drawnGauge = false;
 
@@ -124,14 +124,14 @@ class ReplayDetailsWindow : UIWindow
             }
 
             var drawTimerPre = DateTime.Now;
-            Bmm.DrawnModule.Draw(_azimuthOverride ? _azimuth.Degrees() : Bmm.WorldState.Client.CameraAzimuth, _povSlot, true, true, _hints);
+            Bmm.DrawnModule.Draw(_azimuthOverride ? _azimuth.Degrees() : Bmm.WorldState.Client.CameraAzimuth, _povSlot, true, true, Hints);
             var drawTimerPost = DateTime.Now;
 
             if (_showDebug && Bmm.DrawnModule.Raid[_povSlot] is var pc && pc != null)
             {
-                if (_hints.ForcedMovement != null)
+                if (Hints.ForcedMovement != null)
                 {
-                    var movementDest = pc.Position + new WDir(_hints.ForcedMovement.Value.XZ());
+                    var movementDest = pc.Position + new WDir(Hints.ForcedMovement.Value.XZ());
                     Bmm.DrawnModule.Arena.AddLine(pc.Position, movementDest, 0x80ff00ff);
                     Bmm.DrawnModule.Arena.AddCircle(movementDest, 0.5f, 0x80ff00ff);
                 }
@@ -203,10 +203,10 @@ class ReplayDetailsWindow : UIWindow
             ImGui.TextUnformatted($"GCD={Bmm.WorldState.Client.Cooldowns[ActionDefinitions.GCDGroup].Remaining:f3}, AnimLock={Bmm.WorldState.Client.AnimationLock:f3}, Combo={Bmm.WorldState.Client.ComboState.Remaining:f3}, RBIn={Bmm.RaidCooldowns.NextDamageBuffIn():f3}");
             if (pov != null)
             {
-                var best = _hints.ActionsToExecute.FindBest(Bmm.WorldState, pov, Bmm.WorldState.Client.Cooldowns, Bmm.WorldState.Client.AnimationLock, _hints, 0.02f, false);
+                var best = Hints.ActionsToExecute.FindBest(Bmm.WorldState, pov, Bmm.WorldState.Client.Cooldowns, Bmm.WorldState.Client.AnimationLock, Hints, 0.02f, false);
                 ImGui.TextUnformatted($"! {best.Action} ({best.Priority:f2}) in {best.Delay:f3} @ {best.Target}");
             }
-            foreach (var a in _hints.ActionsToExecute.Entries)
+            foreach (var a in Hints.ActionsToExecute.Entries)
             {
                 ImGui.TextUnformatted($"> {a.Action} ({a.Priority:f2}) in {a.Delay:f3} @ {a.Target}");
             }
@@ -552,7 +552,7 @@ class ReplayDetailsWindow : UIWindow
         if (player == null)
             return;
 
-        _pfVisu ??= new(_hints, Bmm.WorldState, player, _pfCushion);
+        _pfVisu ??= new(Hints, Bmm.WorldState, player, _pfCushion);
         _pfVisu.Draw(_pfTree);
 
         var rebuild = false;
