@@ -80,6 +80,7 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
         containerBuilder.RegisterType<ZoneModuleManager>().InstancePerLifetimeScope();
         containerBuilder.RegisterType<AIHintsBuilder>().InstancePerLifetimeScope();
         containerBuilder.RegisterType<AIHints>().InstancePerLifetimeScope();
+        containerBuilder.RegisterType<ConfigUI>().InstancePerLifetimeScope().WithAttributeFiltering();
 
         // framework update stuff
         containerBuilder.RegisterSingletonSelfAndInterfaces<DtrService>();

@@ -1,5 +1,5 @@
-﻿using Autofac.Features.AttributeFilters;
-using BossMod.Autorotation;
+﻿using Autofac;
+using Autofac.Features.AttributeFilters;
 using DalaMock.Shared.Interfaces;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace BossMod;
 
-public sealed class ReplayManager(RotationDatabase rotationDB, IFileDialogManager fileDialogManager, [KeyFilter(Keys.ReplayDirectory)] DirectoryInfo logDir) : IHostedService, IDisposable
+public sealed class ReplayManager(ILifetimeScope parentScope, IFileDialogManager fileDialogManager, [KeyFilter(Keys.ReplayDirectory)] DirectoryInfo logDir) : IHostedService, IDisposable
 {
     private sealed class ReplayEntry : IDisposable
     {
@@ -44,9 +44,9 @@ public sealed class ReplayManager(RotationDatabase rotationDB, IFileDialogManage
             Disposed = true;
         }
 
-        public void Show(RotationDatabase rotationDB)
+        public void Show(ILifetimeScope parentScope)
         {
-            Window ??= new(Replay.Result, rotationDB, InitialTime);
+            Window ??= new(Replay.Result, InitialTime, parentScope);
             Window.IsOpen = true;
             Window.BringToFront();
         }
@@ -109,7 +109,7 @@ public sealed class ReplayManager(RotationDatabase rotationDB, IFileDialogManage
         {
             if (e.AutoShowWindow && e.Window == null && e.Replay.IsCompletedSuccessfully && e.Replay.Result.Ops.Count > 0)
             {
-                e.Show(rotationDB);
+                e.Show(parentScope);
             }
         }
         // auto-show analysis windows that are now ready, auto dispose entries that had their windows closed
@@ -176,7 +176,7 @@ public sealed class ReplayManager(RotationDatabase rotationDB, IFileDialogManage
                 {
                     if (ImGui.MenuItem("Show"))
                     {
-                        e.Show(rotationDB);
+                        e.Show(parentScope);
                         SaveHistory();
                     }
                     if (ImGui.MenuItem("Convert to verbose"))
@@ -358,10 +358,12 @@ public sealed class ReplayManager(RotationDatabase rotationDB, IFileDialogManage
         if (r.Ops.Count == 0)
             return;
 
-        var player = new ReplayPlayer(r);
-        player.WorldState.Frame.Timestamp = r.Ops[0].Timestamp; // so that we get correct name etc.
-        using var relogger = new ReplayRecorder(player.WorldState, format, false, new FileInfo(r.Path).Directory!, format.ToString(), anonymize);
-        player.AdvanceTo(DateTime.MaxValue, () => { });
+        ReplayPlayer.WithPlayer(r, parentScope, player =>
+        {
+            player.WorldState.Frame.Timestamp = r.Ops[0].Timestamp; // so that we get correct name etc.
+            using var relogger = new ReplayRecorder(player.WorldState, format, false, new FileInfo(r.Path).Directory!, format.ToString(), anonymize);
+            player.AdvanceTo(DateTime.MaxValue, () => { });
+        });
     }
 
     private void SaveHistory()

@@ -1,17 +1,42 @@
-﻿namespace BossMod;
+﻿using Autofac;
+using BossMod.Autorotation;
+
+namespace BossMod;
 
 // utility for applying replay operations to world state, accurate scrolling, etc.
-public class ReplayPlayer(Replay r)
+public sealed class ReplayPlayer(Replay replay, WorldState ws, RotationModuleManager rmm) : IDisposable
 {
-    public Replay Replay = r;
-    public WorldState WorldState = new(r.QPF, r.GameVersion);
     private int _nextOp; // first unexecuted operation; note that it corresponds to first operation with timestamp > that worldstate's current
+    public readonly Replay Replay = replay;
+    public readonly WorldState WorldState = ws;
+    private EventSubscriptions _replayEvents = new();
 
-    // reset to empty state; note that world state is recreated
-    public void Reset()
+    public bool HandleReplayEvents
     {
-        WorldState = new(Replay.QPF, Replay.GameVersion);
-        _nextOp = 0;
+        get;
+        set
+        {
+            _replayEvents.Dispose();
+            _replayEvents = new();
+            field = value;
+            if (value)
+                AddEventHandlers();
+        }
+    }
+
+    private void AddEventHandlers()
+    {
+        _replayEvents.Add(WorldState.ReplayState.ActivePresetsChanged.Subscribe(p =>
+        {
+            rmm.Clear();
+            foreach (var active in p.Presets)
+                rmm.Activate(active);
+        }));
+    }
+
+    public void Dispose()
+    {
+        _replayEvents.Dispose();
     }
 
     // execute next group of operations that share timestamp; returns false if we've reached the end
@@ -46,5 +71,18 @@ public class ReplayPlayer(Replay r)
             if (Replay.Ops[i].Timestamp < curr)
                 return Replay.Ops[i].Timestamp;
         return default;
+    }
+
+    public static ILifetimeScope CreateScope(Replay r, ILifetimeScope scope) => scope.BeginLifetimeScope(ctx =>
+    {
+        ctx.Register(_ => r).SingleInstance();
+        ctx.Register(_ => new WorldState(r.QPF, r.GameVersion)).SingleInstance();
+        ctx.RegisterType<ReplayPlayer>().SingleInstance();
+    });
+
+    public static void WithPlayer(Replay r, ILifetimeScope scope, Action<ReplayPlayer> func)
+    {
+        using var s = CreateScope(r, scope);
+        func(s.Resolve<ReplayPlayer>());
     }
 }
