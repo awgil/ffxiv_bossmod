@@ -160,12 +160,7 @@ class P5MaddeningOrchestraSecond(BossModule module) : Components.GenericBaitAway
         base.AddAIHints(slot, actor, assignment, hints);
 
         if (ForbiddenPlayers[slot])
-        {
-            var (_, baiter) = Raid.WithSlot().ExcludedFromMask(ForbiddenPlayers).Farthest(Arena.Center);
-            // dont dash in you idiot
-            if (baiter != null)
-                hints.AddForbiddenZone(ShapeDistance.Circle(Arena.Center, (Arena.Center - baiter.Position).Length() + 1), _activation);
-        }
+            hints.AllowDash = false;
     }
 
     public override void Update()
