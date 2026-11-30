@@ -52,7 +52,7 @@ class BlackHole(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnActorEAnim(Actor actor, uint state)
+    public override void OnActorTimelineStateChange(Actor actor, uint state)
     {
         if (actor == Voidzone)
         {

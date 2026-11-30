@@ -69,13 +69,17 @@ public sealed class AIHints
         }
     }
 
+    [Flags]
     public enum SpecialMode
     {
-        Normal,
-        Pyretic, // pyretic/acceleration bomb type of effects - no movement, no actions, no casting allowed at activation time
-        Freezing, // should be moving at activation time
-        Misdirection, // temporary misdirection - if current time is greater than activation, use special pathfinding codepath
-        PyreticMove, // movement not allowed, but actions ok (e.g. caloric)
+        Normal = 0,
+        NoMovement = 1 << 0, // e.g. chains of condemnation
+        NoActions = 1 << 1, // e.g. causality (ramuh)
+        MustMove = 1 << 2, // e.g. deep freeze
+        Misdirection = 1 << 3,
+
+        Freezing = MustMove,
+        Pyretic = NoMovement | NoActions // e.g. pyretic, acceleration bomb
     }
 
     public enum PredictedDamageType

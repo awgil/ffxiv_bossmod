@@ -25,7 +25,7 @@ public static class ActionPredicate
 
         // TODO: check against action's animation lock duration instead of constant 0.8?
         var (mode, deadline) = hints.ImminentSpecialMode;
-        if (mode is AIHints.SpecialMode.Pyretic or AIHints.SpecialMode.PyreticMove && deadline <= ws.FutureTime(0.8f))
+        if (mode.HasFlag(AIHints.SpecialMode.NoMovement) && deadline <= ws.FutureTime(0.8f))
             return false;
 
         return IsDashSafe(src, src + dir.ToDirection() * MathF.Max(0, dist), hints);

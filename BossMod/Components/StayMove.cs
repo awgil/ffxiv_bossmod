@@ -4,7 +4,16 @@
 // priorities can be used to simplify implementation when e.g. status changes at different stages of the mechanic (eg if prep status is replaced with pyretic, we want to allow them to happen in any sequence)
 public class StayMove(BossModule module, float maxTimeToShowHint = float.PositiveInfinity) : BossComponent(module)
 {
-    public enum Requirement { None, Stay, Move, NoMove }
+    [Flags]
+    public enum Requirement
+    {
+        None,
+        NoMove = 1 << 0,
+        NoActions = 1 << 1,
+        Move = 1 << 2,
+
+        Stay = NoMove | NoActions,
+    }
     public record struct PlayerState(Requirement Requirement, DateTime Activation, int Priority = 0);
 
     public readonly PlayerState[] PlayerStates = new PlayerState[PartyState.MaxAllies];
@@ -12,39 +21,34 @@ public class StayMove(BossModule module, float maxTimeToShowHint = float.Positiv
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        switch (PlayerStates[slot].Requirement)
-        {
-            case Requirement.Stay:
-                if (float.IsInfinity(MaxTimeToShowHint) || PlayerStates[slot].Activation <= WorldState.FutureTime(MaxTimeToShowHint))
-                    hints.Add("Do nothing!", actor.Position != actor.PrevPosition || actor.CastInfo != null);
-                break;
-            case Requirement.Move:
-                if (float.IsInfinity(MaxTimeToShowHint) || PlayerStates[slot].Activation <= WorldState.FutureTime(MaxTimeToShowHint))
-                    hints.Add("Move!", actor.Position == actor.PrevPosition && actor.PosRot.Y == actor.PrevPosRot.Y);
-                break;
-            case Requirement.NoMove:
-                if (float.IsInfinity(MaxTimeToShowHint) || PlayerStates[slot].Activation <= WorldState.FutureTime(MaxTimeToShowHint))
-                    hints.Add("Stop moving!", actor.Position != actor.PrevPosition);
-                break;
-        }
+        var (req, activation, _) = PlayerStates[slot];
+        var showHint = float.IsInfinity(MaxTimeToShowHint) || activation <= WorldState.FutureTime(MaxTimeToShowHint);
+
+        if (req.HasFlag(Requirement.NoMove) && showHint)
+            hints.Add("Stop moving!", actor.PosRot.XYZ() != actor.PrevPosRot.XYZ());
+
+        if (req.HasFlag(Requirement.NoActions) && showHint)
+            hints.Add("Stop attacking!", actor.CastInfo != null);
+
+        if (req.HasFlag(Requirement.Move) && showHint)
+            hints.Add("Move!", actor.PosRot.XYZ() == actor.PrevPosRot.XYZ());
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (PlayerStates[slot].Activation == default)
+        var (req, activation, _) = PlayerStates[slot];
+        if (activation == default)
             return;
-        switch (PlayerStates[slot].Requirement)
-        {
-            case Requirement.Stay:
-                hints.AddSpecialMode(AIHints.SpecialMode.Pyretic, PlayerStates[slot].Activation);
-                break;
-            case Requirement.Move:
-                hints.AddSpecialMode(AIHints.SpecialMode.Freezing, PlayerStates[slot].Activation);
-                break;
-            case Requirement.NoMove:
-                hints.AddSpecialMode(AIHints.SpecialMode.PyreticMove, PlayerStates[slot].Activation);
-                break;
-        }
+
+        var mode = AIHints.SpecialMode.Normal;
+        if (req.HasFlag(Requirement.NoActions))
+            mode |= AIHints.SpecialMode.NoActions;
+        if (req.HasFlag(Requirement.NoMove))
+            mode |= AIHints.SpecialMode.NoMovement;
+        if (req.HasFlag(Requirement.Move))
+            mode |= AIHints.SpecialMode.MustMove;
+
+        hints.AddSpecialMode(mode, activation);
     }
 
     // update player state, if current priority is same or lower

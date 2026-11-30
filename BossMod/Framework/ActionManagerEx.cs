@@ -153,7 +153,7 @@ public sealed unsafe class ActionManagerEx(
 
         if (AutoQueue.Priority < ActionQueue.Priority.ManualEmergency && !AutoQueue.Force)
         {
-            if (Config.AutoPyretic && hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Pyretic && hints.ImminentSpecialMode.activation < ws.FutureTime(Config.PyreticThreshold + ApplicationDelay.Get(AutoQueue.Action)))
+            if (Config.AutoPyretic && hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoActions) && hints.ImminentSpecialMode.activation < ws.FutureTime(Config.PyreticThreshold + ApplicationDelay.Get(AutoQueue.Action)))
                 AutoQueue = default; // do not execute non-emergency actions when pyretic is imminent
 
             if (hints.FindEnemy(AutoQueue.Target)?.Priority == AIHints.Enemy.PriorityForbidden)
@@ -182,7 +182,6 @@ public sealed unsafe class ActionManagerEx(
 
     public void FaceDirection(Angle direction)
     {
-        logger.Debug($"face direction requested: {direction}");
         var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
         if (player != null)
         {
@@ -470,7 +469,7 @@ public sealed unsafe class ActionManagerEx(
 
         var blockMovementCast = Config.PreventMovingWhileCasting && MoveMightInterruptCast && ws.Party.Player()?.MountId == 0;
 
-        var blockMovementStillness = Config.AutoPyretic && hints.ImminentSpecialMode.mode is AIHints.SpecialMode.Pyretic or AIHints.SpecialMode.PyreticMove && hints.ImminentSpecialMode.activation < ws.FutureTime(Config.PyreticThreshold);
+        var blockMovementStillness = Config.AutoPyretic && hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoMovement) && hints.ImminentSpecialMode.activation < ws.FutureTime(Config.PyreticThreshold);
 
         var blockMovement = blockMovementCast || blockMovementStillness;
 

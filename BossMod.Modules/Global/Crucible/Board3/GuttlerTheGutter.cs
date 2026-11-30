@@ -216,7 +216,7 @@ class DeadlyDemesne(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnActorEAnim(Actor actor, uint state)
+    public override void OnActorTimelineStateChange(Actor actor, uint state)
     {
         if ((OID)actor.OID == OID.DeadlyDemesne)
         {
