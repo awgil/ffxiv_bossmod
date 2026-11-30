@@ -216,6 +216,7 @@ public sealed class ActionDefinitions
     public static readonly ActionID IDGeneralSprint = new(ActionType.General, 4);
     public static readonly ActionID IDGeneralDuty1 = new(ActionType.General, 26);
     public static readonly ActionID IDGeneralDuty2 = new(ActionType.General, 27);
+    public static readonly ActionID IDGeneralSetDown = new(ActionType.General, 18); // put down a carried object (bombs and rocks in old duties)
 
     public static readonly ActionDefinitions Instance = new();
 
@@ -246,6 +247,9 @@ public sealed class ActionDefinitions
         RegisterItem(IDPopcorn, 2.1f);
 
         RegisterItem(IDMiscItemGreens, 1.1f);
+
+        // general actions modules may queue
+        Register(IDGeneralSetDown, new(IDGeneralSetDown) { InstantAnimLock = 0.6f });
 
         // hp restoration pots
         RegisterItem(new(ActionType.Item, 4551), 1.1f); // potion
