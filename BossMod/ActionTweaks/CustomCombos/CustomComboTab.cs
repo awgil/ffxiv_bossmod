@@ -161,14 +161,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
         ImGui.SameLine();
         modified |= ImGui.Checkbox("Enabled", ref combo.Enabled);
 
-        var res = slotCombos.Resolve(combo);
-        UIMisc.Image(res.Action != 0 ? Service.Texture?.GetFromGameIcon(CustomComboData.ActionIcon(res.Action)) : null, new(ImGui.GetFrameHeight()));
-        ImGui.SameLine();
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextDisabled(res.Action != 0 ? $"Right now: {CustomComboData.ActionName(res.Action)}{(res.Target != null && res.Target.InstanceID != player.TargetID ? $" on {res.Target.Name}" : "")}" : "Right now: works as usual");
-
         UIMisc.SectionHeader("Allowed actions");
-        ImGui.TextDisabled(combo.Actions.Count == 0 ? "Nothing ticked: anything the preset wants" : $"{combo.Actions.Count} ticked");
         ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
         ImGui.InputTextWithHint("##search", "Search...", ref _actionSearch, 100);
         if (combo.Actions.Count > 0)
