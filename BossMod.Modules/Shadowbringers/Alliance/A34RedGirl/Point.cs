@@ -12,7 +12,7 @@ class Point(BossModule module) : Components.GenericAOEs(module)
         if ((OID)actor.OID is OID.BlackLance or OID.WhiteLance && !_casters.Any(c => c.Caster.Position.AlmostEqual(actor.Position, 1)))
         {
             var shade = (OID)actor.OID == OID.BlackLance ? Shade.Black : Shade.White;
-            var isBlocked = _barriers.BarrierPositions.Any(b => b.Center.InRect(actor.Position, actor.Rotation, 50, 0, 3) && b.Shade != shade);
+            var isBlocked = _barriers.BarrierPositions.Any(b => b.Center.InRect(actor.Position, actor.Rotation, 50, 0, 3) && b.Shade == shade);
             _casters.Add((actor, WorldState.FutureTime(7.7f), isBlocked));
         }
     }
