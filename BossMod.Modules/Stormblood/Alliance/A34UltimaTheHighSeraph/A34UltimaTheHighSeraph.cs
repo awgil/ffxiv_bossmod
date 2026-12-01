@@ -97,6 +97,11 @@ class Auralight(BossModule module) : BossComponent(module)
 
         switch ((actor.TimelineState, state & 0xFFFF))
         {
+            case (1, 0x0002):
+                Obstacles.Add((new(600, -630), -15.Degrees(), new AOEShapeRect(70, 4.5f)));
+                Obstacles.Add((new(600, -630), 45.Degrees(), new AOEShapeRect(70, 4.5f)));
+                Obstacles.Add((new(600, -630), 75.Degrees(), new AOEShapeRect(70, 4.5f)));
+                break;
             case (1, 0x0020):
                 Obstacles.Add((new(600, -630), -45.Degrees(), new AOEShapeRect(70, 4.5f)));
                 Obstacles.Add((new(600, -630), 15.Degrees(), new AOEShapeRect(70, 4.5f)));

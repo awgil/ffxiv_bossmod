@@ -60,11 +60,9 @@ public sealed class RotationModuleManager : IDisposable
         (uint)Roleplay.SID.BorrowedFlesh, // used specifically for In from the Cold (Endwalker)
         (uint)Roleplay.SID.FreshPerspective, // sapphire weapon quest
 
-        // hacking interlude gimmick in Paradigm's Breach boss 3
-        //(uint)Shadowbringers.Alliance.A34RedGirl.SID.Program000000, (2633)
-        //(uint)Shadowbringers.Alliance.A34RedGirl.SID.ProgramFFFFFFF, (2632)
+        2632, 2633, // hacking interlude gimmick from shadowbringers alliance 3 B3
 
-        //(uint)Stormblood.Dungeon.D09DrownedCityOfSkalla.D092TheOldOne.SID.Transfiguration, (1448)
+        1448, // "Transfiguration" from Skalla B2
 
         565, // "Transfiguration" from certain pomanders in Palace of the Dead
         439, // "Toad", palace of the dead
