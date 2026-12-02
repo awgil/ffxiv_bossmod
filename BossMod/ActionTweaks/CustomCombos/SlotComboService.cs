@@ -40,7 +40,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
     public void Connect(Func<AIHints, Func<ActionID, bool>, ActionQueue.Entry> recommend) => _recommend = recommend;
 
     // presets bound to slots of the hotbars that are currently loaded
-    public IReadOnlySet<string> WantedPresets()
+    public HashSet<string> WantedPresets()
     {
         _wantedPresets.Clear();
         var m = RaptureHotbarModule.Instance();
