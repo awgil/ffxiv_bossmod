@@ -1,6 +1,5 @@
 ﻿using Autofac;
 using Autofac.Features.AttributeFilters;
-using BossMod.Services;
 using DalaMock.Shared.Interfaces;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
@@ -11,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace BossMod;
 
-public sealed class ReplayManager(ILifetimeScope parentScope, IFileDialogManager fileDialogManager, [KeyFilter(Keys.ReplayDirectory)] DirectoryInfo logDir, UploadService uploader) : IHostedService, IDisposable
+public sealed class ReplayManager(ILifetimeScope parentScope, IFileDialogManager fileDialogManager, [KeyFilter(Keys.ReplayDirectory)] DirectoryInfo logDir) : IHostedService, IDisposable
 {
     private sealed class ReplayEntry : IDisposable
     {

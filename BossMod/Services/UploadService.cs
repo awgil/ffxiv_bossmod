@@ -27,7 +27,7 @@ public sealed class UploadService(IPluginLog pluginLog, ILogger<DisposableMediat
             {
                 try
                 {
-                    await UploadNext();
+                    await UploadNext().ConfigureAwait(true);
                 }
                 catch (OperationCanceledException)
                 {
@@ -57,16 +57,18 @@ public sealed class UploadService(IPluginLog pluginLog, ILogger<DisposableMediat
     {
         var token = Source.Token;
 
-        await Queue.Reader.WaitToReadAsync(token);
+        await Queue.Reader.WaitToReadAsync(token).ConfigureAwait(true);
 
-        var (replay, anon) = await Queue.Reader.ReadAsync(token);
+        var (replay, anon) = await Queue.Reader.ReadAsync(token).ConfigureAwait(true);
 
         // TODO: anonymize replay into temp file
         if (!anon)
             return;
 
         var bn = Path.GetFileName(replay);
+#pragma warning disable CA5394 // fuck off
         var id = Random.Shared.NextInt64();
+#pragma warning restore CA5394
         var bb = Path.GetFileName(Path.GetDirectoryName(replay));
 
         var path = $"{bb}/{id}-{bn}";
@@ -74,7 +76,7 @@ public sealed class UploadService(IPluginLog pluginLog, ILogger<DisposableMediat
         pluginLog.Debug($"Uploading {bn} as {path}");
 
         using var replayData = File.Open(replay, FileMode.Open, FileAccess.Read);
-        var response = await Client.PostAsync($"http://logs.amixan.com/{path}", new StreamContent(replayData), token);
+        var response = await Client.PostAsync(new Uri($"http://logs.amixan.com/{path}"), new StreamContent(replayData), token).ConfigureAwait(true);
 
         response.EnsureSuccessStatusCode();
 
