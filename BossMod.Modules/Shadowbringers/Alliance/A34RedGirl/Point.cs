@@ -3,17 +3,32 @@
 class Point(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly Barrier _barriers = module.FindComponent<Barrier>()!;
-    private readonly List<(Actor Caster, DateTime Activation, bool IsBlocked)> _casters = [];
+    private readonly List<(Actor, bool)> Casters = [];
+    private DateTime NextActivation;
 
-    public bool Active => _casters.Count > 0;
+    public bool Active { get; private set; }
+
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        foreach (var (caster, blocked) in Casters)
+            yield return new(new AOEShapeRect(blocked ? 24 : 50, 3), caster.Position, caster.Rotation, NextActivation);
+    }
 
     public override void OnActorCreated(Actor actor)
     {
-        if ((OID)actor.OID is OID.BlackLance or OID.WhiteLance && !_casters.Any(c => c.Caster.Position.AlmostEqual(actor.Position, 1)))
+        if ((OID)actor.OID is OID.BlackLance or OID.WhiteLance)
         {
-            var shade = (OID)actor.OID == OID.BlackLance ? Shade.Black : Shade.White;
-            var isBlocked = _barriers.BarrierPositions.Any(b => b.Center.InRect(actor.Position, actor.Rotation, 50, 0, 3) && b.Shade != shade);
-            _casters.Add((actor, WorldState.FutureTime(7.7f), isBlocked));
+            Active = true;
+            NextActivation = WorldState.FutureTime(7.2f);
+        }
+    }
+
+    public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
+    {
+        if ((OID)actor.OID is OID.WhiteLance or OID.BlackLance && id is 0x11D1 or 0x11D2)
+        {
+            Active = true;
+            NextActivation = WorldState.FutureTime(8);
         }
     }
 
@@ -22,23 +37,28 @@ class Point(BossModule module) : Components.GenericAOEs(module)
         if ((AID)spell.Action.ID is AID.PointBlackLong or AID.PointBlackShort or AID.PointWhiteShort or AID.PointWhiteLong)
         {
             NumCasts++;
-            _casters.Clear();
+            Casters.RemoveAll(c => c.Item1 == caster);
+            if (Casters.Count == 0)
+                Active = false;
         }
     }
 
-    public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
+    public override void Update()
     {
-        if ((OID)actor.OID is OID.BlackLance or OID.WhiteLance && id is 0x11D1 or 0x11D2)
+        Casters.Clear();
+
+        if (!Active)
+            return;
+
+        foreach (var c in Module.Enemies(OID.BlackLance).Concat(Module.Enemies(OID.WhiteLance)))
         {
-            var shade = (OID)actor.OID == OID.BlackLance ? Shade.Black : Shade.White;
-            var isBlocked = _barriers.BarrierPositions.Any(b => b.Center.InRect(actor.Position, actor.Rotation, 50, 0, 3) && b.Shade != shade);
-            _casters.Add((actor, WorldState.FutureTime(8), isBlocked));
-        }
-    }
+            if ((c.RenderFlags & 0x4000) != 0)
+                continue;
 
-    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
-    {
-        foreach (var c in _casters)
-            yield return new(new AOEShapeRect(c.IsBlocked ? 24 : 50, 3), c.Caster.Position, c.Caster.Rotation, c.Activation);
+            var shade = c.OID == (uint)OID.BlackLance ? Shade.Black : Shade.White;
+
+            var isBlocked = _barriers.BarrierPositions.Any(b => b.Center.InRect(c.Position, c.Rotation, 50, 0, 3) && b.Shade == shade);
+            Casters.Add((c, isBlocked));
+        }
     }
 }

@@ -72,7 +72,6 @@ class UnwillingCargo(BossModule module) : Components.Knockback(module, AID.Unwil
         }
     }
 
-    // could return constant 15 to improve perf here, but visual hint would be incorrect (arrow extending outside platform)
     public override VFloat CalculateDistance(WVec position, WVec direction) => Intersect.RayCircleV(position - PlatformCenter, direction, 20);
     public override PointTest DestinationUnsafe(int slot, Actor actor) => ShapeDistance.InvertedCircle(PlatformCenter, 17.5f).Discretize();
 

@@ -346,6 +346,7 @@ public sealed class ReplayParserLog : IDisposable
             [new("NYEL"u8)] = ParseActorEventNpcYell,
             [new("OPNT"u8)] = ParseActorEventOpenTreasure,
             [new("AVIS"u8)] = ParseActorVisibility,
+            [new("ARND"u8)] = ParseActorRenderFlags,
             [new("PAR "u8)] = ParsePartyModify,
             [new("PAR+"u8)] = ParsePartyModify, // legacy (up to v3)
             [new("PAR-"u8)] = ParsePartyLeave, // legacy (up to v3)
@@ -710,6 +711,7 @@ public sealed class ReplayParserLog : IDisposable
     private ActorState.OpEventOpenTreasure ParseActorEventOpenTreasure() => new(_input.ReadActorID());
 
     private ActorState.OpVisibility ParseActorVisibility() => new(_input.ReadActorID(), Visibility.Decode((char)_input.ReadUShort(false)));
+    private ActorState.OpRenderFlags ParseActorRenderFlags() => new(_input.ReadActorID(), _input.ReadULong(true));
     private PartyState.OpModify ParsePartyModify()
     {
         var slot = _input.ReadInt();

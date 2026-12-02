@@ -77,7 +77,7 @@ public enum AID : uint
     WeightOfTheLand = 11108, // Titan->self, 2.5s cast, single-target, visual
     WeightOfTheLandAOE = 11109, // Helper->location, 3.0s cast, range 6 circle puddle
     Geocrush2 = 11110, // Titan->self, 3.0s cast, raidwide with 24 falloff
-    //??? = 11112, // Titan->self, no cast, single-target, visual (drop boulders?)
+    BoulderDrop = 11112, // Titan->self, no cast, single-target, visual (drop boulders?)
     //??? = 11153, // Helper->self, no cast, range 40 circle
     Upheaval = 11111, // Titan->self, 4.0s cast, raidwide with knockback 24
     Bury = 11113, // BombBoulder->self, no cast, range 3+R circle aoe on spawn

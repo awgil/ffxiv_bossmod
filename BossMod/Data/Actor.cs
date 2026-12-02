@@ -118,6 +118,7 @@ public sealed class Actor(ulong instanceID, uint oid, int spawnIndex, uint layou
     public ushort TimelineState; // determines animation state for event objects
     public ulong OwnerID = ownerID; // uuid of owner, for pets and similar
     public ulong TargetID;
+    public ulong RenderFlags;
     public uint MountId; // ID of current mount, 0 if not mounted
     public ActorCastInfo? CastInfo;
     public ActorTetherInfo Tether;

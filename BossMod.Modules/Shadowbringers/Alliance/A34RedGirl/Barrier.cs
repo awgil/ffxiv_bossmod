@@ -102,7 +102,12 @@ class Barrier(BossModule module) : BossComponent(module)
             if (Barriers[i] != default)
             {
                 var (center, orient) = GetBarrierPosition(i);
-                Arena.ZoneRect(center, orient, 3, 3, 1, ArenaColor.PlayerGeneric);
+                var inner = 0xFFFFFFFF;
+                var outer = 0xFF000000;
+                if (Barriers[i] == Shade.Black)
+                    (inner, outer) = (outer, inner);
+                Arena.ZoneRect(center, orient, 3, 3, 1, inner);
+                Arena.AddRect(center, orient, 3, 3, 1, outer);
             }
         }
     }

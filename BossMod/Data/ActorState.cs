@@ -52,6 +52,8 @@ public sealed class ActorState : IEnumerable<Actor>
                 yield return new OpVisibility(act.InstanceID, act.Visibility);
             if (act.ModelState != default)
                 yield return new OpModelState(act.InstanceID, act.ModelState);
+            if (act.RenderFlags != 0)
+                yield return new OpRenderFlags(act.InstanceID, act.RenderFlags);
             if (act.EventState != 0)
                 yield return new OpEventState(act.InstanceID, act.EventState);
             if (act.TimelineState != 0)
@@ -328,6 +330,17 @@ public sealed class ActorState : IEnumerable<Actor>
             ws.Actors.VisibilityChanged.Fire(actor);
         }
         public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("AVIS"u8).EmitActor(InstanceID).Emit(Value.Encode());
+    }
+
+    public Event<Actor> RenderFlagsChanged = new();
+    public sealed record class OpRenderFlags(ulong InstanceID, ulong RenderFlags) : Operation(InstanceID)
+    {
+        protected override void ExecActor(WorldState ws, Actor actor)
+        {
+            actor.RenderFlags = RenderFlags;
+            ws.Actors.RenderFlagsChanged.Fire(actor);
+        }
+        public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("ARND"u8).EmitActor(InstanceID).Emit(RenderFlags, "X8");
     }
 
     public Event<Actor> IsAllyChanged = new();

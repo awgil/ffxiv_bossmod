@@ -1,3 +1,4 @@
+using Autofac.Features.AttributeFilters;
 using BossMod.Autorotation;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -45,13 +46,13 @@ public sealed partial class ConfigUI : IDisposable
     private readonly List<List<string>> _filterNodes = [];
     private readonly EventSubscriptions _subscriptions;
 
-    public ConfigUI(WorldState ws, DirectoryInfo? replayDir, RotationDatabase? rotationDB, ActionTweaks.CustomCombos.SlotComboService? slotCombos = null, ActionTweaks.CustomCombos.ComboHotbarService? comboHotbars = null)
+    public ConfigUI(WorldState ws, [KeyFilter(Keys.ReplayDirectory)] DirectoryInfo replayDir, RotationDatabase rotationDB, ActionTweaks.CustomCombos.SlotComboService? slotCombos = null, ActionTweaks.CustomCombos.ComboHotbarService? comboHotbars = null)
     {
         _root = Service.Config;
         _ws = ws;
         _about = new(replayDir);
-        _mv = new(rotationDB?.Plans, ws);
-        _presets = rotationDB != null ? new(rotationDB) : null;
+        _mv = new(rotationDB.Plans, ws);
+        _presets = new(rotationDB);
         _rotationDB = rotationDB;
         _combos = new(ws, rotationDB, slotCombos, comboHotbars);
 

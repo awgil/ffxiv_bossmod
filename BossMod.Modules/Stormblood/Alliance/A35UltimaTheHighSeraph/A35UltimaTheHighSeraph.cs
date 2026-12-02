@@ -156,8 +156,86 @@ class EmbracePuddle(BossModule module) : Components.Voidzone(module, 7, OID._Gen
 class HolyIVPuddle(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_HolyIV, 6);
 class HolyIVSpread(BossModule module) : Components.SpreadFromCastTargets(module, AID._Weaponskill_HolyIV2, 6);
 
+class Auralight1(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Auralight, new AOEShapeRect(50, 5));
+class Auralight2(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Auralight1, new AOEShapeRect(25, 5));
+
+class MazeHole(BossModule module) : BossComponent(module)
+{
+    bool Active;
+
+    public override void OnLegacyMapEffect(byte seq, byte param, byte[] data)
+    {
+        switch (data.BoundSafeAt(7))
+        {
+            case 0x10:
+                Active = true;
+                break;
+            case 0x20:
+                Active = false;
+                break;
+        }
+    }
+
+    public override void DrawArenaBackground(int pcSlot, Actor pc)
+    {
+        if (Active)
+            Arena.ZoneCircle(Module.PrimaryActor.Position, 8, ArenaColor.SafeFromAOE);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (Active)
+            hints.AddForbiddenZone(ShapeDistance.InvertedCircle(Module.PrimaryActor.Position, 8), DateTime.MaxValue);
+    }
+}
+class MazeWalls(BossModule module) : BossComponent(module)
+{
+    readonly List<(WPos, Angle, AOEShape)> Obstacles = [];
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        switch ((AID)spell.Action.ID)
+        {
+            case AID._Weaponskill_Auralight:
+                Obstacles.Add((spell.LocXZ, spell.Rotation, new AOEShapeRect(50, 4)));
+                break;
+            case AID._Weaponskill_Auralight1:
+                Obstacles.Add((spell.LocXZ, spell.Rotation, new AOEShapeRect(25, 4)));
+                break;
+        }
+    }
+
+    public override void OnActorTimelineStateChange(Actor actor, uint state)
+    {
+        if (actor.LayoutID == 0x7626AF && actor.TimelineState == 4)
+            Obstacles.Clear();
+    }
+
+    public override void DrawArenaBackground(int pcSlot, Actor pc)
+    {
+        foreach (var (p, a, s) in Obstacles)
+            s.Draw(Arena, p, a, ArenaColor.AOE);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var (p, a, s) in Obstacles)
+            hints.TemporaryObstacles.Add(s.Distance(p, a).Grow(0.5f));
+    }
+}
+
 class Bombardment(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Bombardment, 6);
 class Holy(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Holy, 2);
+
+class FlareIV(BossModule module) : Components.SpreadFromCastTargets(module, AID._Weaponskill_FlareIV, 10)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        // should be flare's job to step out of the hole
+        if (IsSpreadTarget(actor))
+            base.AddAIHints(slot, actor, assignment, hints);
+    }
+}
 
 class A35UltimaTheHighSeraphStates : StateMachineBuilder
 {
@@ -174,7 +252,12 @@ class A35UltimaTheHighSeraphStates : StateMachineBuilder
             .ActivateOnEnter<HolyIVPuddle>()
             .ActivateOnEnter<HolyIVSpread>()
             .ActivateOnEnter<Bombardment>()
-            .ActivateOnEnter<Holy>();
+            .ActivateOnEnter<Holy>()
+            .ActivateOnEnter<Auralight1>()
+            .ActivateOnEnter<Auralight2>()
+            .ActivateOnEnter<MazeWalls>()
+            .ActivateOnEnter<MazeHole>()
+            .ActivateOnEnter<FlareIV>();
     }
 }
 

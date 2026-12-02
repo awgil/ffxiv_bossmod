@@ -118,7 +118,7 @@ class Voidgate(BossModule module) : Components.GenericTowers(module, AID.VoidPul
             return;
         if (state == 0x00020001)
             Towers.Add(new(pos, 2.5f, minSoakers: 2, maxSoakers: 2, activation: WorldState.FutureTime(14.5f)));
-        else if (state is 0x00080004 or 0x40000004)
+        else if (state is 0x00080004 or 0x40000004 or 0x80000004)
             Towers.RemoveAll(t => t.Position.AlmostEqual(pos, 1));
     }
 

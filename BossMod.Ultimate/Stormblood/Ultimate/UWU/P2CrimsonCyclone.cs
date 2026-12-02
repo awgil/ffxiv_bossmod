@@ -67,7 +67,7 @@ class CrimsonCyclone(BossModule module, float predictionDelay) : Components.Gene
 class P2CrimsonCyclone(BossModule module) : CrimsonCyclone(module, 5.2f);
 class P4CrimsonCyclone(BossModule module) : CrimsonCyclone(module, 8.1f);
 
-abstract class CC2(BossModule module, float predictionDelay) : Components.GenericAOEs(module, AID.CrimsonCyclone)
+abstract class CC2(BossModule module, float predictionDelay, bool highlight = false) : Components.GenericAOEs(module, AID.CrimsonCyclone)
 {
     public bool Risky = true;
     public readonly float PredictionDelay = predictionDelay;
@@ -78,7 +78,19 @@ abstract class CC2(BossModule module, float predictionDelay) : Components.Generi
 
     public bool CastsPredicted => Predicted.Count > 0;
 
-    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => Predicted.TakeSpan(p => p.activation, TimeSpan.FromSeconds(3)).Select(p => new AOEInstance(p.shape, p.pos, p.rot, p.activation));
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        DateTime next = default;
+        foreach (var (i, p) in Predicted.Where(p => p.shape == ShapeMain).Index().Take(3).Reverse())
+        {
+            next = p.activation;
+            yield return new(p.shape, p.pos, p.rot, p.activation, i == 0 && highlight ? ArenaColor.Danger : ArenaColor.AOE, Risky);
+        }
+
+        foreach (var p in Predicted.Where(p => p.shape == ShapeCross))
+            if (next == default || p.activation < next.AddSeconds(1))
+                yield return new(p.shape, p.pos, p.rot, p.activation, highlight ? ArenaColor.Danger : ArenaColor.AOE, Risky);
+    }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -107,6 +119,7 @@ abstract class CC2(BossModule module, float predictionDelay) : Components.Generi
     protected void Predict(WPos source, Angle rotation, DateTime? activation = null, AOEShape? shape = null)
     {
         Predicted.Add((shape ?? ShapeMain, source, rotation, activation ?? WorldState.FutureTime(PredictionDelay)));
+        Predicted.SortBy(p => p.activation);
     }
 
     protected void Predict(Actor source, DateTime? activation = null, AOEShape? shape = null) => Predict(source.Position, source.Rotation, activation, shape);
@@ -121,7 +134,7 @@ class P2CrimsonCyclone1(BossModule module) : CC2(module, 5.2f)
     }
 }
 
-class P2CrimsonCyclone2(BossModule module) : CC2(module, 5.2f)
+class P2CrimsonCyclone2(BossModule module) : CC2(module, 5.2f, true)
 {
     readonly List<Actor> Sources = [];
 

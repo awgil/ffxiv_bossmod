@@ -458,7 +458,8 @@ class UWUStates : StateMachineBuilder
     private void P3TripleWeightOfTheLandLandslideAwakenedBombs(uint id, float delay)
     {
         ComponentCondition<P3WeightOfTheLand>(id, delay, comp => comp.Casters.Count > 0)
-            .ActivateOnEnter<P3WeightOfTheLand>();
+            .ActivateOnEnter<P3WeightOfTheLand>()
+            .ActivateOnEnter<P3AwakenedBury>();
         ComponentCondition<P3WeightOfTheLand>(id + 1, 3, comp => comp.NumCasts > 0, "Puddles x3")
             .ActivateOnEnter<P3Burst>(); // bombs appear immediately after first puddles cast start
         // +0.0s: second set of weights start

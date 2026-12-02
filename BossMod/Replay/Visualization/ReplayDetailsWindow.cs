@@ -1,4 +1,5 @@
-﻿using BossMod.Autorotation;
+﻿using Autofac;
+using BossMod.Autorotation;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
@@ -9,13 +10,15 @@ namespace BossMod.ReplayVisualization;
 
 class ReplayDetailsWindow : UIWindow
 {
-    private readonly ReplayPlayer _player;
-    private readonly RotationDatabase _rotationDB;
-    private readonly AIHints _hints = new();
-    private BossModuleManager _mgr;
-    private ZoneModuleManager _zmm;
-    private AIHintsBuilder _hintsBuilder;
-    private RotationModuleManager _rmm;
+    private readonly ILifetimeScope _parentScope;
+    private ILifetimeScope _playerScope;
+    private ReplayPlayer Player => _playerScope.Resolve<ReplayPlayer>();
+    private BossModuleManager Bmm => _playerScope.Resolve<BossModuleManager>();
+    private ZoneModuleManager Zmm => _playerScope.Resolve<ZoneModuleManager>();
+    private RotationModuleManager Rmm => _playerScope.Resolve<RotationModuleManager>();
+    private AIHintsBuilder HintsBuilder => _playerScope.Resolve<AIHintsBuilder>();
+    private AIHints Hints => _playerScope.Resolve<AIHints>();
+    private RotationDatabase RotationDB => _playerScope.Resolve<RotationDatabase>();
     private readonly DateTime _first;
     private readonly DateTime _last;
     private DateTime _curTime; // note that is could fall between frames
@@ -24,7 +27,6 @@ class ReplayDetailsWindow : UIWindow
     private float _azimuth;
     private bool _azimuthOverride = true;
     private int _povSlot = PartyState.PlayerSlot;
-    private readonly ConfigUI _config;
     private readonly PartyRolesConfig _roles = Service.Config.Get<PartyRolesConfig>();
     private bool _showConfig;
     private bool _showDebug = true;
@@ -32,7 +34,6 @@ class ReplayDetailsWindow : UIWindow
     private readonly ReplayAnalysis.AnalysisManager _analysis;
     private BossModule.DebugOptions _moduleDebug = new();
     private UIWindow? _modulePopout;
-    private EventSubscriptions? _replayDebugEvents;
 
     private readonly UITree _pfTree = new();
     private AIHintsVisualizer? _pfVisu;
@@ -45,35 +46,25 @@ class ReplayDetailsWindow : UIWindow
         set => MoveTo(value);
     }
 
-    public ReplayDetailsWindow(Replay data, RotationDatabase rotationDB, DateTime? initialTime) : base($"Replay: {data.Path}", false, default)
+    public ReplayDetailsWindow(Replay data, DateTime? initialTime, ILifetimeScope scope) : base($"Replay: {data.Path}", false, default)
     {
         Size = (ImGui.GetMainViewport().Size - new Vector2(150, 150)) / ImGuiHelpers.GlobalScale;
-        _player = new(data);
-        _rotationDB = rotationDB;
-        _mgr = new(_player.WorldState);
-        _zmm = new(_player.WorldState);
-        _hintsBuilder = new(_player.WorldState, _mgr, _zmm, new(_player.WorldState));
-        _rmm = new(rotationDB, _mgr, _hints);
+        _parentScope = scope;
+        _playerScope = ReplayPlayer.CreateScope(data, _parentScope);
+        Player.HandleReplayEvents = true;
         _first = data.Ops[0].Timestamp;
         _last = data.Ops[^1].Timestamp;
         _curTime = initialTime ?? _first;
-        EnableDebugEvents();
-        _player.AdvanceTo(_curTime, UpdateWorld);
-        _config = new(_player.WorldState, null, null);
-        _events = new(data, MoveTo, rotationDB.Plans, this);
+        Player.AdvanceTo(_curTime, UpdateWorld);
+        _events = new(data, MoveTo, _parentScope.Resolve<RotationDatabase>().Plans, this);
         _analysis = new([data]);
     }
 
     protected override void Dispose(bool disposing)
     {
-        _replayDebugEvents?.Dispose();
         _modulePopout?.Dispose();
         _analysis.Dispose();
-        _config.Dispose();
-        _rmm.Dispose();
-        _hintsBuilder.Dispose();
-        _zmm.Dispose();
-        _mgr.Dispose();
+        _playerScope.Dispose();
         base.Dispose(disposing);
     }
 
@@ -88,15 +79,15 @@ class ReplayDetailsWindow : UIWindow
 
         DrawControlRow();
         DrawTimelineRow();
-        ImGui.TextUnformatted($"Num loaded modules: {_mgr.LoadedModules.Count}, num active modules: {_mgr.LoadedModules.Count(m => m.StateMachine.ActiveState != null)}, active module: {_mgr.DrawnModule?.GetType()}, zone module: {_zmm.ActiveModule?.GetType()}");
-        if (_zmm.ActiveModule is { } zm)
+        ImGui.TextUnformatted($"Num loaded modules: {Bmm.LoadedModules.Count}, num active modules: {Bmm.LoadedModules.Count(m => m.StateMachine.ActiveState != null)}, active module: {Bmm.DrawnModule?.GetType()}, zone module: {Zmm.ActiveModule?.GetType()}");
+        if (Zmm.ActiveModule is { } zm)
         {
             if (zm.WantDrawHints())
                 zm.DrawGlobalHints();
 
             if (zm.GetWindowDescription() is { } desc)
             {
-                _modulePopout ??= new UISimpleWindow($"{desc.Name}###replay-zonemod", () => zm.DrawWindow(_rmm), true, new(600, 400), desc.Flags)
+                _modulePopout ??= new UISimpleWindow($"{desc.Name}###replay-zonemod", () => zm.DrawWindow(Rmm), true, new(600, 400), desc.Flags)
                 {
                     IsOpen = true
                 };
@@ -108,61 +99,61 @@ class ReplayDetailsWindow : UIWindow
             }
         }
         if (!_azimuthOverride)
-            _azimuth = _mgr.WorldState.Client.CameraAzimuth.Deg;
+            _azimuth = Bmm.WorldState.Client.CameraAzimuth.Deg;
         ImGui.SetNextItemWidth(150);
         ImGui.DragFloat("Camera azimuth", ref _azimuth, 1, -180, 180);
         ImGui.SameLine();
         ImGui.Checkbox("Override", ref _azimuthOverride);
-        _hintsBuilder.Update(_hints, _povSlot, false);
-        _rmm.Update(0, false, false);
+        HintsBuilder.Update(Hints, _povSlot, false);
+        Rmm.Update(0, false, false);
         var drawnGauge = false;
 
-        var pov = _mgr.WorldState.Party[_povSlot];
+        var pov = Bmm.WorldState.Party[_povSlot];
 
-        if (_mgr.DrawnModule != null)
+        if (Bmm.DrawnModule != null)
         {
             if (ImGui.Checkbox("Draw all actors", ref _moduleDebug.DrawAllActors))
-                _mgr.DrawnModule.DebugOpts = _moduleDebug;
+                Bmm.DrawnModule.DebugOpts = _moduleDebug;
 
-            ImGui.Text($"{_mgr.WorldState.Network.LastRTT * 1000:f1}ms {1 / _mgr.WorldState.Frame.DurationRaw:f1}fps");
+            ImGui.Text($"{Bmm.WorldState.Network.LastRTT * 1000:f1}ms {1 / Bmm.WorldState.Frame.DurationRaw:f1}fps");
 
-            if (_mgr.WorldState.Client.CountdownRemaining != null)
+            if (Bmm.WorldState.Client.CountdownRemaining != null)
             {
                 ImGui.SameLine();
-                ImGui.Text($"Countdown: {_mgr.WorldState.Client.CountdownRemaining.Value:f3}");
+                ImGui.Text($"Countdown: {Bmm.WorldState.Client.CountdownRemaining.Value:f3}");
             }
 
             var drawTimerPre = DateTime.Now;
-            _mgr.DrawnModule.Draw(_azimuthOverride ? _azimuth.Degrees() : _mgr.WorldState.Client.CameraAzimuth, _povSlot, true, true, _hints);
+            Bmm.DrawnModule.Draw(_azimuthOverride ? _azimuth.Degrees() : Bmm.WorldState.Client.CameraAzimuth, _povSlot, true, true, Hints);
             var drawTimerPost = DateTime.Now;
 
-            if (_showDebug && _mgr.DrawnModule.Raid[_povSlot] is var pc && pc != null)
+            if (_showDebug && Bmm.DrawnModule.Raid[_povSlot] is var pc && pc != null)
             {
-                if (_hints.ForcedMovement != null)
+                if (Hints.ForcedMovement != null)
                 {
-                    var movementDest = pc.Position + new WDir(_hints.ForcedMovement.Value.XZ());
-                    _mgr.DrawnModule.Arena.AddLine(pc.Position, movementDest, 0x80ff00ff);
-                    _mgr.DrawnModule.Arena.AddCircle(movementDest, 0.5f, 0x80ff00ff);
+                    var movementDest = pc.Position + new WDir(Hints.ForcedMovement.Value.XZ());
+                    Bmm.DrawnModule.Arena.AddLine(pc.Position, movementDest, 0x80ff00ff);
+                    Bmm.DrawnModule.Arena.AddCircle(movementDest, 0.5f, 0x80ff00ff);
                 }
 
-                var movement = _mgr.DrawnModule.CalculateMovementHintsForRaidMember(_povSlot, pc);
+                var movement = Bmm.DrawnModule.CalculateMovementHintsForRaidMember(_povSlot, pc);
                 foreach (var (from, to, col) in movement)
                 {
-                    _mgr.DrawnModule.Arena.AddLine(from, to, (col & 0xffffff) | 0x80000000);
-                    _mgr.DrawnModule.Arena.AddCircle(to, 0.5f, (col & 0xffffff) | 0x80000000);
+                    Bmm.DrawnModule.Arena.AddLine(from, to, (col & 0xffffff) | 0x80000000);
+                    Bmm.DrawnModule.Arena.AddCircle(to, 0.5f, (col & 0xffffff) | 0x80000000);
                 }
             }
 
             drawnGauge = DrawGauge(true);
 
-            var compList = string.Join(", ", _mgr.DrawnModule.Components.Select(c => c.GetType().Name));
+            var compList = string.Join(", ", Bmm.DrawnModule.Components.Select(c => c.GetType().Name));
             var povOffsetString = "";
             if (pov != null)
             {
-                var povOffset = pov.Position - _mgr.DrawnModule.Center;
+                var povOffset = pov.Position - Bmm.DrawnModule.Center;
                 povOffsetString = $"{povOffset} [R={povOffset.Length():f3}, dir={Angle.FromDirection(povOffset)}]";
             }
-            ImGui.TextUnformatted($"Current state: {_mgr.DrawnModule.StateMachine.ActiveState?.ID:X}, Time since pull: {_mgr.DrawnModule.StateMachine.TimeSinceActivation:f3}, Draw time: {(drawTimerPost - drawTimerPre).TotalMilliseconds:f3}ms, Components: {compList}, Player offset: {povOffsetString}, Draw cache: {_mgr.DrawnModule.Arena.DrawCacheStats()}");
+            ImGui.TextUnformatted($"Current state: {Bmm.DrawnModule.StateMachine.ActiveState?.ID:X}, Time since pull: {Bmm.DrawnModule.StateMachine.TimeSinceActivation:f3}, Draw time: {(drawTimerPost - drawTimerPre).TotalMilliseconds:f3}ms, Components: {compList}, Player offset: {povOffsetString}, Draw cache: {Bmm.DrawnModule.Arena.DrawCacheStats()}");
         }
 
         if (!drawnGauge)
@@ -170,22 +161,22 @@ class ReplayDetailsWindow : UIWindow
 
         if (ImGui.CollapsingHeader("Plan execution"))
         {
-            resetPF |= UIRotationWindow.DrawRotationSelector(_rmm);
+            resetPF |= UIRotationWindow.DrawRotationSelector(Rmm);
 
-            if (_mgr.DrawnModule != null && ImGui.Button("Timeline"))
+            if (Bmm.DrawnModule != null && ImGui.Button("Timeline"))
             {
-                _ = new StateMachineWindow(_mgr.DrawnModule);
+                _ = new StateMachineWindow(Bmm.DrawnModule);
             }
 
-            if (_mgr.DrawnModule?.Info?.PlanLevel > 0)
+            if (Bmm.DrawnModule?.Info?.PlanLevel > 0)
             {
                 ImGui.SameLine();
-                var plans = _rotationDB.Plans.GetPlans(_mgr.DrawnModule.GetType(), pov?.Class ?? Class.None);
+                var plans = RotationDB.Plans.GetPlans(Bmm.DrawnModule.GetType(), pov?.Class ?? Class.None);
                 var newSel = UIPlanDatabaseEditor.DrawPlanCombo(plans, plans.SelectedIndex, "Plan");
                 if (newSel != plans.SelectedIndex)
                 {
                     plans.SelectedIndex = newSel;
-                    _rotationDB.Plans.ModifyManifest(_mgr.DrawnModule.GetType(), pov?.Class ?? Class.None);
+                    RotationDB.Plans.ModifyManifest(Bmm.DrawnModule.GetType(), pov?.Class ?? Class.None);
                     resetPF = true;
                 }
 
@@ -194,28 +185,28 @@ class ReplayDetailsWindow : UIWindow
                 {
                     if (plans.SelectedIndex < 0)
                     {
-                        var plan = new Plan($"New {plans.Plans.Count + 1}", _mgr.DrawnModule.GetType()) { Guid = Guid.NewGuid().ToString(), Class = pov?.Class ?? Class.None, Level = _mgr.DrawnModule.Info.PlanLevel };
+                        var plan = new Plan($"New {plans.Plans.Count + 1}", Bmm.DrawnModule.GetType()) { Guid = Guid.NewGuid().ToString(), Class = pov?.Class ?? Class.None, Level = Bmm.DrawnModule.Info.PlanLevel };
                         plans.SelectedIndex = plans.Plans.Count;
-                        _rotationDB.Plans.ModifyPlan(null, plan);
+                        RotationDB.Plans.ModifyPlan(null, plan);
                     }
 
-                    var enc = _player.Replay.Encounters.FirstOrDefault(e => e.InstanceID == _mgr.DrawnModule.PrimaryActor.InstanceID);
+                    var enc = Player.Replay.Encounters.FirstOrDefault(e => e.InstanceID == Bmm.DrawnModule.PrimaryActor.InstanceID);
                     if (enc != null)
                     {
-                        _ = new ReplayTimelineWindow(_player.Replay, enc, BitMask.Build(_povSlot), _rotationDB.Plans, this);
+                        _ = new ReplayTimelineWindow(Player.Replay, enc, BitMask.Build(_povSlot), RotationDB.Plans, this);
                     }
                 }
             }
 
             // TODO: more fancy action history/queue...
-            ImGui.TextUnformatted($"Modules: {_rmm}");
-            ImGui.TextUnformatted($"GCD={_mgr.WorldState.Client.Cooldowns[ActionDefinitions.GCDGroup].Remaining:f3}, AnimLock={_mgr.WorldState.Client.AnimationLock:f3}, Combo={_mgr.WorldState.Client.ComboState.Remaining:f3}, RBIn={_mgr.RaidCooldowns.NextDamageBuffIn():f3}");
+            ImGui.TextUnformatted($"Modules: {Rmm}");
+            ImGui.TextUnformatted($"GCD={Bmm.WorldState.Client.Cooldowns[ActionDefinitions.GCDGroup].Remaining:f3}, AnimLock={Bmm.WorldState.Client.AnimationLock:f3}, Combo={Bmm.WorldState.Client.ComboState.Remaining:f3}, RBIn={Bmm.RaidCooldowns.NextDamageBuffIn():f3}");
             if (pov != null)
             {
-                var best = _hints.ActionsToExecute.FindBest(_mgr.WorldState, pov, _mgr.WorldState.Client.Cooldowns, _mgr.WorldState.Client.AnimationLock, _hints, 0.02f, false);
+                var best = Hints.ActionsToExecute.FindBest(Bmm.WorldState, pov, Bmm.WorldState.Client.Cooldowns, Bmm.WorldState.Client.AnimationLock, Hints, 0.02f, false);
                 ImGui.TextUnformatted($"! {best.Action} ({best.Priority:f2}) in {best.Delay:f3} @ {best.Target}");
             }
-            foreach (var a in _hints.ActionsToExecute.Entries)
+            foreach (var a in Hints.ActionsToExecute.Entries)
             {
                 ImGui.TextUnformatted($"> {a.Action} ({a.Priority:f2}) in {a.Delay:f3} @ {a.Target}");
             }
@@ -226,7 +217,7 @@ class ReplayDetailsWindow : UIWindow
         DrawAllActorsTable();
         DrawAI();
 
-        if (ImGui.CollapsingHeader($"Events (version: {_player.Replay.GameVersion})"))
+        if (ImGui.CollapsingHeader($"Events (version: {Player.Replay.GameVersion})"))
             _events.Draw();
         if (ImGui.CollapsingHeader("Analysis"))
             _analysis.Draw();
@@ -237,12 +228,12 @@ class ReplayDetailsWindow : UIWindow
 
     private bool DrawGauge(bool inline)
     {
-        if (_showDebug && _povSlot == 0 && _mgr.WorldState.Party[0] is { } player)
+        if (_showDebug && _povSlot == 0 && Bmm.WorldState.Party[0] is { } player)
         {
             var cursor = ImGui.GetCursorPos();
             if (inline)
                 ImGui.SameLine();
-            Service.GaugeVisualizer.Draw(player, _mgr.WorldState.Client);
+            Service.GaugeVisualizer.Draw(player, Bmm.WorldState.Client);
             if (inline)
                 ImGui.SetCursorPos(cursor);
             return true;
@@ -298,7 +289,7 @@ class ReplayDetailsWindow : UIWindow
             IsolateEncounter();
 
         if (_showConfig)
-            _config.Draw();
+            _playerScope.Resolve<ConfigUI>().Draw();
     }
 
     private void DrawTimelineRow()
@@ -311,12 +302,12 @@ class ReplayDetailsWindow : UIWindow
 
         var curp = cursor + new Vector2(w * (float)((_curTime - _first) / (_last - _first)), 0);
         dl.AddTriangleFilled(curp, curp + new Vector2(3, 5), curp + new Vector2(-3, 5), 0xff00ffff);
-        foreach (var e in _player.Replay.Encounters)
+        foreach (var e in Player.Replay.Encounters)
         {
             DrawCheckpoint(e.Time.Start, 0xff00ff00, cursor, w);
             DrawCheckpoint(e.Time.End, 0xff0000ff, cursor, w);
         }
-        foreach (var m in _player.Replay.UserMarkers)
+        foreach (var m in Player.Replay.UserMarkers)
         {
             DrawCheckpoint(m.Key, 0xffff0000, cursor, w);
         }
@@ -327,7 +318,7 @@ class ReplayDetailsWindow : UIWindow
             {
                 var t = _first + (pos.X - cursor.X) / w * (_last - _first);
                 var margin = (_last - _first).TotalSeconds * 3 / w;
-                var enc = _player.Replay.Encounters.Find(e => Math.Abs((t - e.Time.Start).TotalSeconds) <= margin);
+                var enc = Player.Replay.Encounters.Find(e => Math.Abs((t - e.Time.Start).TotalSeconds) <= margin);
                 MoveTo(enc?.Time.Start ?? t);
             }
         }
@@ -344,7 +335,7 @@ class ReplayDetailsWindow : UIWindow
     // x, z, rot, hp, name, target, cast, statuses
     private void DrawCommonColumns(Actor actor)
     {
-        (WPos center, float radius) bounds = _mgr.DrawnModule == null ? (new(100, 100), 20) : (_mgr.DrawnModule.Center, _mgr.DrawnModule.Bounds.Radius);
+        (WPos center, float radius) bounds = Bmm.DrawnModule == null ? (new(100, 100), 20) : (Bmm.DrawnModule.Center, Bmm.DrawnModule.Bounds.Radius);
         var minx = bounds.center.X - bounds.radius;
         var maxx = bounds.center.X + bounds.radius;
         var minz = bounds.center.Z - bounds.radius;
@@ -371,10 +362,10 @@ class ReplayDetailsWindow : UIWindow
         }
 
         ImGui.TableNextColumn();
-        ImGui.TextUnformatted($"{(actor.IsDead ? "(Dead) " : "")}{actor} (r={actor.HitboxRadius:f2}, s={(actor.Position - actor.PrevPosition).Length() / _player.WorldState.Frame.Duration:f3})");
+        ImGui.TextUnformatted($"{(actor.IsDead ? "(Dead) " : "")}{actor} (r={actor.HitboxRadius:f2}, s={(actor.Position - actor.PrevPosition).Length() / Player.WorldState.Frame.Duration:f3})");
 
         ImGui.TableNextColumn();
-        var target = _player.WorldState.Actors.Find(actor.TargetID);
+        var target = Player.WorldState.Actors.Find(actor.TargetID);
         if (target != null)
         {
             var dist = target.DistanceToHitbox(actor);
@@ -395,13 +386,13 @@ class ReplayDetailsWindow : UIWindow
             using var tooltip = ImRaii.Tooltip();
             if (tooltip.Alive)
             {
-                string fromString(string prefix, ulong instanceId) => instanceId == 0 ? "" : $", {prefix} {_player.WorldState.Actors.Find(instanceId)?.ToString() ?? instanceId.ToString("X")}";
+                string fromString(string prefix, ulong instanceId) => instanceId == 0 ? "" : $", {prefix} {Player.WorldState.Actors.Find(instanceId)?.ToString() ?? instanceId.ToString("X")}";
                 for (var i = 0; i < actor.Statuses.Length; ++i)
                 {
                     ref var s = ref actor.Statuses[i];
                     if (s.ID != 0)
                     {
-                        ImGui.TextUnformatted($"[{i}] {Utils.StatusString(s.ID)} ({s.Extra}): {Utils.StatusTimeString(s.ExpireAt, _player.WorldState.CurrentTime)}{fromString("from", s.SourceID)}");
+                        ImGui.TextUnformatted($"[{i}] {Utils.StatusString(s.ID)} ({s.Extra}): {Utils.StatusTimeString(s.ExpireAt, Player.WorldState.CurrentTime)}{fromString("from", s.SourceID)}");
                     }
                 }
                 foreach (ref var s in actor.PendingStatuses.AsSpan())
@@ -444,7 +435,7 @@ class ReplayDetailsWindow : UIWindow
         ImGui.TableSetupColumn("Statuses", ImGuiTableColumnFlags.WidthFixed, 100);
         ImGui.TableSetupColumn("Hints", ImGuiTableColumnFlags.WidthFixed, 250);
         ImGui.TableHeadersRow();
-        foreach ((var slot, var player) in _player.WorldState.Party.WithSlot(true))
+        foreach ((var slot, var player) in Player.WorldState.Party.WithSlot(true))
         {
             ImGui.PushID((int)player.InstanceID);
             ImGui.TableNextRow();
@@ -454,14 +445,14 @@ class ReplayDetailsWindow : UIWindow
             if (ImGui.Checkbox("###POV", ref isPOV) && isPOV)
             {
                 _povSlot = slot;
-                _rmm.PlayerSlot = slot;
+                Rmm.PlayerSlot = slot;
                 resetPF = true;
             }
 
             ImGui.TableNextColumn();
             ImGui.TextUnformatted(player.Class.ToString());
             ImGui.TableNextColumn();
-            var cid = _player.WorldState.Party.Members[slot].ContentId;
+            var cid = Player.WorldState.Party.Members[slot].ContentId;
             var currentRole = _roles[cid];
             if (UICombo.Enum("", ref currentRole))
                 _roles.Assignments[cid] = currentRole;
@@ -469,9 +460,9 @@ class ReplayDetailsWindow : UIWindow
             DrawCommonColumns(player);
 
             ImGui.TableNextColumn();
-            if (_mgr.DrawnModule != null)
+            if (Bmm.DrawnModule != null)
             {
-                var hints = _mgr.DrawnModule.CalculateHintsForRaidMember(slot, player);
+                var hints = Bmm.DrawnModule.CalculateHintsForRaidMember(slot, player);
                 foreach ((var hint, var risk) in hints)
                 {
                     ImGui.PushStyleColor(ImGuiCol.Text, risk ? 0xff00ffff : 0xff00ff00);
@@ -489,13 +480,13 @@ class ReplayDetailsWindow : UIWindow
 
     private void DrawEnemyTables()
     {
-        if (_mgr.DrawnModule == null)
+        if (Bmm.DrawnModule == null)
             return;
 
-        DrawEnemyTable(_mgr.DrawnModule.PrimaryActor.OID, _mgr.DrawnModule.RelevantEnemies.GetValueOrDefault(_mgr.DrawnModule.PrimaryActor.OID) ?? [_mgr.DrawnModule.PrimaryActor]);
-        foreach ((var oid, var list) in _mgr.DrawnModule.RelevantEnemies)
+        DrawEnemyTable(Bmm.DrawnModule.PrimaryActor.OID, Bmm.DrawnModule.RelevantEnemies.GetValueOrDefault(Bmm.DrawnModule.PrimaryActor.OID) ?? [Bmm.DrawnModule.PrimaryActor]);
+        foreach ((var oid, var list) in Bmm.DrawnModule.RelevantEnemies)
         {
-            if (oid != _mgr.DrawnModule.PrimaryActor.OID)
+            if (oid != Bmm.DrawnModule.PrimaryActor.OID)
             {
                 DrawEnemyTable(oid, list);
             }
@@ -504,7 +495,7 @@ class ReplayDetailsWindow : UIWindow
 
     private void DrawEnemyTable(uint oid, List<Actor> actors)
     {
-        var moduleInfo = _mgr.DrawnModule != null ? BossModuleRegistry.FindByOID(_mgr.DrawnModule.PrimaryActor.OID) : null;
+        var moduleInfo = Bmm.DrawnModule != null ? BossModuleRegistry.FindByOID(Bmm.DrawnModule.PrimaryActor.OID) : null;
         var oidName = moduleInfo?.ObjectIDType?.GetEnumName(oid);
         if (!ImGui.CollapsingHeader($"Enemy {oid:X} {oidName ?? ""}") || actors.Count == 0)
             return;
@@ -544,12 +535,11 @@ class ReplayDetailsWindow : UIWindow
         ImGui.TableSetupColumn("Cast");
         ImGui.TableSetupColumn("Statuses");
         ImGui.TableHeadersRow();
-        foreach (var actor in _player.WorldState.Actors)
+        foreach (var actor in Player.WorldState.Actors)
         {
-            ImGui.PushID((int)actor.InstanceID);
+            using var _ = ImRaii.PushId($"actor_{actor.InstanceID}");
             ImGui.TableNextRow();
             DrawCommonColumns(actor);
-            ImGui.PopID();
         }
         ImGui.EndTable();
     }
@@ -558,11 +548,11 @@ class ReplayDetailsWindow : UIWindow
     {
         if (!ImGui.CollapsingHeader("AI hints"))
             return;
-        var player = _player.WorldState.Party[_povSlot];
+        var player = Player.WorldState.Party[_povSlot];
         if (player == null)
             return;
 
-        _pfVisu ??= new(_hints, _mgr.WorldState, player, _pfCushion);
+        _pfVisu ??= new(Hints, Bmm.WorldState, player, _pfCushion);
         _pfVisu.Draw(_pfTree);
 
         var rebuild = false;
@@ -576,31 +566,25 @@ class ReplayDetailsWindow : UIWindow
 
     private void MoveTo(DateTime t)
     {
-        if (t < _player.WorldState.CurrentTime)
+        if (t < Player.WorldState.CurrentTime)
         {
-            _rmm.Dispose();
-            _hintsBuilder.Dispose();
-            _zmm.Dispose();
-            _mgr.Dispose();
-            _player.Reset();
-            _mgr = new(_player.WorldState);
-            _zmm = new(_player.WorldState);
-            _hintsBuilder = new(_player.WorldState, _mgr, _zmm, new(_player.WorldState));
-            _rmm = new(_rotationDB, _mgr, _hints);
+            var data = Player.Replay;
+            _playerScope.Dispose();
+            _playerScope = ReplayPlayer.CreateScope(data, _parentScope);
+            Player.HandleReplayEvents = true;
             _modulePopout?.Dispose();
             _modulePopout = null;
-            EnableDebugEvents();
         }
-        _player.AdvanceTo(t, UpdateWorld);
-        _mgr.DrawnModule?.DebugOpts = _moduleDebug;
+        Player.AdvanceTo(t, UpdateWorld);
+        Bmm.DrawnModule?.DebugOpts = _moduleDebug;
         _curTime = t;
         ResetPF();
     }
 
     private void UpdateWorld()
     {
-        _mgr.Update();
-        _zmm.ActiveModule?.Update();
+        Bmm.Update();
+        Zmm.ActiveModule?.Update();
     }
 
     private void Rewind(float seconds)
@@ -612,7 +596,7 @@ class ReplayDetailsWindow : UIWindow
     private void AdvanceNextFrame()
     {
         _playSpeed = 0;
-        var ts = _player.NextTimestamp();
+        var ts = Player.NextTimestamp();
         if (ts != default)
             MoveTo(ts);
     }
@@ -620,7 +604,7 @@ class ReplayDetailsWindow : UIWindow
     private void RewindPrevFrame()
     {
         _playSpeed = 0;
-        MoveTo(_player.PrevTimestamp());
+        MoveTo(Player.PrevTimestamp());
     }
 
     private void ResetPF()
@@ -628,49 +612,39 @@ class ReplayDetailsWindow : UIWindow
         _pfVisu = null;
     }
 
-    private void EnableDebugEvents()
-    {
-        _replayDebugEvents?.Dispose();
-
-        _replayDebugEvents = new(
-            _player.WorldState.ReplayState.ActivePresetsChanged.Subscribe(p =>
-            {
-                _rmm.Clear();
-                foreach (var active in p.Presets)
-                    _rmm.Activate(active);
-            })
-        );
-    }
-
     private void SplitLog()
     {
-        if (_player.Replay.Ops.Count == 0)
+        if (Player.Replay.Ops.Count == 0)
             return;
 
-        var player = new ReplayPlayer(_player.Replay);
-        player.WorldState.Frame.Timestamp = _player.Replay.Ops[0].Timestamp; // so that we get correct name etc.
-        using (var relogger = new ReplayRecorder(player.WorldState, ReplayLogFormat.BinaryCompressed, false, new FileInfo(_player.Replay.Path).Directory!, "Before", false))
-            player.AdvanceTo(_curTime, () => { });
-        using (var relogger = new ReplayRecorder(player.WorldState, ReplayLogFormat.BinaryCompressed, true, new FileInfo(_player.Replay.Path).Directory!, "After", false))
-            player.AdvanceTo(DateTime.MaxValue, () => { });
+        ReplayPlayer.WithPlayer(Player.Replay, _parentScope, splitPlayer =>
+        {
+            splitPlayer.WorldState.Frame.Timestamp = Player.Replay.Ops[0].Timestamp; // so that we get correct name etc.
+            using (var relogger = new ReplayRecorder(splitPlayer.WorldState, ReplayLogFormat.BinaryCompressed, false, new FileInfo(Player.Replay.Path).Directory!, "Before", false))
+                splitPlayer.AdvanceTo(_curTime, () => { });
+            using (var relogger = new ReplayRecorder(splitPlayer.WorldState, ReplayLogFormat.BinaryCompressed, true, new FileInfo(Player.Replay.Path).Directory!, "After", false))
+                splitPlayer.AdvanceTo(DateTime.MaxValue, () => { });
+        });
     }
 
     private void IsolateEncounter()
     {
-        if (_player.Replay.Ops.Count == 0)
+        if (Player.Replay.Ops.Count == 0)
             return;
 
-        var enc = _player.Replay.Encounters.Find(e => e.Time.Start <= _curTime && e.Time.End >= _curTime);
+        var enc = Player.Replay.Encounters.Find(e => e.Time.Start <= _curTime && e.Time.End >= _curTime);
         if (enc == null)
             return;
 
         var primaryActorName = enc.ParticipantsByOID.TryGetValue(enc.OID, out var primary) ? primary[0].NameAt(enc.Time.Start).name : null;
 
-        var player = new ReplayPlayer(_player.Replay);
-        player.WorldState.Frame.Timestamp = _player.Replay.Ops[0].Timestamp;
-        player.AdvanceTo(enc.Time.Start, () => { });
-        using var relogger = new ReplayRecorder(player.WorldState, ReplayLogFormat.BinaryCompressed, true, new FileInfo(_player.Replay.Path).Directory!, $"Encounter_{Utils.StringToIdentifier(primaryActorName ?? "unknown")}", false);
-        player.AdvanceTo(enc.Time.End, () => { });
+        ReplayPlayer.WithPlayer(Player.Replay, _parentScope, encPlayer =>
+        {
+            encPlayer.WorldState.Frame.Timestamp = Player.Replay.Ops[0].Timestamp;
+            encPlayer.AdvanceTo(enc.Time.Start, () => { });
+            using var relogger = new ReplayRecorder(encPlayer.WorldState, ReplayLogFormat.BinaryCompressed, true, new FileInfo(Player.Replay.Path).Directory!, $"Encounter_{Utils.StringToIdentifier(primaryActorName ?? "unknown")}", false);
+            encPlayer.AdvanceTo(enc.Time.End, () => { });
+        });
     }
 
     public override void OnClose()

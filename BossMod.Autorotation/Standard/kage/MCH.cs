@@ -183,7 +183,7 @@ public sealed class KageMCH(RotationModuleManager manager, Actor player) : KageS
         if (SelfStatusLeft(SID.Flamethrower) > 0)
             return;
 
-        var minAoETargets = Unlocked(AID.Scattergun) ? 3 : 2;
+        const int minAoETargets = 3;
         (BestConeTarget, NumConeTargets) = BestAOETarget(target, 12, AllowAoE, (t, e) => TargetInAOECone(e, Player.Position, 12, Player.DirectionTo(t), 60.Degrees()));
         BestSawTarget = BestAOETarget(target, 25, AllowAoE, (t, e) => TargetInAOERect(e, Player.Position, Player.DirectionTo(t), 25, 2)).Best;
         BestSplashTarget = BestAOETarget(target, 25, AllowAoE, (t, e) => TargetInAOECircle(e, t.Position, 5)).Best;
