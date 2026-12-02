@@ -75,7 +75,7 @@ class HyperchargedClouds(BossModule module) : Components.Adds(module, (uint)OID.
     {
         base.AddAIHints(slot, actor, assignment, hints);
         if (Module.FindComponent<FloodOfEmptiness>() is { } flood && flood.ActiveAOEs(slot, actor).Any())
-            hints.AddForbiddenZone(FloodOfEmptiness.Tile, FloodOfEmptiness.CenterTile);
+            hints.AddForbiddenZone(FloodOfEmptiness.AITile, FloodOfEmptiness.CenterTile);
     }
 }
 
@@ -107,10 +107,17 @@ class RejuvenatingBalm(BossModule module) : Components.GenericAOEs(module, AID.R
 class FloodOfEmptiness(BossModule module) : Components.GenericAOEs(module)
 {
     public static readonly AOEShapeRect Tile = new(4, 4, 4);
+    public static readonly AOEShapeRect AITile = new(4.5f, 4.5f, 4.5f); // I don't have a better solution than this. I think if you run too close to the edge the server can just fudge your position
     public static readonly WPos CenterTile = new(100, 100);
     private readonly List<AOEInstance> _aoes = [];
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes;
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var aoe in _aoes)
+            hints.AddForbiddenZone(AITile, aoe.Origin, aoe.Rotation, aoe.Activation);
+    }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -231,24 +238,25 @@ class SeedTethers(BossModule module) : BossComponent(module)
     }
 }
 
-class UnstableTiles : Components.GenericAOEs
+class UnstableTiles(BossModule module) : Components.GenericAOEs(module)
 {
     private enum TileState { None, Yellow, Red, Destroyed }
 
     private readonly TileState[] _states = new TileState[21];
-    private readonly WPos?[] _centers = new WPos?[21];
     private readonly DateTime[] _activation = new DateTime[21];
     private bool _active;
 
     private static readonly AOEShapeRect _tile = new(4, 4, 4);
 
-    public UnstableTiles(BossModule module) : base(module)
-    {
-        _centers[2] = new(92, 92);
-        _centers[3] = new(100, 92);
-        _centers[4] = new(108, 92);
-        _centers[14] = new(116, 92);
-    }
+    // map effect index -> tile center, ordered by event range in the zone layout
+    private static readonly WPos?[] _centers =
+    [
+        null,
+        new(100, 84), new(92, 92), new(100, 92), new(108, 92), new(84, 100),
+        new(92, 100), new(108, 100), new(116, 100), new(92, 108), new(100, 108),
+        new(108, 108), new(100, 116), new(108, 84), new(116, 92), new(116, 108),
+        new(108, 116), new(92, 116), new(84, 108), new(84, 92), new(92, 84),
+    ];
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
@@ -271,22 +279,19 @@ class UnstableTiles : Components.GenericAOEs
                 _active = true;
                 _states[index] = TileState.None;
                 break;
-            case 0x00200010: // first outline, as soon as someone stands on them
-                FindCenter(index);
+            case 0x00200010: // yellow outline, someone is standing on it; turns red after ~5.6s if still occupied
                 _states[index] = TileState.Yellow;
-                _activation[index] = WorldState.FutureTime(5.7f);
+                _activation[index] = WorldState.FutureTime(11.6f);
                 break;
             case 0x00800040: // red outline, about to collapse
-                FindCenter(index);
                 _states[index] = TileState.Red;
-                _activation[index] = WorldState.FutureTime(6.1f);
+                _activation[index] = WorldState.FutureTime(6);
                 break;
             case 0x02000001: // when the outline disappears
                 _states[index] = TileState.None;
                 _activation[index] = default;
                 break;
             case 0x00080004: // collapsed
-                FindCenter(index);
                 _states[index] = TileState.Destroyed;
                 _activation[index] = default;
                 break;
@@ -337,7 +342,7 @@ class UnstableTiles : Components.GenericAOEs
             if (_centers[i] is not { } c)
                 continue;
             if (_states[i] is TileState.Red or TileState.Destroyed) // only move on red
-                hints.AddForbiddenZone(_tile, c);
+                hints.AddForbiddenZone(FloodOfEmptiness.AITile, c);
         }
     }
 
@@ -358,34 +363,6 @@ class UnstableTiles : Components.GenericAOEs
         _active = false;
         Array.Clear(_states);
         Array.Clear(_activation);
-    }
-
-    private void FindCenter(int index)
-    {
-        if (_centers[index] != null)
-            return;
-
-        var claimed = new List<WPos>();
-        for (var i = 0; i < _states.Length; ++i)
-        {
-            if (i != index && _states[i] != TileState.None && _centers[i] is { } c)
-                claimed.Add(c);
-        }
-
-        Actor? best = null;
-        foreach (var actor in Raid.WithoutSlot(true))
-        {
-            var cell = CellCenter(actor.Position);
-            if (claimed.Any(c => c.AlmostEqual(cell, 1)))
-                continue;
-            if (best == null || actor == Raid.Player())
-                best = actor;
-        }
-
-        if (best != null)
-            _centers[index] = CellCenter(best.Position);
-        else if (Raid.Player() is { } pc)
-            _centers[index] = CellCenter(pc.Position);
     }
 
     private static WPos CellCenter(WPos p)
