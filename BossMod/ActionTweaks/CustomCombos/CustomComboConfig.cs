@@ -1,4 +1,6 @@
 using BossMod.Autorotation;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
@@ -25,6 +27,18 @@ public sealed class CustomComboConfig : ConfigNode
 
     public override void DrawCustom(string? page, UITree tree, WorldState ws, RotationDatabase? db)
     {
-        ComboHotbarsEditor.DrawSettings(this);
+        UIMisc.SectionHeader("Combo hotbars");
+        if (ImGui.Checkbox("Enable combo hotbars", ref Hotbars.Enabled))
+            Modified.Fire();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Saves your hotbar layout on top of the normal ones while vbm is loaded.");
+        using (ImRaii.Disabled(!Hotbars.Enabled))
+        using (ImRaii.PushIndent())
+        {
+            if (ImGui.Checkbox("Show vanilla layout", ref Hotbars.ShowVanilla))
+                Modified.Fire();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip("Hide the combo layout. Use this to edit your vanilla hotbars.");
+        }
     }
 }
