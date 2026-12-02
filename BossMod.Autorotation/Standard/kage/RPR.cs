@@ -34,7 +34,7 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
         [Track("Gluttony", InternalName = "SoulGauge", MinLevel = 76, Action = AID.Gluttony, UiPriority = 95)]
         public Track<GluttonyStrategy> Gluttony;
 
-        [Track("Blood Stalk / Grim Swathe", MinLevel = 50, Actions = [AID.BloodStalk, AID.GrimSwathe], UiPriority = 94)]
+        [Track("Blood Stalk / Grim Swathe", MinLevel = 50, Actions = [AID.BloodStalk, AID.GrimSwathe, AID.UnveiledGibbet, AID.UnveiledGallows], UiPriority = 94)]
         public Track<BloodStalkStrategy> BloodStalk;
 
         [Track("Soul Slice / Soul Scythe", InternalName = "Slice", MinLevel = 60, Actions = [AID.SoulSlice, AID.SoulScythe], UiPriority = 93)]
@@ -271,6 +271,7 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
     private float SoulReaverLeft;
     private int SoulReaverStacks;
     private float ExecutionerLeft;
+    private int ExecutionerStacks;
     private float PerfectioLeft;
     private float ImmortalLeft;
     private float BloodsownLeft;
@@ -352,7 +353,7 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
         EnshroudLeft = gauge.EnshroudedTimeRemaining * 0.001f;
 
         (SoulReaverLeft, SoulReaverStacks) = SelfStatusDetails(SID.SoulReaver);
-        ExecutionerLeft = SelfStatusLeft(SID.Executioner);
+        (ExecutionerLeft, ExecutionerStacks) = SelfStatusDetails(SID.Executioner);
         PerfectioLeft = SelfStatusLeft(SID.PerfectioParata);
         ImmortalLeft = SelfStatusLeft(SID.ImmortalSacrifice);
         BloodsownLeft = SelfStatusLeft(SID.BloodsownCircle);
@@ -432,6 +433,9 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
 
     private void Prepull(in Strategy strategy, Enemy? target, float countdown)
     {
+        if (CircleStrat == OffensiveStrategy.Force && Unlocked(AID.ArcaneCircle) && ReadyIn(AID.ArcaneCircle) <= GCD)
+            PushOGCD(AID.ArcaneCircle, Player, 70);
+
         if (!HasSoulsow && strategy.Soulsow.Value != SoulsowStrategy.Delay)
             PushGCD(AID.Soulsow, Player, 10);
 
@@ -556,10 +560,14 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
 
     private void UsePerfectio(in Strategy strategy, Enemy target)
     {
-        if (!PerfectioReady || strategy.Perfectio.Value == PerfectioStrategy.Delay || HoldingPerfectio)
+        if (!PerfectioReady || strategy.Perfectio.Value == PerfectioStrategy.Delay || HoldingPerfectio || ReaverBeforePerfectio)
             return;
         PushGCD(AID.Perfectio, ResolveTarget(strategy.Perfectio) ?? BestSplashTarget ?? target.Actor, 90);
     }
+
+    // Perfectio removes Soul Reaver; spend the stacks first while Perfectio still fits afterwards
+    private bool ReaverBeforePerfectio => SoulReaver && InMelee && !ShroudOvercapping && Unlocked(AID.Gibbet)
+        && MathF.Min(PerfectioLeft, DowntimeIn) > GCD + GCDLength * (Executioner ? ExecutionerStacks : SoulReaverStacks);
 
     // Perfectio can't hit an untargetable boss - dump it before downtime / death even when held for ranged
     private bool ShouldHoldPerfectio(in Strategy strategy, Enemy target)
@@ -793,11 +801,21 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
 
         if (Enshrouded)
         {
+            // the queue never delays a higher-priority GCD for an oGCD, so double-weaving before Communio needs both above it
+            var clipCommunio = OblatioLeft > 0 && strategy.Sacrificium.Value == SacrificiumStrategy.BeforeCommunio && NextGCDAction.As<AID>() == AID.Communio;
+
             if (VoidShroud >= 2)
-                PushOGCD(ConeAOE && Unlocked(AID.LemuresScythe) ? AID.LemuresScythe : AID.LemuresSlice, ConeAOE ? BestConeTarget ?? target.Actor : target.Actor, 60);
+                PushAction(ActionID.MakeSpell(ConeAOE && Unlocked(AID.LemuresScythe) ? AID.LemuresScythe : AID.LemuresSlice), ConeAOE ? BestConeTarget ?? target.Actor : target.Actor,
+                    clipCommunio ? ActionQueue.Priority.High + 68 : ActionQueue.Priority.Low + 60);
 
             if (OblatioLeft > 0 && ShouldSacrificium(strategy))
-                PushOGCD(AID.Sacrificium, ResolveTarget(strategy.Sacrificium) ?? BestSplashTarget ?? target.Actor, strategy.Sacrificium.Value == SacrificiumStrategy.Force ? 69 : 61);
+                PushAction(ActionID.MakeSpell(AID.Sacrificium), ResolveTarget(strategy.Sacrificium) ?? BestSplashTarget ?? target.Actor,
+                    clipCommunio ? ActionQueue.Priority.High + 67 : ActionQueue.Priority.Low + strategy.Sacrificium.Value switch
+                    {
+                        SacrificiumStrategy.Force => 69,
+                        SacrificiumStrategy.BeforeCommunio => 59,
+                        _ => 61
+                    });
         }
 
         if (strategy.Crest.Value == CrestStrategy.Automatic && CanWeave(AID.ArcaneCrest) && DamageIncoming(3))
@@ -807,13 +825,10 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
     private bool ShouldSacrificium(in Strategy strategy) => strategy.Sacrificium.Value switch
     {
         SacrificiumStrategy.Force => true,
-        SacrificiumStrategy.BeforeCommunio => LastFreeWeaveBeforeCommunio(Math.Max(CommunioAt(strategy.Communio.Value), 1)),
+        SacrificiumStrategy.BeforeCommunio => Lemure <= Math.Max(CommunioAt(strategy.Communio.Value), 1),
         SacrificiumStrategy.Automatic => (AOEMode ? Lemure <= 2 : Lemure <= 4) && (CircleLeft > 0 && !JustUsed(AID.ArcaneCircle, 2) || CircleIn > EnshroudLeft),
         _ => false
     };
-
-    // Enshroud GCDs leave one weave each; the slot right before Communio usually belongs to Lemure's Slice, whose Void Shroud is lost when Enshroud ends
-    private bool LastFreeWeaveBeforeCommunio(int communioAt) => Lemure <= communioAt || Lemure == communioAt + 1 && VoidShroud < 2;
 
     private void UseArcaneCircle(in Strategy strategy, Enemy target)
     {
@@ -892,7 +907,7 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
             return true;
 
         var burst = InPostBurst && !PostPerfectioCombo;
-        var normal = !Enshrouded && !SoulReaver && IdealHostLeft == 0 && !PerfectioPending && (!HasImmortal || GluttonyStrat == GluttonyStrategy.GluttonyFirst)
+        var normal = !Enshrouded && !SoulReaver && IdealHostLeft == 0 && !PerfectioPending
             && !ComboExpiring(3) && !InPostBurst;
         return (burst || normal) && TargetDDLeft > GCD + GCDLength * 2;
     }
@@ -917,7 +932,7 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
         if (StalkStrat == BloodStalkStrategy.Force)
             return true;
         if (StalkStrat == BloodStalkStrategy.ForceSafe)
-            return !SoulReaver;
+            return !SoulReaver && !PerfectioReady;
         if (ShroudOvercapping || !InNormalRotation || ComboExpiring(3) || AvoidGluttonyDrift || TargetDDLeft <= GCD + GCDLength)
             return false;
         if (Soul < 100 && InPostBurst && !JustUsed(AID.Gluttony, GCDLength * 8))
