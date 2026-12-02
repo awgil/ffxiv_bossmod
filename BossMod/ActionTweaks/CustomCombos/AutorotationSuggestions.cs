@@ -30,7 +30,7 @@ public sealed class AutorotationSuggestions(WorldState ws, AIHints realHints, Ro
     public AIHints ActiveHints => realHints; // also contains non-autorotation actions, eg from out of combat tweaks
     public AIHints? HintsFor(string preset) => _sources.GetValueOrDefault(preset)?.Hints;
 
-    public void Update(IReadOnlySet<string> presets, float animLockDelay, bool isMoving)
+    public void Update(HashSet<string> presets, float animLockDelay, bool isMoving)
     {
         foreach (var name in _sources.Keys.Where(k => !presets.Contains(k)).ToList())
         {
