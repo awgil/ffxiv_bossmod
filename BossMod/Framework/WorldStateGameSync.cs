@@ -386,6 +386,7 @@ sealed unsafe class WorldStateGameSync(
         var forayInfo = forayInfoPtr == null ? default : new ActorForayInfo(forayInfoPtr->Level, forayInfoPtr->Element);
         var isOpenTreasure = obj->ObjectKind == ObjectKind.Treasure && ((Treasure*)obj)->Flags.HasFlag(Treasure.TreasureFlags.Opened);
         var sharedTimelineState = obj->ObjectKind == ObjectKind.EventObj ? ((EventObject*)obj)->SharedTimelineState : (ushort)0;
+        var renderFlags = (ulong)obj->RenderFlags;
 
         var visibility = targetable ? DetermineVisibility(obj) : Visibility.Unknown;
 
@@ -442,6 +443,8 @@ sealed unsafe class WorldStateGameSync(
             ws.Execute(new ActorState.OpEventOpenTreasure(act.InstanceID));
         if (act.Visibility != visibility)
             ws.Execute(new ActorState.OpVisibility(act.InstanceID, visibility));
+        if (act.RenderFlags != renderFlags)
+            ws.Execute(new ActorState.OpRenderFlags(act.InstanceID, renderFlags));
 
         // EObjAnim is applied here
         DispatchActorEvents(act.InstanceID);

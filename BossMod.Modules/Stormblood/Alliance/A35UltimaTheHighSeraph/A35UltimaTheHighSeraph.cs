@@ -227,6 +227,16 @@ class MazeWalls(BossModule module) : BossComponent(module)
 class Bombardment(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Bombardment, 6);
 class Holy(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Holy, 2);
 
+class FlareIV(BossModule module) : Components.SpreadFromCastTargets(module, AID._Weaponskill_FlareIV, 10)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        // should be flare's job to step out of the hole
+        if (IsSpreadTarget(actor))
+            base.AddAIHints(slot, actor, assignment, hints);
+    }
+}
+
 class A35UltimaTheHighSeraphStates : StateMachineBuilder
 {
     public A35UltimaTheHighSeraphStates(BossModule module) : base(module)
@@ -246,7 +256,8 @@ class A35UltimaTheHighSeraphStates : StateMachineBuilder
             .ActivateOnEnter<Auralight1>()
             .ActivateOnEnter<Auralight2>()
             .ActivateOnEnter<MazeWalls>()
-            .ActivateOnEnter<MazeHole>();
+            .ActivateOnEnter<MazeHole>()
+            .ActivateOnEnter<FlareIV>();
     }
 }
 
