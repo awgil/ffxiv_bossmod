@@ -234,6 +234,21 @@ public sealed unsafe class MovementOverride(
         return false;
     }
 
+    // statuses with ExclusionGroup = 67, contains all Forced March and a handful of others that act similarly (such as Hysteria)
+    static readonly uint[] ForcedMarchStatus = [296, 1257, 1626, 1681, 3629, 3719, 3737, 4167, 5174];
+
+    public bool PlayerHasForcedMarch()
+    {
+        var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
+        var sm = player != null && player->IsCharacter() ? player->GetStatusManager() : null;
+        if (sm == null)
+            return false;
+        for (var i = 0; i < sm->NumValidStatuses; ++i)
+            if (ForcedMarchStatus.Contains(sm->Status[i].StatusId))
+                return true;
+        return false;
+    }
+
     private void OnConfigChanged(object? sender, ConfigChangeEvent evt) => UpdateLegacyMode();
     private void UpdateLegacyMode()
     {

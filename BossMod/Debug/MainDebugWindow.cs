@@ -214,6 +214,9 @@ class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ActionManage
         ImGui.SameLine();
         if (ImGui.Button("Add spinning"))
             player->GetStatusManager()->SetStatus(20, 2973, 20.0f, 7, (GameObjectId)0xE0000000, true);
+        ImGui.SameLine();
+        if (ImGui.Button("Add march"))
+            player->GetStatusManager()->SetStatus(20, 1681, 20.0f, 4, (GameObjectId)0xE0000000, true);
 
         if (ImGui.Button("Clear temp status"))
             player->GetStatusManager()->RemoveStatus(20);

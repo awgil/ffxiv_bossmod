@@ -163,14 +163,14 @@ public sealed unsafe class ActionManagerEx(
     public void FaceDirection(Angle direction)
     {
         var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
-        if (player != null)
+        // other players can see forced rotation during march so let's avoid that if possible :^)
+        if (player != null && !movement.PlayerHasForcedMarch())
         {
             var position = player->Position.ToSystem() + direction.ToDirection().ToVec3();
             _inst->AutoFaceTargetPosition(&position);
 
-            var pm = (PlayerMove*)player;
             // if rotation interpolation is in progress, we have to reset desired rotation to avoid game rotating us away next frame
-            pm->Move.Interpolation.DesiredRotation = direction.Rad;
+            player->MoveControllerEx.Interpolation.DesiredRotation = direction.Rad;
         }
     }
 
