@@ -11,7 +11,11 @@ public sealed class SlotCombo
     public uint Slot;
     public bool Enabled = true;
     public string Preset = ""; // autorotation preset name
+    public bool UseActivePresets; // follow whatever presets autorot has active instead
     public List<uint> Actions = []; // allowed base actions; empty = any
+
+    public const string ActivePresetsLabel = "<active presets>";
+    public string PresetLabel => UseActivePresets ? ActivePresetsLabel : Preset;
 }
 
 [ConfigDisplay(Name = "Custom combos", Parent = typeof(ActionTweaksConfig), Order = -5)]

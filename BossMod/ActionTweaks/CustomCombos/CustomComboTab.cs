@@ -280,7 +280,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
             if (covered)
                 tooltip += "\nCombo hotbar slot";
             if (combo != null)
-                tooltip += $"\nBound to {combo.Preset}{(combo.Enabled ? "" : " (disabled)")}";
+                tooltip += $"\nBound to {combo.PresetLabel}{(combo.Enabled ? "" : " (disabled)")}";
             ImGui.SetTooltip(tooltip);
         }
 
@@ -318,6 +318,15 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
         }
     }
 
+    private SlotCombo AddBinding(uint job, uint slot, RaptureHotbarModule.HotbarSlot* s)
+    {
+        var combo = new SlotCombo() { Job = job, Bar = _bar, Slot = slot };
+        if (s->CommandType == RaptureHotbarModule.HotbarSlotType.Action && s->CommandId != 0)
+            combo.Actions.Add(CustomComboData.Canonical(s->CommandId)); // start with the slot's own action
+        _config.Slots.Add(combo);
+        return combo;
+    }
+
     private bool DrawBinding(RaptureHotbarModule* m, uint slot, RaptureHotbarModule.HotbarSlot* s, Actor player)
     {
         UIMisc.SectionHeader("Preset binding");
@@ -330,7 +339,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
         ImGui.TextUnformatted("Preset:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
-        using (var presets = ImRaii.Combo("##preset", combo?.Preset ?? "<not bound>"))
+        using (var presets = ImRaii.Combo("##preset", combo?.PresetLabel ?? "<not bound>"))
         {
             if (presets)
             {
@@ -340,17 +349,20 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
                     combo = null;
                     modified = true;
                 }
+                if (ImGui.Selectable(SlotCombo.ActivePresetsLabel, combo?.UseActivePresets ?? false))
+                {
+                    combo ??= AddBinding(job, slot, s);
+                    combo.UseActivePresets = true;
+                    modified = true;
+                }
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("Whatever presets autorotation is running right now, if any. Unlike a specific preset, this does nothing while autorotation is off.");
                 foreach (var p in db != null ? AutorotationSuggestions.PresetsForClass(db, player.Class, pvp) : [])
                 {
-                    if (!ImGui.Selectable(p.Name, p.Name == combo?.Preset))
+                    if (!ImGui.Selectable(p.Name, combo is { UseActivePresets: false } && p.Name == combo.Preset))
                         continue;
-                    if (combo == null)
-                    {
-                        combo = new() { Job = job, Bar = _bar, Slot = slot };
-                        if (s->CommandType == RaptureHotbarModule.HotbarSlotType.Action && s->CommandId != 0)
-                            combo.Actions.Add(CustomComboData.Canonical(s->CommandId)); // start with the slot's own action
-                        _config.Slots.Add(combo);
-                    }
+                    combo ??= AddBinding(job, slot, s);
+                    combo.UseActivePresets = false;
                     combo.Preset = p.Name;
                     modified = true;
                 }

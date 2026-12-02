@@ -161,7 +161,7 @@ public sealed unsafe class ActionManagerEx(
         }
     }
 
-    // best spell from the queue of a private autorotation that passes the filter, even if it can't be used right now
+    // best non-manual spell from the queue that passes the filter, even if it can't be used right now
     private ActionQueue.Entry GetRecommendation(AIHints source, Func<ActionID, bool> filter)
     {
         var player = ws.Party.Player();
@@ -169,7 +169,7 @@ public sealed unsafe class ActionManagerEx(
             return default;
         _recommendationQueue.Clear();
         foreach (var e in source.ActionsToExecute.Entries)
-            if (e.Action.Type == ActionType.Spell && filter(e.Action))
+            if (e.Action.Type == ActionType.Spell && !e.Manual && filter(e.Action))
                 _recommendationQueue.Entries.Add(e);
         return _recommendationQueue.FindBest(ws, player, ws.Client.Cooldowns, EffectiveAnimationLock, source, _animLockTweak.DelayEstimate, _dismountTweak.AutoDismountEnabled);
     }

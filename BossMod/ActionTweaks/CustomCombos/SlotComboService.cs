@@ -46,7 +46,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
         var m = RaptureHotbarModule.Instance();
         if (_config.Enabled && ComboHotbarService.IsReady(m))
             foreach (var s in ActiveSlots(m))
-                if (s.Preset.Length > 0)
+                if (!s.UseActivePresets && s.Preset.Length > 0)
                     _wantedPresets.Add(s.Preset);
         return _wantedPresets;
     }
@@ -63,7 +63,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
         if (player == null || !combo.Enabled)
             return default;
 
-        if (suggestions.HintsFor(combo.Preset) is { } hints)
+        if ((combo.UseActivePresets ? suggestions.ActiveHints : suggestions.HintsFor(combo.Preset)) is { } hints)
         {
             var rec = _recommend(hints, a => combo.Actions.Count == 0 || combo.Actions.Contains(CustomComboData.Canonical(a.ID)));
             if (rec.Action)
