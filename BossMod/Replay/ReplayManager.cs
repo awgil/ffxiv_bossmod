@@ -1,5 +1,6 @@
 ﻿using Autofac;
 using Autofac.Features.AttributeFilters;
+using BossMod.Services;
 using DalaMock.Shared.Interfaces;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
@@ -10,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace BossMod;
 
-public sealed class ReplayManager(ILifetimeScope parentScope, IFileDialogManager fileDialogManager, [KeyFilter(Keys.ReplayDirectory)] DirectoryInfo logDir) : IHostedService, IDisposable
+public sealed class ReplayManager(ILifetimeScope parentScope, IFileDialogManager fileDialogManager, [KeyFilter(Keys.ReplayDirectory)] DirectoryInfo logDir, UploadService uploader) : IHostedService, IDisposable
 {
     private sealed class ReplayEntry : IDisposable
     {
@@ -187,6 +188,9 @@ public sealed class ReplayManager(ILifetimeScope parentScope, IFileDialogManager
                         ConvertLog(e.Replay.Result, ReplayLogFormat.BinaryUncompressed, _convertAnonymize);
                     if (ImGui.MenuItem("Convert to compressed binary"))
                         ConvertLog(e.Replay.Result, ReplayLogFormat.BinaryCompressed, _convertAnonymize);
+                    ImGui.Separator();
+                    if (ImGui.MenuItem("Upload"))
+                        Service.Mediator.Publish(new UploadReplay(e.Replay.Result.Path, true));
                     ImGui.Separator();
                     ImGuiP.PushItemFlag(ImGuiItemFlags.SelectableDontClosePopup, true);
                     if (ImGui.MenuItem("Anonymize replay during conversion", _convertAnonymize))
