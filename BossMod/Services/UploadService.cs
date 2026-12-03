@@ -12,14 +12,12 @@ namespace BossMod.Services;
 
 public sealed class UploadService(IPluginLog pluginLog, ILogger<DisposableMediatorSubscriberBase> logger, MediatorService mediatorService) : DisposableMediatorSubscriberBase(logger, mediatorService), IHostedService
 {
-    private CancellationTokenSource Source = new();
+    private readonly CancellationTokenSource Source = new();
     private readonly Channel<UploadReplay> Queue = Channel.CreateUnbounded<UploadReplay>();
     private readonly HttpClient Client = new();
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        Source = new();
-
         var token = Source.Token;
         Task.Run(async () =>
         {
@@ -65,13 +63,36 @@ public sealed class UploadService(IPluginLog pluginLog, ILogger<DisposableMediat
         if (!anon)
             return;
 
-        var bn = Path.GetFileName(replay);
 #pragma warning disable CA5394 // fuck off
         var id = Random.Shared.NextInt64();
 #pragma warning restore CA5394
-        var bb = Path.GetFileName(Path.GetDirectoryName(replay));
 
-        var path = $"{bb}/{id}-{bn}";
+        var bn = Path.GetFileName(replay);
+
+        var parts = bn.Split('_', 2);
+        string enc;
+        string stem;
+
+        if (parts.Length == 2)
+        {
+            enc = parts[0];
+            stem = parts[1];
+        }
+        else if (parts.Length == 1)
+        {
+            enc = "";
+            stem = parts[0];
+        }
+        else
+        {
+            pluginLog.Warning($"malformed replay filename {bn}");
+            return;
+        }
+
+        if (enc.Length == 0)
+            enc = "unknown";
+
+        var path = $"{enc}/{id}-{stem}";
 
         pluginLog.Debug($"Uploading {bn} as {path}");
 

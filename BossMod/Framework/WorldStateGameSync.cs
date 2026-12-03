@@ -361,7 +361,7 @@ sealed unsafe class WorldStateGameSync(
         Vector3? posRaw = obj->Position;
         if (posRaw == posRot.XYZ())
             posRaw = null;
-        float? rotRaw = Utils.ReadField<byte>(obj, 0x3F0) == 1 ? Utils.ReadField<float>(obj, 0x3C0) : null;
+        float? rotRaw = null;
         var hpmp = new ActorHPMP();
         var inCombat = false;
         if (chr != null)
@@ -372,6 +372,8 @@ sealed unsafe class WorldStateGameSync(
             hpmp.CurMP = chr->Mana;
             hpmp.MaxMP = chr->MaxMana;
             inCombat = chr->InCombat;
+            if (Utils.ReadField<byte>(chr, 0x3F0) == 1)
+                rotRaw = Utils.ReadField<float>(chr, 0x3C0);
         }
         var targetable = obj->GetIsTargetable();
         var friendly = chr == null || ActionManager.ClassifyTarget(chr) != ActionManager.TargetCategory.Enemy;
