@@ -68,7 +68,7 @@ class Doom(BossModule module) : BossComponent(module)
     {
         foreach (var (partySlot, member) in Raid.WithSlot())
             if (!member.IsDead && member.FindStatus(SID.Doom) != null)
-                hints.ShouldCleanse.Set(partySlot);
+                hints.CleanseMask.Set(partySlot);
     }
 }
 

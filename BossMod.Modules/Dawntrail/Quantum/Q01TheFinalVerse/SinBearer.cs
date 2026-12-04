@@ -205,7 +205,7 @@ class Doom(BossModule module) : BossComponent(module)
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (_victim != null && Raid.TryFindSlot(_victim, out var v))
-            hints.ShouldCleanse.Set(v);
+            hints.CleanseMask.Set(v);
     }
 
     public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => pc.Class.CanEsuna() && player == _victim ? PlayerPriority.Critical : PlayerPriority.Normal;

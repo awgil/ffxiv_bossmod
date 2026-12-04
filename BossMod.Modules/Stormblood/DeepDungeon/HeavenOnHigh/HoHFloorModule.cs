@@ -114,7 +114,7 @@ public abstract class HoHFloorModule(WorldState ws) : AutoClear(ws, 70)
     {
         base.CalculateAIHints(playerSlot, player, hints);
 
-        hints.ShouldCleanse |= _shouldCleanse;
+        hints.CleanseMask |= _shouldCleanse;
     }
 }
 

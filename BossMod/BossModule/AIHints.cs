@@ -178,13 +178,24 @@ public sealed class AIHints
     // AI will attempt to shield & mitigate
     public List<DamagePrediction> PredictedDamage = [];
 
-    // for each party member, expiration time of (most imminent) special debuff that requires healer attention (MaxValue if not applicable)
+    // for each party member, expiration times of special debuffs that are of interest to healers, sorted in activation order (NoHealing is reversed since we care about the longest one)
     public record struct SpecialDebuff(
         DateTime Cleanse,
-        DateTime Doom
+        DateTime Doom,
+        DateTime NoHealing
     )
     {
-        public static SpecialDebuff Empty() => new(DateTime.MaxValue, DateTime.MaxValue);
+        public static SpecialDebuff Empty() => new(Cleanse: DateTime.MaxValue, Doom: DateTime.MaxValue, NoHealing: DateTime.MinValue);
+
+        public void Merge(SpecialDebuff other)
+        {
+            if (other.Cleanse < Cleanse)
+                Cleanse = other.Cleanse;
+            if (other.Doom < Doom)
+                Doom = other.Doom;
+            if (other.NoHealing > NoHealing)
+                NoHealing = other.NoHealing;
+        }
     }
 
     public SpecialDebuff[] Debuffs = Utils.GenArray(PartyState.MaxAllies, SpecialDebuff.Empty);
@@ -361,7 +372,7 @@ public sealed class AIHints
 
     [Obsolete("Please inspect the Debuffs array directly (or use Components.CleanseHint)")]
 #pragma warning disable VBM002 // ????
-    public BitMask ShouldCleanse
+    public BitMask CleanseMask
 #pragma warning restore VBM002
     {
         get
@@ -379,40 +390,23 @@ public sealed class AIHints
         }
     }
 
-    public void SetCleanseDeadline(int slot, DateTime deadline)
+    public void SetDebuffs(int slot, SpecialDebuff d)
     {
         if (slot < 0 || slot >= Debuffs.Length)
             return;
 
-        ref var db = ref Debuffs[slot];
-        if (deadline < db.Cleanse)
-            db.Cleanse = deadline;
+        Debuffs[slot].Merge(d);
     }
 
-    public void SetCleanseDeadline(BitMask slots, DateTime deadline)
-    {
-        foreach (var bit in slots.SetBits())
-            SetCleanseDeadline(bit, deadline);
-    }
+    public void SetCleanseDeadline(int slot, DateTime deadline) => SetDebuffs(slot, SpecialDebuff.Empty() with { Cleanse = deadline });
+    public void SetDoomDeadline(int slot, DateTime deadline) => SetDebuffs(slot, SpecialDebuff.Empty() with { Doom = deadline });
+    public void SetNoHealDuration(int slot, DateTime deadline) => SetDebuffs(slot, SpecialDebuff.Empty() with { NoHealing = deadline });
 
-    public void SetDoomDeadline(int slot, DateTime deadline)
-    {
-        if (slot < 0 || slot >= Debuffs.Length)
-            return;
+    public SpecialDebuff DebuffsFor(int slot) => Debuffs.BoundSafeAt(slot, SpecialDebuff.Empty());
 
-        ref var db = ref Debuffs[slot];
-        if (deadline < db.Doom)
-            db.Doom = deadline;
-    }
-
-    public void SetDoomDeadline(BitMask slots, DateTime deadline)
-    {
-        foreach (var bit in slots.SetBits())
-            SetDoomDeadline(bit, deadline);
-    }
-
-    public DateTime CleanseDeadline(int slot) => Debuffs.BoundSafeAt(slot, SpecialDebuff.Empty()).Cleanse;
-    public DateTime DoomDeadline(int slot) => Debuffs.BoundSafeAt(slot, SpecialDebuff.Empty()).Doom;
+    public bool ShouldCleanse(int slot, out DateTime deadline) => (deadline = DebuffsFor(slot).Cleanse) < DateTime.MaxValue;
+    public bool HasDoom(int slot, out DateTime deadline) => (deadline = DebuffsFor(slot).Doom) < DateTime.MaxValue;
+    public bool HasNoHeal(int slot, out DateTime deadline) => (deadline = DebuffsFor(slot).NoHealing) > DateTime.MinValue;
 
     // query utilities
     public IEnumerable<Enemy> PotentialTargetsEnumerable => PotentialTargets;

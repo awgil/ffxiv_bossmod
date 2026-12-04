@@ -66,7 +66,7 @@ class Electrocution(BossModule module) : BossComponent(module)
     {
         foreach (var (i, p) in Raid.WithSlot())
             if (p.FindStatus(SID.Electrocution) != null)
-                hints.ShouldCleanse.Set(i);
+                hints.CleanseMask.Set(i);
     }
 }
 

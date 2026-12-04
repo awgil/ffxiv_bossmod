@@ -153,7 +153,7 @@ class Stun(BossModule module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        hints.ShouldCleanse |= _stunned;
+        hints.CleanseMask |= _stunned;
     }
 }
 

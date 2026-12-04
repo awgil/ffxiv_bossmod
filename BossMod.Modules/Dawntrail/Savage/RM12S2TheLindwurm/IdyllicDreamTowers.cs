@@ -257,7 +257,7 @@ class IdyllicDreamDoom(BossModule module) : BossComponent(module)
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         foreach (var v in _victims.Where(v => v.PendingDispels.Count == 0))
-            hints.ShouldCleanse.Set(Raid.FindSlot(v.InstanceID));
+            hints.CleanseMask.Set(Raid.FindSlot(v.InstanceID));
     }
 
     public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => pc.Class.CanEsuna() && _victims.Contains(player) && player.PendingDispels.Count == 0 ? PlayerPriority.Critical : PlayerPriority.Normal;

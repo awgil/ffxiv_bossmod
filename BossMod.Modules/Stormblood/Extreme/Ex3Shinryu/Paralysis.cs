@@ -20,6 +20,6 @@ class Paralysis : BossComponent
     {
         foreach (var (partySlot, member) in Raid.WithSlot())
             if (!member.IsDead && member.FindStatus(SID.Paralysis) != null)
-                hints.ShouldCleanse.Set(partySlot);
+                hints.CleanseMask.Set(partySlot);
     }
 }

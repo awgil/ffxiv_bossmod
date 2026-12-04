@@ -130,7 +130,7 @@ class Paralysis(BossModule module) : BossComponent(module)
     {
         foreach (var (partySlot, member) in Raid.WithSlot())
             if (!member.IsDead && member.FindStatus(SID.Paralysis) != null)
-                hints.ShouldCleanse.Set(partySlot);
+                hints.CleanseMask.Set(partySlot);
     }
 }
 class EarthBreathBait(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCone(60, 30.Degrees()), (uint)IconID.EarthBreath, AID.EarthBreathAOE);

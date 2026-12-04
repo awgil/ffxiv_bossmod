@@ -235,7 +235,7 @@ class Doom(BossModule module) : BossComponent(module)
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (_victim != null && Raid.TryFindSlot(_victim, out var v))
-            hints.ShouldCleanse.Set(v);
+            hints.CleanseMask.Set(v);
     }
 }
 
