@@ -178,8 +178,16 @@ public sealed class AIHints
     // AI will attempt to shield & mitigate
     public List<DamagePrediction> PredictedDamage = [];
 
-    // list of party members with cleansable debuffs that are dangerous enough to sacrifice a GCD to cleanse them, i.e. doom, throttle, some types of vuln debuff, etc
-    public BitMask ShouldCleanse;
+    // for each party member, expiration time of (most imminent) special debuff that requires healer attention (MaxValue if not applicable)
+    public record struct SpecialDebuff(
+        DateTime Cleanse,
+        DateTime Doom
+    )
+    {
+        public static SpecialDebuff Empty() => new(DateTime.MaxValue, DateTime.MaxValue);
+    }
+
+    public SpecialDebuff[] Debuffs = Utils.GenArray(PartyState.MaxAllies, SpecialDebuff.Empty);
 
     // maximal time we can spend casting before we need to move
     // this is used by the action queue to skip casts that we won't be able to finish and execute lower-priority fallback actions instead
@@ -230,7 +238,7 @@ public sealed class AIHints
         ImminentSpecialMode = default;
         MisdirectionThreshold = 15.Degrees();
         PredictedDamage.Clear();
-        ShouldCleanse.Reset();
+        Array.Fill(Debuffs, SpecialDebuff.Empty());
         MaxCastTime = float.MaxValue;
         ForceCancelCast = false;
         ActionsToExecute.Clear();
@@ -350,6 +358,61 @@ public sealed class AIHints
 
         return arr;
     }
+
+    [Obsolete("Please inspect the Debuffs array directly (or use Components.CleanseHint)")]
+#pragma warning disable VBM002 // ????
+    public BitMask ShouldCleanse
+#pragma warning restore VBM002
+    {
+        get
+        {
+            BitMask b = new();
+            for (var i = 0; i < Debuffs.Length; i++)
+                if (Debuffs[i].Cleanse < DateTime.MaxValue)
+                    b.Set(i);
+            return b;
+        }
+        set
+        {
+            foreach (var bit in value.SetBits())
+                Debuffs[bit].Cleanse = DateTime.MinValue;
+        }
+    }
+
+    public void SetCleanseDeadline(int slot, DateTime deadline)
+    {
+        if (slot < 0 || slot >= Debuffs.Length)
+            return;
+
+        ref var db = ref Debuffs[slot];
+        if (deadline < db.Cleanse)
+            db.Cleanse = deadline;
+    }
+
+    public void SetCleanseDeadline(BitMask slots, DateTime deadline)
+    {
+        foreach (var bit in slots.SetBits())
+            SetCleanseDeadline(bit, deadline);
+    }
+
+    public void SetDoomDeadline(int slot, DateTime deadline)
+    {
+        if (slot < 0 || slot >= Debuffs.Length)
+            return;
+
+        ref var db = ref Debuffs[slot];
+        if (deadline < db.Doom)
+            db.Doom = deadline;
+    }
+
+    public void SetDoomDeadline(BitMask slots, DateTime deadline)
+    {
+        foreach (var bit in slots.SetBits())
+            SetDoomDeadline(bit, deadline);
+    }
+
+    public DateTime CleanseDeadline(int slot) => Debuffs.BoundSafeAt(slot, SpecialDebuff.Empty()).Cleanse;
+    public DateTime DoomDeadline(int slot) => Debuffs.BoundSafeAt(slot, SpecialDebuff.Empty()).Doom;
 
     // query utilities
     public IEnumerable<Enemy> PotentialTargetsEnumerable => PotentialTargets;

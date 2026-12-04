@@ -100,35 +100,8 @@ class VoidAeroIIIKnockback(BossModule module) : Components.KnockbackFromCastTarg
     public override VFloat CalculateDistance(WVec position, WVec direction) => Intersect.RayAABBV(position - Arena.Center, direction, 29.5f, 100);
 }
 class Doomsay(BossModule module) : Components.CastHint(module, AID._Weaponskill_Doomsay, "Dooms apply");
-class Doom(BossModule module) : BossComponent(module)
-{
-    BitMask _shouldCleanse;
 
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (actor.Class.CanEsuna() && _shouldCleanse.Any())
-            hints.Add("Cleanse Doom!");
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        hints.ShouldCleanse |= _shouldCleanse;
-    }
-
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID._Gen_Doom && Raid.TryFindSlot(actor, out var slot))
-            _shouldCleanse.Set(slot);
-    }
-
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID._Gen_Doom && Raid.TryFindSlot(actor, out var slot))
-            _shouldCleanse.Clear(slot);
-    }
-
-    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => pc.Class.CanEsuna() && _shouldCleanse[playerSlot] ? PlayerPriority.Danger : PlayerPriority.Irrelevant;
-}
+class Doom(BossModule module) : Components.CleanseHint(module, (uint)SID._Gen_Doom, hint: "Cleanse Doom!");
 class VoidBlizzardIV(BossModule module) : Components.ProximityAOEs(module, AID._Weaponskill_VoidBlizzardIV1, 10);
 
 class Icicles(BossModule module) : BossComponent(module)

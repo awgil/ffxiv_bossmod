@@ -230,18 +230,21 @@ public class TrackPartyHealth(WorldState World)
             state.AttackerStrength = 0;
             state.EsunableStatusRemaining = 0;
             state.DoomRemaining = 0;
+            var dl = Hints.DoomDeadline(i);
+            if (dl < DateTime.MaxValue)
+                state.DoomRemaining = (float)(dl - World.CurrentTime).TotalSeconds;
             state.NoHealStatusRemaining = 0;
             var canEsuna = actor.IsTargetable && !esunas[i];
             foreach (var s in actor.Statuses)
             {
                 if (canEsuna && Utils.StatusIsRemovable(s.ID))
-                    state.EsunableStatusRemaining = Math.Max(StatusDuration(s.ExpireAt), state.EsunableStatusRemaining);
+                    state.EsunableStatusRemaining = Math.Min(StatusDuration(s.ExpireAt), state.EsunableStatusRemaining);
 
                 if (NoHealStatuses.Contains(s.ID))
                     state.NoHealStatusRemaining = StatusDuration(s.ExpireAt);
 
                 if (DoomStatuses.Contains(s.ID))
-                    state.DoomRemaining = StatusDuration(s.ExpireAt);
+                    state.DoomRemaining = Math.Min(state.DoomRemaining, StatusDuration(s.ExpireAt));
             }
 
             if (actor.InCombat)
