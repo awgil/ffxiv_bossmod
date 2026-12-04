@@ -3,6 +3,7 @@
 public enum OID : uint
 {
     Boss = 0x1907,
+    BossP2 = 0x1908,
     Helper = 0x233C,
 }
 
@@ -10,7 +11,8 @@ class A35DiabolosStates : StateMachineBuilder
 {
     public A35DiabolosStates(BossModule module) : base(module)
     {
-        TrivialPhase();
+        TrivialPhase()
+            .Raw.Update = () => module.Enemies(OID.BossP2) is [{ IsDead: true }, ..];
     }
 }
 

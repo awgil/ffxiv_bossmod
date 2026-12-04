@@ -66,6 +66,14 @@ class FlareStar(BossModule module) : Components.ProximityAOEs(module, AID._Weapo
 
 class CitadelBuster(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_CitadelBuster1, new AOEShapeRect(65, 5));
 
+class AllaganDreadnaught(BossModule module) : Components.Adds(module, (uint)OID._Gen_AllaganDreadnaught, forbidDots: true);
+class ProtoBit(BossModule module) : Components.Adds(module, (uint)OID._Gen_ProtoBit, forbidDots: true);
+class AetherCollector(BossModule module) : Components.Adds(module, (uint)OID._Gen_AetherCollector, forbidDots: true);
+class Rotoswipe(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Rotoswipe, new AOEShapeCone(11, 60.Degrees()));
+class WreckingBall(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_WreckingBall, 8);
+class Supernova(BossModule module) : Components.RaidwideCast(module, AID._Weaponskill_Supernova);
+class SupernovaEnrage(BossModule module) : Components.CastHint(module, AID._Weaponskill_Supernova1, "Enrage!", true);
+
 class A33ProtoUltimaStates : StateMachineBuilder
 {
     public A33ProtoUltimaStates(BossModule module) : base(module)
@@ -76,7 +84,14 @@ class A33ProtoUltimaStates : StateMachineBuilder
             .ActivateOnEnter<Eikonizer>()
             .ActivateOnEnter<AetherialPool>()
             .ActivateOnEnter<FlareStar>()
-            .ActivateOnEnter<CitadelBuster>();
+            .ActivateOnEnter<CitadelBuster>()
+            .ActivateOnEnter<AllaganDreadnaught>()
+            .ActivateOnEnter<ProtoBit>()
+            .ActivateOnEnter<AetherCollector>()
+            .ActivateOnEnter<Rotoswipe>()
+            .ActivateOnEnter<WreckingBall>()
+            .ActivateOnEnter<Supernova>()
+            .ActivateOnEnter<SupernovaEnrage>();
     }
 }
 
