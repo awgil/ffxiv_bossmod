@@ -61,7 +61,10 @@ public sealed class UploadService(IPluginLog pluginLog, ILogger<DisposableMediat
 
         // TODO: anonymize replay into temp file
         if (!anon)
+        {
+            pluginLog.Info($"Anonymizing replay in-place is not supported yet, skipping");
             return;
+        }
 
 #pragma warning disable CA5394 // fuck off
         var id = Random.Shared.NextInt64();

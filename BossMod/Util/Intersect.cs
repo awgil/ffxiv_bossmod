@@ -147,6 +147,7 @@ public static class Intersect
             VV.ConditionalSelect(t >= 0, t, VV.Create(float.MaxValue))
         );
     }
+    public static VFloat RayLineV(WVec rayOrigin, WVec rayDir, WPos lineOrigin, WDir line) => RayLineV(rayOrigin - lineOrigin, rayDir, line);
 
     public static float RaySegment(WDir rayOriginOffset, WDir rayDir, WDir oa, WDir ob)
     {
