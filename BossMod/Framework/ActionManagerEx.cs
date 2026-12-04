@@ -556,9 +556,9 @@ public sealed unsafe class ActionManagerEx(
         var res = _useActionHook.Original(self, actionType, actionId, targetId, extraParam, mode, comboRouteId, &areaTargeted);
         if (outOptAreaTargeted != null)
             *outOptAreaTargeted = areaTargeted;
-        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor)
+        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor && !_inst->BallistaActive)
             self->AreaTargetingExecuteAtCursor = true;
-        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget)
+        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget && !_inst->BallistaActive)
             self->AreaTargetingExecuteAtObject = targetId;
         return res;
     }
