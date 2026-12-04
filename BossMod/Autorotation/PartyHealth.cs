@@ -17,7 +17,7 @@ public class TrackPartyHealth(WorldState World)
         // tank invulns go here, but also statuses like Excog that give burst heal below a certain HP threshold
         // no point in spam healing a tank in an area with high mob density (like Sirensong Sea pull after second boss) until their excog falls off
         public float NoHealStatusRemaining;
-        // Doom (1769 and possibly other statuses) is only removed once a player reaches full HP, must be healed asap
+        // Doom (1769 and SOMETIMES 210) is only removed once a player reaches full HP, must be healed asap
         public float DoomRemaining;
         public Vector2 AveragePosition;
         public float MoveDelta;

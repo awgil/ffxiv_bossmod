@@ -243,18 +243,21 @@ public sealed class AIHintsBuilder : IDisposable
 
         foreach (var (slot, ally) in _ws.Party.WithSlot())
         {
-            if (ally.IsDead || !ally.IsTargetable || ally.PendingDispels.Count > 0)
+            if (ally.IsDead || !ally.IsTargetable)
                 continue;
+
+            var dispel = ally.PendingDispels.Count > 0;
+            var bene = ally.PendingHPRaw >= ally.HPMP.MaxHP;
 
             foreach (var s in ally.Statuses)
             {
-                if (Utils.StatusIsRemovable(s.ID))
+                if (!dispel && Utils.StatusIsRemovable(s.ID))
                     hints.SetCleanseDeadline(slot, s.ExpireAt);
 
                 if (NoHealStatuses.Contains(s.ID))
                     hints.SetNoHealDuration(slot, s.ExpireAt);
 
-                if (s.ID == 1769)
+                if (!bene && s.ID == 1769)
                     hints.SetDoomDeadline(slot, s.ExpireAt);
             }
         }
