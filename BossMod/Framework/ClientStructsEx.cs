@@ -58,3 +58,11 @@ public struct MoveControllerSubMemberForMine
 {
     [FieldOffset(0x94)] public byte Spinning;
 }
+
+[StructLayout(LayoutKind.Explicit, Size = 0x2370)]
+public struct CharacterEx
+{
+    [FieldOffset(0x3C0)] public float RotationRaw;
+    [MarshalAs(UnmanagedType.U1)]
+    [FieldOffset(0x3F0)] public bool RotationIsInterpolated;
+}
