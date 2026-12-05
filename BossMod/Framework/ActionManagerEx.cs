@@ -1,4 +1,5 @@
-﻿using BossMod.Services;
+﻿using BossMod.ActionTweaks.CustomCombos;
+using BossMod.Services;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -32,6 +33,7 @@ namespace BossMod;
 //    ground-targeted actions can't be queued, making using them efficiently tricky
 //    this feature allows queueing them, plus provides options to execute them automatically either at target's position or at cursor's position
 // 7. auto cancel cast utility
+// 8. autorot suggestions for hotbar slot combos
 // TODO: should not be public!
 public sealed unsafe class ActionManagerEx(
     WorldState ws,
@@ -39,7 +41,9 @@ public sealed unsafe class ActionManagerEx(
     MovementOverride movement,
     IPluginLog logger,
     ICondition condition,
-    ConfigRoot configRoot
+    ConfigRoot configRoot,
+    SlotComboService slotCombos,
+    AutorotationSuggestions suggestions
 ) : IAmex, IHostedService, IDisposable
 {
     public ActionID CastSpell => new(ActionType.Spell, _inst->CastSpellId);
@@ -69,6 +73,7 @@ public sealed unsafe class ActionManagerEx(
     private readonly SmartRotationTweak _smartRotationTweak = new(ws, hints);
     private readonly OutOfCombatActionsTweak _oocActionsTweak = new(ws);
     private readonly AutoAutosTweak _autoAutosTweak = new(ws, hints);
+    private readonly ActionQueue _recommendationQueue = new();
 
     private DateTime _nextAllowedExecuteCommand;
 
@@ -95,6 +100,7 @@ public sealed unsafe class ActionManagerEx(
         _inst = ActionManager.Instance();
 
         logger.Debug($"[AMEx] ActionManager singleton address = 0x{(ulong)_inst:X}");
+        slotCombos.Connect(GetRecommendation);
         _updateHook = new(ActionManager.Addresses.Update, UpdateDetour);
         _useActionHook = new(ActionManager.Addresses.UseAction, UseActionDetour);
         _useActionLocationHook = new(ActionManager.Addresses.UseActionLocation, UseActionLocationDetour);
@@ -140,6 +146,7 @@ public sealed unsafe class ActionManagerEx(
             return;
 
         _oocActionsTweak.FillActions(player, hints);
+        suggestions.Update(slotCombos.WantedPresets(), _animLockTweak.DelayEstimate, movement.IsMoving()); // regardless of whether autorotation is enabled
         AutoQueue = hints.ActionsToExecute.FindBest(ws, player, ws.Client.Cooldowns, EffectiveAnimationLock, hints, _animLockTweak.DelayEstimate, _dismountTweak.AutoDismountEnabled);
         if (AutoQueue.Delay > 0)
             AutoQueue = default;
@@ -152,6 +159,19 @@ public sealed unsafe class ActionManagerEx(
             if (hints.FindEnemy(AutoQueue.Target)?.Priority == AIHints.Enemy.PriorityForbidden)
                 AutoQueue = default; // or if selected target is forbidden
         }
+    }
+
+    // best non-manual spell from the queue that passes the filter, even if it can't be used right now
+    private ActionQueue.Entry GetRecommendation(AIHints source, Func<ActionID, bool> filter)
+    {
+        var player = ws.Party.Player();
+        if (player == null)
+            return default;
+        _recommendationQueue.Clear();
+        foreach (var e in source.ActionsToExecute.Entries)
+            if (e.Action.Type == ActionType.Spell && !e.Manual && filter(e.Action))
+                _recommendationQueue.Entries.Add(e);
+        return _recommendationQueue.FindBest(ws, player, ws.Client.Cooldowns, EffectiveAnimationLock, source, _animLockTweak.DelayEstimate, _dismountTweak.AutoDismountEnabled);
     }
 
     public Vector3? GetWorldPosUnderCursor()
@@ -518,6 +538,8 @@ public sealed unsafe class ActionManagerEx(
 
         if (MacroCapture && RaptureShellModule.Instance()->MacroCurrentLine < 0)
             MacroCapture = false;
+
+        slotCombos.Update();
     }
 
     // note: targetId is usually your current primary target (or 0xE0000000 if you don't target anyone), unless you do something like /ac XXX <f> etc
