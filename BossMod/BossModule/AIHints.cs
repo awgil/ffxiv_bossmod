@@ -374,26 +374,6 @@ public sealed class AIHints
         return arr;
     }
 
-    [Obsolete("Please inspect the Debuffs array directly (or use Components.CleanseHint)")]
-#pragma warning disable VBM002 // ????
-    public BitMask CleanseMask
-#pragma warning restore VBM002
-    {
-        get
-        {
-            BitMask b = new();
-            for (var i = 0; i < Debuffs.Length; i++)
-                if (Debuffs[i].Cleanse < DateTime.MaxValue)
-                    b.Set(i);
-            return b;
-        }
-        set
-        {
-            foreach (var bit in value.SetBits())
-                Debuffs[bit].Cleanse = DateTime.MinValue;
-        }
-    }
-
     public void SetDebuffs(int slot, SpecialDebuff d)
     {
         if (slot < 0 || slot >= Debuffs.Length)

@@ -1,4 +1,5 @@
-﻿namespace BossMod.Heavensward.Alliance.A31DeathgazeHollow;
+﻿#pragma warning disable CA1707 // Identifiers should not contain underscores
+namespace BossMod.Heavensward.Alliance.A31DeathgazeHollow;
 
 public enum OID : uint
 {

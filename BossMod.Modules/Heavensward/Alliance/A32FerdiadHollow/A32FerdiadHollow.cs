@@ -1,4 +1,5 @@
-﻿namespace BossMod.Heavensward.Alliance.A32FerdiadHollow;
+﻿#pragma warning disable CA1707 // Identifiers should not contain underscores
+namespace BossMod.Heavensward.Alliance.A32FerdiadHollow;
 
 public enum OID : uint
 {
