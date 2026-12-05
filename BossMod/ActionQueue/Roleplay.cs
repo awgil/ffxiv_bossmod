@@ -245,6 +245,10 @@ public enum AID : uint
     Dodge = 33997, // duty slot action; the game turns it into 33988 inside a dodge window
     PrecisionStrike = 34515,
     RisingFlames = 34790,
+
+    // Stone Vigil (Hard) - Cuca Fera cannons
+    IronKiss = 2237, // ground targeted, radius 5 circle
+    SpindlyFinger = 2238, // ground targeted, radius 5 circle, stun
 }
 
 public enum TraitID : uint { }
@@ -518,6 +522,9 @@ public sealed class Definitions : Defs
         d.RegisterSpell(AID.Dodge);
         d.RegisterSpell(AID.PrecisionStrike);
         d.RegisterSpell(AID.RisingFlames);
+
+        d.RegisterSpell(AID.IronKiss);
+        d.RegisterSpell(AID.SpindlyFinger);
 
         Customize(d);
     }
