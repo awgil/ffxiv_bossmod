@@ -175,6 +175,36 @@ class Nox(BossModule module) : Components.StandardChasingAOEs(module, new AOESha
 
 class Shadethrust(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Shadethrust, new AOEShapeRect(45, 2.5f));
 
+class ShadowcourtJester(BossModule module) : Components.Adds(module, (uint)OID._Gen_ShadowcourtJester, forbidDots: true);
+class ChimeraPoppet(BossModule module) : Components.Adds(module, (uint)OID._Gen_ChimeraPoppet, forbidDots: true);
+class ShadowcourtHound(BossModule module) : Components.Adds(module, (uint)OID._Gen_ShadowcourtHound, forbidDots: true);
+
+class ParticleBeam(BossModule module) : Components.GenericTowers(module, AID._Ability_ParticleBeam)
+{
+    public override void OnActorCreated(Actor actor)
+    {
+        if (actor.OID == 0x1EA24E)
+            Towers.Add(new(actor.Position, 5, maxSoakers: 8, activation: WorldState.FutureTime(9.8f)));
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if ((AID)spell.Action.ID is AID._Ability_ParticleBeam or AID._Ability_ParticleBeam1)
+            Towers.RemoveAll(p => p.Position.AlmostEqual(caster.Position, 1));
+    }
+
+    public override void OnActorDestroyed(Actor actor)
+    {
+        if (actor.OID == 0x1EA24E)
+            Towers.RemoveAll(p => p.Position.AlmostEqual(actor.Position, 1));
+    }
+}
+
+class BlindingShadow(BossModule module) : Components.RaidwideCastDelay(module, AID._Ability_BlindingShadow, AID._Ability_BlindingShadow1, 4);
+class ThirtySouls(BossModule module) : Components.RaidwideCast(module, AID._Weaponskill_ThirtySouls);
+
+// TODO: dragon's voice
+
 class A34ScathachStates : StateMachineBuilder
 {
     public A34ScathachStates(BossModule module) : base(module)
@@ -190,7 +220,13 @@ class A34ScathachStates : StateMachineBuilder
             .ActivateOnEnter<Pitfall>()
             .ActivateOnEnter<Connla>()
             .ActivateOnEnter<Nox>()
-            .ActivateOnEnter<Shadethrust>();
+            .ActivateOnEnter<Shadethrust>()
+            .ActivateOnEnter<ShadowcourtJester>()
+            .ActivateOnEnter<ChimeraPoppet>()
+            .ActivateOnEnter<ShadowcourtHound>()
+            .ActivateOnEnter<ParticleBeam>()
+            .ActivateOnEnter<BlindingShadow>()
+            .ActivateOnEnter<ThirtySouls>();
     }
 }
 
