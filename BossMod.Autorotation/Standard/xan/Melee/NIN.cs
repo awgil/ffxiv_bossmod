@@ -117,7 +117,7 @@ public sealed class NIN(RotationModuleManager manager, Actor player) : Attackxan
         TenriJindo = StatusLeft(SID.TenriJindoReady);
 
         if (HiddenStatus && !NoUnhideZones.Contains(World.CurrentCFCID))
-            Hints.StatusesToCancel.Add(((uint)SID.Hidden, Player.InstanceID));
+            Hints.WantCancelStatus.Add(((uint)SID.Hidden, Player.InstanceID));
 
         (BestRangedAOETarget, NumRangedAOETargets) = SelectTarget(strategy, primaryTarget, 20, IsSplashTarget);
 

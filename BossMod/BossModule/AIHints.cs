@@ -122,6 +122,8 @@ public sealed class AIHints
     // this should be set only if either explicitly planned by user or by ai, otherwise it will be annoying to user
     public Actor? ForcedTarget;
     public Actor? ForcedFocusTarget;
+    public bool WantClearTarget;
+    public bool WantClearFocusTarget;
 
     // low-level forced movement - if set, character will move in specified direction (ignoring casts, uptime, forbidden zones, etc), or stay in place if set to default
     public Vector3? ForcedMovement;
@@ -208,13 +210,13 @@ public sealed class AIHints
     // it takes 0.2s to reach top speed (30m/s^2 acceleration, 6m/s speed), during which the player travels at half speed on average, which is equivalent to staying stationary for 0.1s and then moving at top speed
     public float EffectiveMaxCastTime => Math.Max(0, MaxCastTime - 0.1f);
 
-    public bool ForceCancelCast;
+    public bool WantCancelCast;
 
     // actions that we want to be executed, gathered from various sources (manual input, autorotation, planner, ai, modules, etc.)
     public ActionQueue ActionsToExecute = new();
 
     // buffs to be canceled asap
-    public List<(uint statusId, ulong sourceId)> StatusesToCancel = [];
+    public List<(uint statusId, ulong sourceId)> WantCancelStatus = [];
 
     // scripted party wipes in some encounters; in these cases we shouldn't run the disable-on-death logic
     public bool ScriptedDeath;
@@ -251,9 +253,11 @@ public sealed class AIHints
         PredictedDamage.Clear();
         Array.Fill(Debuffs, SpecialDebuff.Empty());
         MaxCastTime = float.MaxValue;
-        ForceCancelCast = false;
+        WantCancelCast = false;
         ActionsToExecute.Clear();
-        StatusesToCancel.Clear();
+        WantCancelStatus.Clear();
+        WantClearTarget = false;
+        WantClearFocusTarget = false;
         ScriptedDeath = false;
         WantJump = false;
         WantDismount = false;

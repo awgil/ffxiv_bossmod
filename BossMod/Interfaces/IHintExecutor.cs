@@ -33,7 +33,12 @@ internal sealed class HintExecutor(WorldState ws, MovementOverride movementOverr
         SetTarget(hints.ForcedTarget, &targetSystem->Target);
         SetTarget(hints.ForcedFocusTarget, &targetSystem->FocusTarget);
 
-        foreach (var s in hints.StatusesToCancel)
+        if (hints.WantClearTarget)
+            targetSystem->Target = null;
+        if (hints.WantClearFocusTarget)
+            targetSystem->FocusTarget = null;
+
+        foreach (var s in hints.WantCancelStatus)
         {
             var res = FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(s.statusId, s.sourceId != 0 ? (uint)s.sourceId : 0xE0000000);
             logger.Debug($"[ExecHints] Canceling status {s.statusId} from {s.sourceId:X} -> {res}");

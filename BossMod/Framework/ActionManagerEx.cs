@@ -496,7 +496,7 @@ public sealed unsafe class ActionManagerEx(
         _cooldownTweak.StopAdjustment(); // clear any potential adjustments
 
         // doing it here so we can unblock movement early; cast canceling is serverside but movement is not
-        if (ws.Party.Player()?.CastInfo != null && _cancelCastTweak.ShouldCancel(ws.CurrentTime, hints.ForceCancelCast))
+        if (ws.Party.Player()?.CastInfo != null && _cancelCastTweak.ShouldCancel(ws.CurrentTime, hints.WantCancelCast))
         {
             UIState.Instance()->Hotbar.CancelCast();
             blockMovementCast = false;
@@ -544,8 +544,16 @@ public sealed unsafe class ActionManagerEx(
             }
         }
 
-        (ulong, Vector3?) getAreaTarget() => targetOverridden ? (targetId, null) :
-            (Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget ? targetId : 0xE0000000, Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor ? GetWorldPosUnderCursor() : null);
+        (ulong, Vector3?) getAreaTarget()
+        {
+            if (_inst->BallistaActive)
+                return (0xE0000000, null);
+
+            if (targetOverridden)
+                return (targetId, null);
+
+            return (Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget ? targetId : 0xE0000000, Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor ? GetWorldPosUnderCursor() : null);
+        }
 
         // note: current implementation introduces slight input lag (on button press, next autorotation update will pick state updates, which will be executed on next action manager update)
         var canManualQueue = mode == ActionManager.UseActionMode.None || mode == ActionManager.UseActionMode.Macro && MacroCapture;

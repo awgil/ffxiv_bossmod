@@ -395,7 +395,7 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
             CircleReadySince = default;
 
             if (Player.CastInfo?.Action.ID == (uint)AID.Soulsow)
-                Hints.ForceCancelCast = true;
+                Hints.WantCancelCast = true;
             if (!HasSoulsow && strategy.Soulsow.Value != SoulsowStrategy.Delay)
                 PushGCD(AID.Soulsow, Player, 95);
         }

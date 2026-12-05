@@ -817,6 +817,10 @@ sealed unsafe class WorldStateGameSync(
         if (isFlying != ws.Client.Flying)
             ws.Execute(new ClientState.OpFlyingChange(isFlying));
 
+        var isBallista = condition[ConditionFlag.OperatingSiegeMachine];
+        if (isBallista != ws.Client.BallistaMode)
+            ws.Execute(new ClientState.OpBallistaModeChange(isBallista));
+
         Span<Cooldown> cooldowns = stackalloc Cooldown[ws.Client.Cooldowns.Length];
         amex.GetCooldowns(cooldowns);
         if (!MemoryExtensions.SequenceEqual(ws.Client.Cooldowns.AsSpan(), cooldowns))
