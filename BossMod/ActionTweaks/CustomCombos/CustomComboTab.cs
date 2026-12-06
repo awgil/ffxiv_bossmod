@@ -48,13 +48,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
         if (HotbarsOn)
             DrawPending();
 
-        using var table = ImRaii.Table("combos", 2, ImGuiTableFlags.BordersInnerV);
-        if (!table)
-            return;
-        ImGui.TableSetupColumn("Bars", ImGuiTableColumnFlags.WidthFixed, 608 * ImGuiHelpers.GlobalScale);
-        ImGui.TableSetupColumn("Details");
-        ImGui.TableNextColumn();
-        using (var bars = ImRaii.Child("##bars", new(0, ImGui.GetContentRegionAvail().Y)))
+        using (var bars = ImRaii.Child("##bars", new(608 * ImGuiHelpers.GlobalScale, -1)))
         {
             if (bars)
             {
@@ -64,8 +58,11 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
                 DrawBar(m);
             }
         }
-        ImGui.TableNextColumn();
-        using var details = ImRaii.Child("##details", new(0, ImGui.GetContentRegionAvail().Y));
+        ImGui.SameLine();
+        var divider = ImGui.GetCursorScreenPos();
+        ImGui.GetWindowDrawList().AddLine(divider, divider + new Vector2(0, ImGui.GetContentRegionAvail().Y), ImGui.GetColorU32(ImGuiCol.Separator));
+        ImGui.SetCursorScreenPos(divider + new Vector2(ImGui.GetStyle().ItemSpacing.X, 0));
+        using var details = ImRaii.Child("##details", new(-1, -1));
         if (!details)
             return;
         if (_slot is { } slot && slot < ComboHotbarService.NumSlots(m, _bar))
