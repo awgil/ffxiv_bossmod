@@ -21,8 +21,6 @@ public enum SID : uint
     Sludge = 270, // Boss->player, extra=0x0
 }
 
-// boss submerges, then pillars erupt every ~0.85s along a line from the arena edge through the center, and it resurfaces with earthbreak one step past the last pillar
-// alternatively, it draws everyone to the center and resurfaces there ~3.1s later
 class SandPillarEarthbreak(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly List<AOEInstance> _aoes = [];
