@@ -21,7 +21,7 @@ public sealed class SlotCombo
 [ConfigDisplay(Name = "Custom combos", Parent = typeof(ActionTweaksConfig), Order = -5)]
 public sealed class CustomComboConfig : ConfigNode
 {
-    [PropertyDisplay("Enable custom combos")]
+    [PropertyDisplay("Enable custom combos", since: "7.5.8.20")]
     public bool Enabled = false;
 
     public List<SlotCombo> Slots = [];

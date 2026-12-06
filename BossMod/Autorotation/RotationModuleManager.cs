@@ -194,6 +194,9 @@ public sealed class RotationModuleManager : IDisposable
 
     public void Activate(Preset p, bool exclusive = false)
     {
+        if (exclusive && Presets.Count == 1 && Presets[0].Name == p.Name)
+            return;
+
         var dirty = Presets.Remove(ForceDisable);
         if (exclusive)
             Presets.Clear();

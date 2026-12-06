@@ -7,7 +7,7 @@ using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace BossMod.ActionTweaks.CustomCombos;
 
-public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, SlotComboService? slotCombos, ComboHotbarService? hotbars)
+public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, SlotComboService slotCombos, ComboHotbarService hotbars)
 {
     public const string Name = "Custom Combos";
 
@@ -357,7 +357,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase? db, S
                 }
                 if (ImGui.IsItemHovered())
                     ImGui.SetTooltip("Whatever presets autorotation is running right now, if any. Unlike a specific preset, this does nothing while autorotation is off.");
-                foreach (var p in db != null ? AutorotationSuggestions.PresetsForClass(db, player.Class, pvp) : [])
+                foreach (var p in AutorotationSuggestions.PresetsForClass(db, player.Class, pvp))
                 {
                     if (!ImGui.Selectable(p.Name, combo is { UseActivePresets: false } && p.Name == combo.Preset))
                         continue;

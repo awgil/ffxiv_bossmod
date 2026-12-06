@@ -24,8 +24,10 @@ public sealed class AutorotationSuggestions(WorldState ws, AIHints realHints, Ro
         _sources.Clear();
     }
 
+#pragma warning disable IDE0047 // who the fuck thought of this
     public static List<Preset> PresetsForClass(RotationDatabase db, Class cls, bool pvp)
         => [.. db.Presets.PresetsForClass(cls).Where(p => p.Modules.Any(m => m.Definition.Classes[(int)cls] && (m.Definition.PvP == PvPCompatibility.PvPOnly) == pvp))];
+#pragma warning restore IDE0047
 
     public AIHints ActiveHints => realHints; // also contains non-autorotation actions, eg from out of combat tweaks
     public AIHints? HintsFor(string preset) => _sources.GetValueOrDefault(preset)?.Hints;
@@ -50,12 +52,26 @@ public sealed class AutorotationSuggestions(WorldState ws, AIHints realHints, Ro
                 _sources[name] = source = new(db, bossmods);
 
             var mgr = source.Manager;
-            if (preset != source.Preset || !mgr.Presets.Contains(preset) || mgr.IsForceDisabled)
-                mgr.Activate(preset, true); // keep enabled after death/wipe/etc
+            mgr.Activate(preset, true); // keep enabled after death/wipe/etc
             source.Preset = preset;
 
-            source.Hints.CopyFrom(realHints);
+            UpdateHints(source.Hints, realHints);
             mgr.Update(animLockDelay, isMoving, false);
         }
+    }
+
+    void UpdateHints(AIHints ourHints, AIHints theirHints)
+    {
+        ourHints.ActionsToExecute.Clear();
+        theirHints.Enemies.CopyTo(ourHints.Enemies);
+        ourHints.PotentialTargets.Clear();
+        ourHints.PotentialTargets.AddRange(theirHints.PotentialTargets);
+        ourHints.MaxCastTime = theirHints.MaxCastTime;
+        ourHints.HighestPotentialTargetPriority = theirHints.HighestPotentialTargetPriority;
+        ourHints.ForbiddenDirections.Clear();
+        ourHints.ForbiddenDirections.AddRange(theirHints.ForbiddenDirections);
+        ourHints.ImminentSpecialMode = theirHints.ImminentSpecialMode;
+        ourHints.PredictedDamage.Clear();
+        ourHints.PredictedDamage.AddRange(theirHints.PredictedDamage);
     }
 }

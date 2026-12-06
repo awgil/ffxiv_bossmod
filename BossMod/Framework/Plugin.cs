@@ -137,6 +137,7 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
         containerBuilder.RegisterSingletonSelfAndInterfaces<SlashCommandService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<OverlayService>();
 
+        containerBuilder.RegisterSingletonSelf<CustomComboTab>();
         containerBuilder.RegisterSingletonSelf<MainDebugWindow>();
 
         // global worldstate
