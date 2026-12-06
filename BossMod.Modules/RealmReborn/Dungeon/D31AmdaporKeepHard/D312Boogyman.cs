@@ -36,7 +36,6 @@ public enum SID : uint
 class RipplesOfGloom(BossModule module) : Components.RaidwideCast(module, AID.RipplesOfGloom);
 class Batter(BossModule module) : Components.StandardAOEs(module, AID.Batter, new AOEShapeCircle(7.8f));
 
-// Entrance is a gaze in a 120-degree cone in front of him: step out of the cone, or look away if there's no time.
 class EntranceCone(BossModule module) : Components.StandardAOEs(module, AID.Entrance, Entrance.Cone);
 class Entrance(BossModule module) : Components.GenericGaze(module, AID.Entrance)
 {
@@ -63,11 +62,6 @@ class SpontaneousCombustion(BossModule module) : Components.CastHint(module, AID
 class Martyr(BossModule module) : Components.Adds(module, (uint)OID.BloodmoonMartyr, 2);
 class Sacrifices(BossModule module) : Components.Adds(module, (uint)OID.BloodmoonSacrifice, 1);
 
-// While a Boogyman is invisible (and untargetable), kill the Luminescence: it leaves a pool of light (~3y, ~9s) where it dies, and
-// anyone in it gets Irradiated (6s). When that ends the player emits Banishing Light (5y), which reveals a Boogyman within about
-// 5 plus his 1.8 hitbox (reveals seen from 0.9 to 6.1y). After the Doppelganger split both are invisible, so lit players split up.
-// A Luminescence killed while he is visible wastes its light, so it is left alone until he starts casting Invisible; from then he
-// drops to low priority. Lit players stand within 4.5y of him, anywhere (Banishing Light hits only him, never other players).
 class Irradiance(BossModule module) : BossComponent(module)
 {
     private const float PoolRadius = 3;
@@ -131,9 +125,6 @@ class Irradiance(BossModule module) : BossComponent(module)
             Arena.AddLine(pc.Position, mine.Position, ArenaColor.Safe);
     }
 
-    // Lit players are split over the invisible Boogymen every frame: cover as many as possible, then least total walking, with a
-    // KeepBias discount for each player staying on their current claim so near-ties don't flip back and forth. A player who
-    // runs to the other Boogyman takes it over, and whoever had it gets the one left behind.
     private const float KeepBias = 3;
     private readonly Dictionary<ulong, Actor> _claims = [];
 
@@ -194,7 +185,7 @@ class D312BoogymanStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 29, NameID = 3274)]
+[ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 29, NameID = 3274)]
 public class D312Boogyman(ModuleInit init) : BossModule(init, new(200, -151), new ArenaBoundsSquare(20))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
