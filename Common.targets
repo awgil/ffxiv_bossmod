@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
-    <Version>7.5.8.18</Version>
+    <Version>7.5.8.19</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,7 +23,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <LocalCS>true</LocalCS>
+    <LocalCS>false</LocalCS>
     <LocalDalamock>false</LocalDalamock>
   </PropertyGroup>
 
