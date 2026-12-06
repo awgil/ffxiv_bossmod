@@ -133,6 +133,7 @@ class OpList(Replay replay, Replay.Encounter? enc, BossModuleRegistry.Info? modu
             ActorState.OpRawRotation => false,
             ActorState.OpSizeChange op => ShowActorSizeEvents && FilterInterestingActor(op.InstanceID, op.Timestamp, false),
             ActorState.OpHPMP => false,
+            ActorState.OpRenderFlags => false,
             ActorState.OpTargetable op => FilterInterestingActor(op.InstanceID, op.Timestamp, false),
             ActorState.OpDead op => FilterInterestingActor(op.InstanceID, op.Timestamp, true),
             ActorState.OpCombat op => FilterInterestingActor(op.InstanceID, op.Timestamp, false),

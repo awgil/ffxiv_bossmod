@@ -54,21 +54,7 @@ class Shock(BossModule module) : Components.CastTowers(module, AID.ShockTower, 4
 class RuefulOutburst(BossModule module) : Components.RaidwideCast(module, AID.RuefulOutburst);
 class RuefulOutburstRepeat(BossModule module) : Components.RaidwideCast(module, AID.RuefulOutburstRepeat);
 
-class Electrocution(BossModule module) : BossComponent(module)
-{
-    public override void AddGlobalHints(GlobalHints hints)
-    {
-        if (Raid.WithoutSlot().Any(p => p.FindStatus(SID.Electrocution) != null))
-            hints.Add("Esuna Fordola!");
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        foreach (var (i, p) in Raid.WithSlot())
-            if (p.FindStatus(SID.Electrocution) != null)
-                hints.ShouldCleanse.Set(i);
-    }
-}
+class Electrocution(BossModule module) : Components.CleanseHint(module, (uint)SID.Electrocution);
 
 class TizonasBastion(BossModule module) : Components.GenericAOEs(module, invertedText: "Get inside Raubahn's bastion!")
 {

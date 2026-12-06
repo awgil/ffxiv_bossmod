@@ -17,7 +17,7 @@ public class TrackPartyHealth(WorldState World)
         // tank invulns go here, but also statuses like Excog that give burst heal below a certain HP threshold
         // no point in spam healing a tank in an area with high mob density (like Sirensong Sea pull after second boss) until their excog falls off
         public float NoHealStatusRemaining;
-        // Doom (1769 and possibly other statuses) is only removed once a player reaches full HP, must be healed asap
+        // Doom (1769 and SOMETIMES 210) is only removed once a player reaches full HP, must be healed asap
         public float DoomRemaining;
         public Vector2 AveragePosition;
         public float MoveDelta;
@@ -47,7 +47,7 @@ public class TrackPartyHealth(WorldState World)
 
     public IEnumerable<(int, Actor)> TrackedMembers => World.Party.WithSlot().IncludedInMask(_trackedActors);
 
-    private static readonly uint[] NoHealStatuses = [
+    private static readonly uint[] NoHealBuffs = [
         82, // Hallowed Ground
         409, // Holmgang
         810, // Living Dead
@@ -57,19 +57,6 @@ public class TrackPartyHealth(WorldState World)
         2685, // Catharsis of Corundum
         (uint)WAR.SID.BloodwhettingDefenseLong,
         3902, // Vigilant
-
-        // everything called "HP Recovery Down"
-        2852,
-        2977,
-        2978,
-        3967,
-
-        // Accretion, triggers earth raidwide when healing target to full, let players handle it manually
-        1604
-    ];
-
-    private static readonly uint[] DoomStatuses = [
-        1769
     ];
 
     private float StatusDuration(DateTime expireAt) => Math.Max((float)(expireAt - World.CurrentTime).TotalSeconds, 0.0f);
@@ -228,21 +215,13 @@ public class TrackPartyHealth(WorldState World)
             // include pending heals, but not pending damage - used for stuff like essential dignity, where the actor's actual HP ratio is important
             state.CurrentHPRatio = MathF.Max(actor.HPRatio, actor.PendingHPRatio);
             state.AttackerStrength = 0;
-            state.EsunableStatusRemaining = 0;
-            state.DoomRemaining = 0;
-            state.NoHealStatusRemaining = 0;
-            var canEsuna = actor.IsTargetable && !esunas[i];
-            foreach (var s in actor.Statuses)
-            {
-                if (canEsuna && Utils.StatusIsRemovable(s.ID))
-                    state.EsunableStatusRemaining = Math.Max(StatusDuration(s.ExpireAt), state.EsunableStatusRemaining);
+            state.EsunableStatusRemaining = Hints.ShouldCleanse(i, out var deadline) ? StatusDuration(deadline) : 0;
+            state.DoomRemaining = Hints.HasDoom(i, out deadline) ? StatusDuration(deadline) : 0;
+            state.NoHealStatusRemaining = Hints.HasNoHeal(i, out deadline) ? StatusDuration(deadline) : 0;
 
-                if (NoHealStatuses.Contains(s.ID))
-                    state.NoHealStatusRemaining = StatusDuration(s.ExpireAt);
-
-                if (DoomStatuses.Contains(s.ID))
-                    state.DoomRemaining = StatusDuration(s.ExpireAt);
-            }
+            foreach (var status in actor.Statuses)
+                if (NoHealBuffs.Contains(status.ID))
+                    state.NoHealStatusRemaining = Math.Max(state.NoHealStatusRemaining, StatusDuration(status.ExpireAt));
 
             if (actor.InCombat)
                 state.LastCombat = World.CurrentTime;

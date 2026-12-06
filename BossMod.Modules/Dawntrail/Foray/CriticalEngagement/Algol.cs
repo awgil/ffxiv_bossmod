@@ -136,26 +136,7 @@ class DevourBig(BossModule module) : Components.GroupedAOEs(module, [AID.DevourB
 class DigestedJuice(BossModule module) : Components.GroupedAOEs(module, [AID.DigestedJuiceBoss, AID.DigestedJuice], new AOEShapeRect(40, 25));
 class Malady(BossModule module) : Components.StandardAOEs(module, AID.Malady, 11);
 
-class Stun(BossModule module) : BossComponent(module)
-{
-    BitMask _stunned;
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID.Stun && Raid.TryFindSlot(actor, out var slot))
-            _stunned.Set(slot);
-    }
-
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID.Stun && Raid.TryFindSlot(actor, out var slot))
-            _stunned.Clear(slot);
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        hints.ShouldCleanse |= _stunned;
-    }
-}
+class Stun(BossModule module) : Components.CleanseHint(module, (uint)SID.Stun);
 
 class AlgolStates : StateMachineBuilder
 {

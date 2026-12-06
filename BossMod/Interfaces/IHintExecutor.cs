@@ -1,4 +1,5 @@
 ﻿using BossMod.ClassShared;
+using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.Game.Fate;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -15,7 +16,7 @@ internal sealed class MockHintExecutor : IHintExecutor
     public void Execute() { }
 }
 
-internal sealed class HintExecutor(WorldState ws, MovementOverride movementOverride, ActionManagerEx amex, AIHints hints) : IHintExecutor
+internal sealed class HintExecutor(WorldState ws, MovementOverride movementOverride, ActionManagerEx amex, AIHints hints, IPluginLog logger) : IHintExecutor
 {
     private DateTime _throttleJump;
     private DateTime _throttleInteract;
@@ -32,10 +33,15 @@ internal sealed class HintExecutor(WorldState ws, MovementOverride movementOverr
         SetTarget(hints.ForcedTarget, &targetSystem->Target);
         SetTarget(hints.ForcedFocusTarget, &targetSystem->FocusTarget);
 
-        foreach (var s in hints.StatusesToCancel)
+        if (hints.WantClearTarget)
+            targetSystem->Target = null;
+        if (hints.WantClearFocusTarget)
+            targetSystem->FocusTarget = null;
+
+        foreach (var s in hints.WantCancelStatus)
         {
             var res = FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(s.statusId, s.sourceId != 0 ? (uint)s.sourceId : 0xE0000000);
-            Service.Log($"[ExecHints] Canceling status {s.statusId} from {s.sourceId:X} -> {res}");
+            logger.Debug($"[ExecHints] Canceling status {s.statusId} from {s.sourceId:X} -> {res}");
         }
         if (hints.WantJump && ws.CurrentTime > _throttleJump)
         {
@@ -129,7 +135,7 @@ internal sealed class HintExecutor(WorldState ws, MovementOverride movementOverr
             return null;
 
         if (obj->EntityId != actor.InstanceID)
-            Service.Log($"[ExecHints] Unexpected actor: expected {actor.InstanceID:X} at #{actor.SpawnIndex}, but found {obj->EntityId:X}");
+            logger.Warning($"[ExecHints] Unexpected actor: expected {actor.InstanceID:X} at #{actor.SpawnIndex}, but found {obj->EntityId:X}");
 
         return obj;
     }
@@ -154,6 +160,11 @@ internal sealed class HintExecutor(WorldState ws, MovementOverride movementOverr
             if (MemoryExtensions.StartsWith(entry->Name, "_QTEMash"u8))
             {
                 var mash = (AddonQTEMash*)entry;
+                if (mash->ProgressBar == null)
+                {
+                    logger.Warning($"Internal error: AddonQTEMash is in an inconsistent state, skipping");
+                    continue;
+                }
                 if (mash->State != 2)
                 {
                     // just for visuals :3

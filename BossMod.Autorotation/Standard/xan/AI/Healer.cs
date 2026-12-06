@@ -156,7 +156,7 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
         var esuna = strategy.Esuna.Value;
         if (esuna.IsEnabled())
             foreach (var st in Health.PartyMemberStates)
-                if (st.EsunableStatusRemaining > GCD + 1.14f && esuna.Check(Hints.ShouldCleanse[st.Slot]))
+                if (st.EsunableStatusRemaining > GCD + 1.14f && esuna.Check(Hints.ShouldCleanse(st.Slot, out _)))
                     UseGCD(BossMod.WHM.AID.Esuna, World.Party[st.Slot], 50);
 
         switch (Player.Class)

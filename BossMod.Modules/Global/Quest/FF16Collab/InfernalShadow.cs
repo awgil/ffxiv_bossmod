@@ -342,7 +342,7 @@ class PrecisionDodge(BossModule module) : BossComponent(module)
             hints.MaxCastTime = 0;
         if (window)
         {
-            hints.ForceCancelCast = true;
+            hints.WantCancelCast = true;
             var away = Angle.FromDirection(actor.Position - Module.PrimaryActor.Position);
             var dest = actor.Position + 10 * (Module.Center - actor.Position).Normalized();
             for (var i = 0; i < 16; ++i)

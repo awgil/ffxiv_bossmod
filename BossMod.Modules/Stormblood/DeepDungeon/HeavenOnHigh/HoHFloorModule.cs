@@ -114,7 +114,8 @@ public abstract class HoHFloorModule(WorldState ws) : AutoClear(ws, 70)
     {
         base.CalculateAIHints(playerSlot, player, hints);
 
-        hints.ShouldCleanse |= _shouldCleanse;
+        foreach (var b in _shouldCleanse.SetBits())
+            hints.SetCleanseDeadline(b, World.FutureTime(2));
     }
 }
 

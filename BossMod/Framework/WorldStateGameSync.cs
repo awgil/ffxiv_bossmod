@@ -361,7 +361,7 @@ sealed unsafe class WorldStateGameSync(
         Vector3? posRaw = obj->Position;
         if (posRaw == posRot.XYZ())
             posRaw = null;
-        float? rotRaw = Utils.ReadField<byte>(obj, 0x3F0) == 1 ? Utils.ReadField<float>(obj, 0x3C0) : null;
+        float? rotRaw = null;
         var hpmp = new ActorHPMP();
         var inCombat = false;
         if (chr != null)
@@ -372,6 +372,9 @@ sealed unsafe class WorldStateGameSync(
             hpmp.CurMP = chr->Mana;
             hpmp.MaxMP = chr->MaxMana;
             inCombat = chr->InCombat;
+            var chr_ = (CharacterEx*)chr;
+            if (chr_->RotationIsInterpolated)
+                rotRaw = chr_->RotationRaw;
         }
         var targetable = obj->GetIsTargetable();
         var friendly = chr == null || ActionManager.ClassifyTarget(chr) != ActionManager.TargetCategory.Enemy;
@@ -813,6 +816,10 @@ sealed unsafe class WorldStateGameSync(
         var isFlying = condition.Any(ConditionFlag.InFlight, ConditionFlag.Diving);
         if (isFlying != ws.Client.Flying)
             ws.Execute(new ClientState.OpFlyingChange(isFlying));
+
+        var isBallista = condition[ConditionFlag.OperatingSiegeMachine];
+        if (isBallista != ws.Client.BallistaMode)
+            ws.Execute(new ClientState.OpBallistaModeChange(isBallista));
 
         Span<Cooldown> cooldowns = stackalloc Cooldown[ws.Client.Cooldowns.Length];
         amex.GetCooldowns(cooldowns);

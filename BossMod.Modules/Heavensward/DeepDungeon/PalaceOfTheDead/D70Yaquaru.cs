@@ -60,34 +60,7 @@ class DousePuddle(BossModule module) : BossComponent(module)
 }
 
 class Electrogenesis(BossModule module) : Components.StandardAOEs(module, AID.Electrogenesis, 8);
-class FangsEnd(BossModule module) : BossComponent(module)
-{
-    private BitMask _heavy;
-
-    public override void Update()
-    {
-        for (var i = 0; i < 4; i++)
-        {
-            var player = Raid[i];
-            if (player == null)
-                continue;
-
-            if (player.FindStatus(SID.Heavy) is ActorStatus st && (st.ExpireAt - WorldState.CurrentTime).TotalSeconds > 8)
-                _heavy.Set(i);
-        }
-    }
-
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
-    {
-        if (status.ID == (uint)SID.Heavy)
-            _heavy.Clear(Raid.FindSlot(actor.InstanceID));
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        hints.ShouldCleanse |= _heavy;
-    }
-}
+class FangsEnd(BossModule module) : Components.CleanseHint(module, (uint)SID.Heavy);
 
 class D70TaquaruStates : StateMachineBuilder
 {

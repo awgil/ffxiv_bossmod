@@ -325,7 +325,14 @@ public class ReplayManagementWindow : UIWindow
         _recordingManual = false;
         _recordingDuty = false;
         _recordingActiveModules = 0;
-        _recorder?.Dispose();
+        if (_recorder != null)
+        {
+            var path = _recorder.OutputPath;
+            var anon = _recorder.Anonymous;
+            _recorder.Dispose(); // flushes log to disk
+            if (_config.Upload)
+                Service.Mediator.Publish(new UploadReplay(path, anon));
+        }
         _recorder = null;
         UpdateTitle();
     }

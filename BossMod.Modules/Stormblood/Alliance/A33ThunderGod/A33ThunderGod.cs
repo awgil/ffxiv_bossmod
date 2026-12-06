@@ -122,42 +122,7 @@ class CrushHelm(BossModule module) : Components.CastCounter(module, AID._Weapons
     }
 }
 
-class CrushHelmVuln(BossModule module) : BossComponent(module)
-{
-    BitMask CleanseTargets;
-    DateTime TankbusterAt;
-
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (TankbusterAt == default || !actor.Class.CanEsuna())
-            return;
-
-        if (CleanseTargets.Any())
-            hints.Add("Cleanse tank(s)!", TankbusterAt < WorldState.FutureTime(2));
-    }
-
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        if ((AID)spell.Action.ID == AID._Weaponskill_CrushHelm && TankbusterAt == default)
-            TankbusterAt = WorldState.FutureTime(7.1f);
-
-        if ((AID)spell.Action.ID == AID._Weaponskill_CrushHelm2)
-            TankbusterAt = default;
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        if (TankbusterAt != default && TankbusterAt < WorldState.FutureTime(2.5f))
-            hints.ShouldCleanse |= CleanseTargets;
-    }
-
-    public override void Update()
-    {
-        CleanseTargets.Reset();
-        if (TankbusterAt != default)
-            CleanseTargets = Raid.WithSlot().WhereActor(a => a.FindStatus(SID._Gen_PhysicalVulnerabilityUp, DateTime.MaxValue) != null && a.PendingDispels.Count == 0).Mask();
-    }
-}
+class CrushHelmVuln(BossModule module) : Components.CleanseHint(module, (uint)SID._Gen_PhysicalVulnerabilityUp, hint: "Cleanse tank(s)!", minStacks: 4);
 
 class Duskblade(BossModule module) : Components.RaidwideCast(module, AID._Weaponskill_Duskblade);
 class DuskbladeTower(BossModule module) : Components.GenericTowers(module)

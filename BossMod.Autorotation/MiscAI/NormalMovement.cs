@@ -140,7 +140,7 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
         if (castStrategy is CastStrategy.FinishInstants or CastStrategy.DropInstants)
         {
             Hints.MaxCastTime = 0;
-            Hints.ForceCancelCast |= castStrategy == CastStrategy.DropInstants;
+            Hints.WantCancelCast |= castStrategy == CastStrategy.DropInstants;
         }
 
         var allowSpecialModes = strategy.Option(Track.SpecialModes).As<SpecialModesStrategy>() == SpecialModesStrategy.Automatic;
@@ -151,7 +151,7 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
 
             if (Hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Pyretic && Hints.ImminentSpecialMode.activation <= World.FutureTime(1))
             {
-                Hints.ForceCancelCast = true; // this is only useful if autopyretic tweak is disabled
+                Hints.WantCancelCast = true; // this is only useful if autopyretic tweak is disabled
                 return; // pyretic is imminent, do not move
             }
 
@@ -389,13 +389,13 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
             _ => 0,
         };
         Hints.MaxCastTime = Math.Max(0, Math.Min(Hints.MaxCastTime, maxCastTime));
-        Hints.ForceCancelCast |= castStrategy == CastStrategy.DropMove;
+        Hints.WantCancelCast |= castStrategy == CastStrategy.DropMove;
         if (castStrategy is CastStrategy.Leeway && Player.CastInfo is { } castInfo)
         {
             var effectiveCastRemaining = Math.Max(0, castInfo.RemainingTime - 0.5f);
             if (Hints.EffectiveMaxCastTime < effectiveCastRemaining)
             {
-                Hints.ForceCancelCast = true;
+                Hints.WantCancelCast = true;
                 // no leeway, cast might have been initiated by user, keep moving
                 Hints.ForcedMovement = dir.ToVec3();
             }

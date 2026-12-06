@@ -183,14 +183,14 @@ public sealed unsafe class ActionManagerEx(
     public void FaceDirection(Angle direction)
     {
         var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
-        if (player != null)
+        // other players can see forced rotation during march so let's avoid that if possible :^)
+        if (player != null && !movement.PlayerHasForcedMarch())
         {
             var position = player->Position.ToSystem() + direction.ToDirection().ToVec3();
             _inst->AutoFaceTargetPosition(&position);
 
-            var pm = (PlayerMove*)player;
             // if rotation interpolation is in progress, we have to reset desired rotation to avoid game rotating us away next frame
-            pm->Move.Interpolation.DesiredRotation = direction.Rad;
+            player->MoveControllerEx.Interpolation.DesiredRotation = direction.Rad;
         }
     }
 
@@ -516,7 +516,7 @@ public sealed unsafe class ActionManagerEx(
         _cooldownTweak.StopAdjustment(); // clear any potential adjustments
 
         // doing it here so we can unblock movement early; cast canceling is serverside but movement is not
-        if (ws.Party.Player()?.CastInfo != null && _cancelCastTweak.ShouldCancel(ws.CurrentTime, hints.ForceCancelCast))
+        if (ws.Party.Player()?.CastInfo != null && _cancelCastTweak.ShouldCancel(ws.CurrentTime, hints.WantCancelCast))
         {
             UIState.Instance()->Hotbar.CancelCast();
             blockMovementCast = false;
@@ -566,8 +566,16 @@ public sealed unsafe class ActionManagerEx(
             }
         }
 
-        (ulong, Vector3?) getAreaTarget() => targetOverridden ? (targetId, null) :
-            (Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget ? targetId : 0xE0000000, Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor ? GetWorldPosUnderCursor() : null);
+        (ulong, Vector3?) getAreaTarget()
+        {
+            if (_inst->BallistaActive)
+                return (0xE0000000, null);
+
+            if (targetOverridden)
+                return (targetId, null);
+
+            return (Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget ? targetId : 0xE0000000, Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor ? GetWorldPosUnderCursor() : null);
+        }
 
         // note: current implementation introduces slight input lag (on button press, next autorotation update will pick state updates, which will be executed on next action manager update)
         var canManualQueue = mode == ActionManager.UseActionMode.None || mode == ActionManager.UseActionMode.Macro && MacroCapture;
@@ -578,9 +586,9 @@ public sealed unsafe class ActionManagerEx(
         var res = _useActionHook.Original(self, actionType, actionId, targetId, extraParam, mode, comboRouteId, &areaTargeted);
         if (outOptAreaTargeted != null)
             *outOptAreaTargeted = areaTargeted;
-        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor)
+        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor && !_inst->BallistaActive)
             self->AreaTargetingExecuteAtCursor = true;
-        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget)
+        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget && !_inst->BallistaActive)
             self->AreaTargetingExecuteAtObject = targetId;
         return res;
     }

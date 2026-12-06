@@ -11,9 +11,9 @@ class SapphireWeapon(WorldState ws) : UnmanagedRotation(ws, 40)
         if (primaryTarget == null)
         {
             if (havePyretic)
-                Hints.StatusesToCancel.Add(((uint)Roleplay.SID.PyreticBooster, Player.InstanceID));
+                Hints.WantCancelStatus.Add(((uint)Roleplay.SID.PyreticBooster, Player.InstanceID));
             if (haveAegis)
-                Hints.StatusesToCancel.Add(((uint)Roleplay.SID.AetherialAegis, Player.InstanceID));
+                Hints.WantCancelStatus.Add(((uint)Roleplay.SID.AetherialAegis, Player.InstanceID));
             return;
         }
 

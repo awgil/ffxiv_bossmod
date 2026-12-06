@@ -75,6 +75,7 @@ public sealed class ClientState
     public Angle ForcedMovementDirection; // used for temporary misdirection and spinning states
     public uint[] ContentKeyValueData = new uint[6]; // used for content-specific persistent player attributes, like bozja resistance rank
     public HateInfo CurrentTargetHate = new(0, new Hate[32]);
+    public bool BallistaMode;
 
     public readonly Dictionary<uint, uint> Inventory; // tracks supported regular items and all key items
 
@@ -183,6 +184,9 @@ public sealed class ClientState
 
         if (CurrentTargetHate.InstanceID != 0 || CurrentTargetHate.Targets.Any(t => t != default))
             yield return new OpHateChange(CurrentTargetHate.InstanceID, CurrentTargetHate.Targets);
+
+        if (BallistaMode)
+            yield return new OpBallistaModeChange(BallistaMode);
 
         foreach (var (id, quant) in Inventory)
             if (quant > 0)
@@ -547,6 +551,18 @@ public sealed class ClientState
             for (var i = 0; i < countNonEmpty; i++)
                 output.EmitActor(Targets[i].InstanceID).Emit(Targets[i].Enmity);
         }
+    }
+
+    public Event<OpBallistaModeChange> BallistaModeChanged = new();
+    public sealed record class OpBallistaModeChange(bool Value) : WorldState.Operation
+    {
+        protected override void Exec(WorldState ws)
+        {
+            ws.Client.BallistaMode = Value;
+            ws.Client.BallistaModeChanged.Fire(this);
+        }
+
+        public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("BALL"u8).Emit(Value);
     }
 
     public Event<OpProcTimersChange> ProcTimersChanged = new();

@@ -231,37 +231,7 @@ class IdyllicDreamLindwurmsDarkII : Components.GenericBaitAway
     }
 }
 
-class IdyllicDreamDoom(BossModule module) : BossComponent(module)
-{
-    readonly List<Actor> _victims = [];
-
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID.Doom)
-            _victims.Add(actor);
-    }
-
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID.Doom)
-            _victims.Remove(actor);
-    }
-
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (actor.Class.CanEsuna())
-            foreach (var t in _victims.Where(v => v.PendingDispels.Count == 0))
-                hints.Add($"Cleanse {t.Name}!");
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        foreach (var v in _victims.Where(v => v.PendingDispels.Count == 0))
-            hints.ShouldCleanse.Set(Raid.FindSlot(v.InstanceID));
-    }
-
-    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => pc.Class.CanEsuna() && _victims.Contains(player) && player.PendingDispels.Count == 0 ? PlayerPriority.Critical : PlayerPriority.Normal;
-}
+class IdyllicDreamDoom(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom);
 
 class IdyllicDreamHotBlooded : Components.StayMove
 {

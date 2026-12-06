@@ -46,7 +46,7 @@ class Twister(BossModule module, AID cast, float delay) : Components.CastTwister
             hints.MaxCastTime = 0;
 
             if (Service.Config.Get<BossModuleConfig>().AllowAutomaticActions)
-                hints.ForceCancelCast = true;
+                hints.WantCancelCast = true;
         }
 
         // pathfinder...please stop cutting across imminent danger zones to get to your goal........just get away...........

@@ -122,6 +122,8 @@ public sealed class AIHints
     // this should be set only if either explicitly planned by user or by ai, otherwise it will be annoying to user
     public Actor? ForcedTarget;
     public Actor? ForcedFocusTarget;
+    public bool WantClearTarget;
+    public bool WantClearFocusTarget;
 
     // low-level forced movement - if set, character will move in specified direction (ignoring casts, uptime, forbidden zones, etc), or stay in place if set to default
     public Vector3? ForcedMovement;
@@ -178,8 +180,27 @@ public sealed class AIHints
     // AI will attempt to shield & mitigate
     public List<DamagePrediction> PredictedDamage = [];
 
-    // list of party members with cleansable debuffs that are dangerous enough to sacrifice a GCD to cleanse them, i.e. doom, throttle, some types of vuln debuff, etc
-    public BitMask ShouldCleanse;
+    // for each party member, expiration times of special debuffs that are of interest to healers, sorted in activation order (NoHealing is reversed since we care about the longest one)
+    public record struct SpecialDebuff(
+        DateTime Cleanse,
+        DateTime Doom,
+        DateTime NoHealing
+    )
+    {
+        public static SpecialDebuff Empty() => new(Cleanse: DateTime.MaxValue, Doom: DateTime.MaxValue, NoHealing: DateTime.MinValue);
+
+        public void Merge(SpecialDebuff other)
+        {
+            if (other.Cleanse < Cleanse)
+                Cleanse = other.Cleanse;
+            if (other.Doom < Doom)
+                Doom = other.Doom;
+            if (other.NoHealing > NoHealing)
+                NoHealing = other.NoHealing;
+        }
+    }
+
+    public SpecialDebuff[] Debuffs = Utils.GenArray(PartyState.MaxAllies, SpecialDebuff.Empty);
 
     // maximal time we can spend casting before we need to move
     // this is used by the action queue to skip casts that we won't be able to finish and execute lower-priority fallback actions instead
@@ -189,13 +210,13 @@ public sealed class AIHints
     // it takes 0.2s to reach top speed (30m/s^2 acceleration, 6m/s speed), during which the player travels at half speed on average, which is equivalent to staying stationary for 0.1s and then moving at top speed
     public float EffectiveMaxCastTime => Math.Max(0, MaxCastTime - 0.1f);
 
-    public bool ForceCancelCast;
+    public bool WantCancelCast;
 
     // actions that we want to be executed, gathered from various sources (manual input, autorotation, planner, ai, modules, etc.)
     public ActionQueue ActionsToExecute = new();
 
     // buffs to be canceled asap
-    public List<(uint statusId, ulong sourceId)> StatusesToCancel = [];
+    public List<(uint statusId, ulong sourceId)> WantCancelStatus = [];
 
     // scripted party wipes in some encounters; in these cases we shouldn't run the disable-on-death logic
     public bool ScriptedDeath;
@@ -230,11 +251,13 @@ public sealed class AIHints
         ImminentSpecialMode = default;
         MisdirectionThreshold = 15.Degrees();
         PredictedDamage.Clear();
-        ShouldCleanse.Reset();
+        Array.Fill(Debuffs, SpecialDebuff.Empty());
         MaxCastTime = float.MaxValue;
-        ForceCancelCast = false;
+        WantCancelCast = false;
         ActionsToExecute.Clear();
-        StatusesToCancel.Clear();
+        WantCancelStatus.Clear();
+        WantClearTarget = false;
+        WantClearFocusTarget = false;
         ScriptedDeath = false;
         WantJump = false;
         WantDismount = false;
@@ -397,6 +420,24 @@ public sealed class AIHints
 
         return arr;
     }
+
+    public void SetDebuffs(int slot, SpecialDebuff d)
+    {
+        if (slot < 0 || slot >= Debuffs.Length)
+            return;
+
+        Debuffs[slot].Merge(d);
+    }
+
+    public void SetCleanseDeadline(int slot, DateTime deadline) => SetDebuffs(slot, SpecialDebuff.Empty() with { Cleanse = deadline });
+    public void SetDoomDeadline(int slot, DateTime deadline) => SetDebuffs(slot, SpecialDebuff.Empty() with { Doom = deadline });
+    public void SetNoHealDuration(int slot, DateTime deadline) => SetDebuffs(slot, SpecialDebuff.Empty() with { NoHealing = deadline });
+
+    public SpecialDebuff DebuffsFor(int slot) => Debuffs.BoundSafeAt(slot, SpecialDebuff.Empty());
+
+    public bool ShouldCleanse(int slot, out DateTime deadline) => (deadline = DebuffsFor(slot).Cleanse) < DateTime.MaxValue;
+    public bool HasDoom(int slot, out DateTime deadline) => (deadline = DebuffsFor(slot).Doom) < DateTime.MaxValue;
+    public bool HasNoHeal(int slot, out DateTime deadline) => (deadline = DebuffsFor(slot).NoHealing) > DateTime.MinValue;
 
     // query utilities
     public IEnumerable<Enemy> PotentialTargetsEnumerable => PotentialTargets;

@@ -29,7 +29,7 @@ public sealed class AIHintsBuilder : IDisposable
     // `mod` refers to the ParamModifier column
     // `???` means the status appears to have no attributes that distinguish it from other buffs unrelated to invincibility (this is why the list is incomplete, the majority of these have no useful data)
     // invincibility can also be purely serverside, e.g. garuda normal
-    public static readonly List<uint> InvincibleStatuses =
+    public static readonly uint[] InvincibleStatuses =
     [
         151, // stoneskin f=12
         325, // invincibility ???
@@ -62,6 +62,14 @@ public sealed class AIHintsBuilder : IDisposable
         3054,
         4410,
         4175
+    ];
+
+    // everything called "HP Recovery Down"
+    public static readonly uint[] NoHealStatuses = [
+        2852,
+        2977,
+        2978,
+        3967,
     ];
 
     public AIHintsBuilder(WorldState ws, BossModuleManager bmm, ZoneModuleManager zmm, Pathfinding.ObstacleMapManager obstacles)
@@ -231,6 +239,27 @@ public sealed class AIHintsBuilder : IDisposable
             var finishAt = _ws.FutureTime(gaze.Caster.CastInfo.RemainingTime);
             if (gaze.Shape.Check(player.Position, target, rot))
                 hints.ForbiddenDirections.Add((Angle.FromDirection(target - player.Position), 45.Degrees(), finishAt));
+        }
+
+        foreach (var (slot, ally) in _ws.Party.WithSlot())
+        {
+            if (ally.IsDead || !ally.IsTargetable)
+                continue;
+
+            var dispel = ally.PendingDispels.Count > 0;
+            var bene = ally.PendingHPRaw >= ally.HPMP.MaxHP;
+
+            foreach (var s in ally.Statuses)
+            {
+                if (!dispel && Utils.StatusIsRemovable(s.ID))
+                    hints.SetCleanseDeadline(slot, s.ExpireAt);
+
+                if (NoHealStatuses.Contains(s.ID))
+                    hints.SetNoHealDuration(slot, s.ExpireAt);
+
+                if (!bene && s.ID == 1769)
+                    hints.SetDoomDeadline(slot, s.ExpireAt);
+            }
         }
     }
 

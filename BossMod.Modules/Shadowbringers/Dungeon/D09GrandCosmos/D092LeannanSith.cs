@@ -127,7 +127,7 @@ class DirectSeeding(BossModule module) : BossComponent(module)
                 // jumping forces the server to acknowledge our current position (i think???) so we jump as soon as we enter a safe tile and then drop the seed
                 hints.WantJump = true;
                 if (actor.PosRot.Y > -11)
-                    hints.StatusesToCancel.Add(((uint)SID.Transporting, default));
+                    hints.WantCancelStatus.Add(((uint)SID.Transporting, default));
             }
             hints.AddForbiddenZone(zone, WorldState.FutureTime(5));
         }

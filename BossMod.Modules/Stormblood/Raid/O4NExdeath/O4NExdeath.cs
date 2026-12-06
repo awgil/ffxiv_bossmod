@@ -53,24 +53,7 @@ public enum IconID : uint
     Flare = 87, // player
 }
 
-class Doom(BossModule module) : BossComponent(module)
-{
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (!actor.Class.CanEsuna())
-            return;
-        foreach (var member in Raid.WithoutSlot())
-            if (!member.IsDead && member.FindStatus(SID.Doom) != null && member.PendingDispels.Count == 0)
-                hints.Add($"Cleanse {member.Name}!");
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        foreach (var (partySlot, member) in Raid.WithSlot())
-            if (!member.IsDead && member.FindStatus(SID.Doom) != null)
-                hints.ShouldCleanse.Set(partySlot);
-    }
-}
+class Doom(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom);
 
 class BlizzardIII(BossModule module) : Components.StandardAOEs(module, AID.BlizzardIIIPuddle, 6);
 class FireIII(BossModule module) : Components.SpreadFromCastTargets(module, AID.FireIIISpread, 4);

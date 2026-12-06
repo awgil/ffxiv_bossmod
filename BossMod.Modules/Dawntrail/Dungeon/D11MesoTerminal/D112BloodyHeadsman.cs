@@ -197,47 +197,7 @@ class Hellmaker(BossModule module) : Components.Adds(module, (uint)OID.Hellmaker
     }
 }
 
-class Doom(BossModule module) : BossComponent(module)
-{
-    private Actor? _target;
-    private Actor? _victim;
-
-    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
-    {
-        if ((AID)spell.Action.ID == AID.DeathPenalty)
-            _target = WorldState.Actors.Find(spell.TargetID);
-    }
-
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID.Doom)
-        {
-            _target = null;
-            _victim = actor;
-        }
-    }
-
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
-    {
-        if ((SID)status.ID == SID.Doom)
-            _victim = null;
-    }
-
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (_target == actor)
-            hints.Add("Prepare to cleanse!", false);
-
-        if (_victim == actor && _victim.PendingDispels.Count == 0)
-            hints.Add("Cleanse yourself!");
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        if (_victim != null && Raid.TryFindSlot(_victim, out var v))
-            hints.ShouldCleanse.Set(v);
-    }
-}
+class Doom(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom, AID.DeathPenalty);
 
 class D112BloodyHeadsmanStates : StateMachineBuilder
 {

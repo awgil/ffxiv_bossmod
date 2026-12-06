@@ -1,5 +1,8 @@
-﻿using FFXIVClientStructs.FFXIV.Client.Game.Control;
+﻿using FFXIVClientStructs.FFXIV.Client.Game.Character;
+using FFXIVClientStructs.FFXIV.Client.Game.Control;
+using FFXIVClientStructs.FFXIV.Client.Game.Control.MoveControl;
 using FFXIVClientStructs.FFXIV.Client.Game.Group;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace BossMod;
@@ -7,19 +10,20 @@ namespace BossMod;
 internal static class ClientStructsEx
 {
     public static bool IsValidAllianceMember(this PartyMember member) => (member.Flags & 1) != 0;
+
+    extension(ref Character c)
+    {
+        public ref MoveControllerEx MoveControllerEx => ref Unsafe.As<MoveController, MoveControllerEx>(ref c.MoveController);
+    }
 }
 
-// TODO i might have adjusted the wrong offset for the 7.3 fix but it doesn't really matter if all we care about is interpolation
-[StructLayout(LayoutKind.Explicit, Size = 0x22E0)]
-internal partial struct PlayerMove
+[StructLayout(LayoutKind.Explicit, Size = 0x440)]
+internal partial struct MoveControllerEx
 {
-    // this was 0x1E0 in 7.25
-    [FieldOffset(0x1E0)] public MoveContainer Move;
-}
+    [FieldOffset(0)] public MoveController Original;
 
-[StructLayout(LayoutKind.Explicit, Size = 0x430)]
-internal partial struct MoveContainer
-{
+    [FieldOffset(0x1C0)] public InterpolationState Interpolation;
+
     [StructLayout(LayoutKind.Explicit, Size = 0x88)]
     public partial struct InterpolationState
     {
@@ -27,9 +31,6 @@ internal partial struct MoveContainer
         [FieldOffset(0x14)] public float OriginalRotation;
         [FieldOffset(0x40)] public bool RotationInterpolationInProgress;
     }
-
-    // this was 0x1C0 in 7.25
-    [FieldOffset(0x1D0)] public InterpolationState Interpolation;
 }
 
 [StructLayout(LayoutKind.Explicit, Size = 0x76F0)]
@@ -56,4 +57,12 @@ public struct PlayerMoveControllerFlyInput
 public struct MoveControllerSubMemberForMine
 {
     [FieldOffset(0x94)] public byte Spinning;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 0x2370)]
+public struct CharacterEx
+{
+    [FieldOffset(0x3C0)] public float RotationRaw;
+    [MarshalAs(UnmanagedType.U1)]
+    [FieldOffset(0x3F0)] public bool RotationIsInterpolated;
 }
