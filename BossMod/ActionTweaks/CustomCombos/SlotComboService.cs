@@ -1,4 +1,5 @@
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using Microsoft.Extensions.Hosting;
 using System.Threading;
@@ -12,6 +13,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
     public readonly record struct Resolved(uint Action, Actor? Target);
 
     private readonly CustomComboConfig _config = configRoot.Get<CustomComboConfig>();
+    private readonly ActionTweaksConfig _tweaksConfig = configRoot.Get<ActionTweaksConfig>();
     private Func<AIHints, Func<ActionID, bool>, ActionQueue.Entry> _recommend = (_, _) => default;
     private readonly HashSet<string> _wantedPresets = [];
     private Dictionary<nint, uint> _modifiedSlots = []; // k: slot override, v: action shown
@@ -149,10 +151,25 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
     {
         if (_config.Enabled && FindSlot(self, slot) is { } pos && Find(self, pos.Bar, pos.Slot) is { } combo && Resolve(combo) is { Action: not 0 } res)
         {
-            ActionManager.Instance()->UseAction(CSActionType.Action, res.Action, res.Target?.InstanceID ?? 0xE0000000);
+            ActionManager.Instance()->UseAction(CSActionType.Action, res.Action, GetTarget(res));
             return 1;
         }
         return _executeSlotHook.Original(self, slot);
+    }
+
+    private ulong GetTarget(Resolved res)
+    {
+        var primary = TargetSystem.Instance()->Target;
+        var primaryId = primary != null ? primary->GetGameObjectId().Id : 0xE0000000;
+        if (res.Target == null || res.Target.InstanceID == primaryId)
+            return primaryId;
+        if (_tweaksConfig.PreferMouseover)
+        {
+            var mouseover = PronounModule.Instance()->UiMouseOverTarget;
+            if (mouseover != null && ActionManager.CanUseActionOnTarget(ActionManager.Instance()->GetAdjustedActionId(res.Action), mouseover))
+                return mouseover->GetGameObjectId().Id;
+        }
+        return res.Target.InstanceID;
     }
 
     private static (uint Bar, uint Slot)? FindSlot(RaptureHotbarModule* m, RaptureHotbarModule.HotbarSlot* slot)

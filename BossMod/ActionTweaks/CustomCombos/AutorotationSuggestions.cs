@@ -54,8 +54,22 @@ public sealed class AutorotationSuggestions(WorldState ws, AIHints realHints, Ro
                 mgr.Activate(preset, true); // keep enabled after death/wipe/etc
             source.Preset = preset;
 
-            source.Hints.CopyFrom(realHints);
+            CopyHints(source.Hints, realHints);
             mgr.Update(animLockDelay, isMoving, false);
         }
+    }
+
+    private static void CopyHints(AIHints dest, AIHints src)
+    {
+        dest.Clear();
+        Array.Copy(src.Enemies, dest.Enemies, dest.Enemies.Length);
+        dest.PotentialTargets.AddRange(src.PotentialTargets);
+        dest.HighestPotentialTargetPriority = src.HighestPotentialTargetPriority;
+        dest.ForcedTarget = src.ForcedTarget;
+        dest.RecommendedPositional = src.RecommendedPositional;
+        dest.ImminentSpecialMode = src.ImminentSpecialMode;
+        dest.PredictedDamage.AddRange(src.PredictedDamage);
+        Array.Copy(src.Debuffs, dest.Debuffs, dest.Debuffs.Length);
+        dest.MaxCastTime = src.MaxCastTime;
     }
 }
