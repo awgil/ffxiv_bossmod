@@ -53,7 +53,8 @@ public enum SID : uint
     Bind = 3457, // Helper->player, extra=0x0
     SwordGlow = 2234, // none->SwordOfJustice, extra=0xA
     Burns = 3065, // none->player, extra=0x0
-    Doom = 4594, // Boss->player, extra=0x0
+    Doom1 = 4594, // Boss->player, extra=0x0
+    Doom2 = 5185, // Boss->player, extra=0x0
     FugitiveFromJustice = 4550, // none->player, extra=0x0
 }
 
@@ -197,7 +198,8 @@ class Hellmaker(BossModule module) : Components.Adds(module, (uint)OID.Hellmaker
     }
 }
 
-class Doom(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom, AID.DeathPenalty);
+class Doom1(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom1, AID.DeathPenalty);
+class Doom2(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom2);
 
 class D112BloodyHeadsmanStates : StateMachineBuilder
 {
@@ -209,7 +211,8 @@ class D112BloodyHeadsmanStates : StateMachineBuilder
             .ActivateOnEnter<Dismemberment>()
             .ActivateOnEnter<PealOfJudgment>()
             .ActivateOnEnter<FlayingFlail>()
-            .ActivateOnEnter<Doom>()
+            .ActivateOnEnter<Doom1>()
+            .ActivateOnEnter<Doom2>()
             .ActivateOnEnter<ChoppingBlock>()
             .ActivateOnEnter<RelentlessTorment>()
             .ActivateOnEnter<ExecutionWheel>()
