@@ -271,7 +271,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
         var icon = s->IconId != 0 ? s->IconId : s->CommandType == RaptureHotbarModule.HotbarSlotType.Action ? CustomComboData.ActionIcon(s->CommandId) : 0;
         ISharedImmediateTexture? tex = null;
         if (icon != 0)
-            Service.Texture?.TryGetFromGameIcon(new GameIconLookup(icon % 1_000_000, itemHq: icon >= 1_000_000), out tex);
+            Service.Texture.TryGetFromGameIcon(new GameIconLookup(icon % 1_000_000, itemHq: icon >= 1_000_000), out tex);
         UIMisc.Image(tex, new(size));
         if (ImGui.IsItemClicked())
             _slot = slot;
