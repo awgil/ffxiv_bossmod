@@ -1,4 +1,5 @@
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using Microsoft.Extensions.Hosting;
 using System.Threading;
@@ -12,12 +13,14 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
     public readonly record struct Resolved(uint Action, Actor? Target);
 
     private readonly CustomComboConfig _config = configRoot.Get<CustomComboConfig>();
+    private readonly ActionTweaksConfig _tweaksConfig = configRoot.Get<ActionTweaksConfig>();
     private Func<AIHints, Func<ActionID, bool>, ActionQueue.Entry> _recommend = (_, _) => default;
     private readonly HashSet<string> _wantedPresets = [];
-    private HashSet<nint> _modifiedSlots = []; // slots whose icon is overridden
+    private Dictionary<nint, uint> _modifiedSlots = []; // k: slot override, v: action shown
 
 #nullable disable
     private HookAddress<RaptureHotbarModule.Delegates.ExecuteSlot> _executeSlotHook;
+    private HookAddress<RaptureHotbarModule.Delegates.PopulateIntermediateFromSlot> _populateIntermediateHook;
 #nullable restore
 
     public bool Enabled => _config.Enabled;
@@ -25,6 +28,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
     Task IHostedService.StartAsync(CancellationToken cancellationToken)
     {
         _executeSlotHook = new(RaptureHotbarModule.Addresses.ExecuteSlot, ExecuteSlotDetour);
+        _populateIntermediateHook = new(RaptureHotbarModule.Addresses.PopulateIntermediateFromSlot, PopulateIntermediateDetour);
         return Task.CompletedTask;
     }
 
@@ -34,6 +38,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
     {
         SyncIcons(false);
         _executeSlotHook?.Dispose();
+        _populateIntermediateHook?.Dispose();
     }
 
     // best action of autorot's queue that passes the filter
@@ -98,7 +103,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
         if (m == null)
             return;
 
-        HashSet<nint> modified = [];
+        Dictionary<nint, uint> modified = [];
         if (wantIcons && ComboHotbarService.IsReady(m))
         {
             foreach (var combo in ActiveSlots(m))
@@ -115,13 +120,13 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
                     slot->ApparentActionMode = HotbarSlotApparentActionMode.None; // otherwise game resolves it again every frame
                     slot->LoadIconId();
                 }
-                modified.Add((nint)slot);
+                modified[(nint)slot] = desired;
             }
         }
 
-        foreach (var key in _modifiedSlots)
+        foreach (var key in _modifiedSlots.Keys)
         {
-            if (modified.Contains(key))
+            if (modified.ContainsKey(key))
                 continue;
 
             // need to reinit
@@ -133,14 +138,38 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
         _modifiedSlots = modified;
     }
 
+    // to make the tooltip match the replaced action
+    private bool PopulateIntermediateDetour(RaptureHotbarModule* self, RaptureHotbarModule.HotbarSlot* slot, RaptureHotbarModule.HotbarUIIntermediate* intermediate)
+    {
+        var res = _populateIntermediateHook.Original(self, slot, intermediate);
+        if (_modifiedSlots.TryGetValue((nint)slot, out var action) && intermediate->Type == RaptureHotbarModule.HotbarUIIntermediate.SlotType.Action)
+            intermediate->ActionId = action;
+        return res;
+    }
+
     private byte ExecuteSlotDetour(RaptureHotbarModule* self, RaptureHotbarModule.HotbarSlot* slot)
     {
         if (_config.Enabled && FindSlot(self, slot) is { } pos && Find(self, pos.Bar, pos.Slot) is { } combo && Resolve(combo) is { Action: not 0 } res)
         {
-            ActionManager.Instance()->UseAction(CSActionType.Action, res.Action, res.Target?.InstanceID ?? 0xE0000000);
+            ActionManager.Instance()->UseAction(CSActionType.Action, res.Action, GetTarget(res));
             return 1;
         }
         return _executeSlotHook.Original(self, slot);
+    }
+
+    private ulong GetTarget(Resolved res)
+    {
+        var primary = TargetSystem.Instance()->Target;
+        var primaryId = primary != null ? primary->GetGameObjectId().Id : 0xE0000000;
+        if (res.Target == null || res.Target.InstanceID == primaryId)
+            return primaryId;
+        if (_tweaksConfig.PreferMouseover)
+        {
+            var mouseover = PronounModule.Instance()->UiMouseOverTarget;
+            if (mouseover != null && ActionManager.CanUseActionOnTarget(ActionManager.Instance()->GetAdjustedActionId(res.Action), mouseover))
+                return mouseover->GetGameObjectId().Id;
+        }
+        return res.Target.InstanceID;
     }
 
     private static (uint Bar, uint Slot)? FindSlot(RaptureHotbarModule* m, RaptureHotbarModule.HotbarSlot* slot)

@@ -91,4 +91,11 @@ public sealed class ActionTweaksConfig : ConfigNode
     }
     [PropertyDisplay("Automatic target selection for ground-targeted abilities:")]
     public GroundTargetingMode GTMode = GroundTargetingMode.Manual;
+
+    [PropertyDisplay("Turbo hotbars", tooltip: "Holding a hotbar keybind keeps using the slot")]
+    public bool TurboHotbars = false;
+
+    [PropertyDisplay("Repeat interval (ms)", depends: nameof(TurboHotbars))]
+    [PropertySlider(0, 1000)]
+    public int TurboHotbarInterval = 400;
 }

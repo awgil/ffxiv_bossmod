@@ -1,5 +1,6 @@
 using Autofac;
 using Autofac.Features.AttributeFilters;
+using BossMod.ActionTweaks;
 using BossMod.ActionTweaks.CustomCombos;
 using BossMod.Autorotation;
 using BossMod.Interfaces;
@@ -125,6 +126,7 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
         containerBuilder.RegisterSingletonSelfAndInterfaces<AutorotationSuggestions>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<SlotComboService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<ComboHotbarService>();
+        containerBuilder.RegisterSingletonSelfAndInterfaces<TurboHotbars>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<MovementOverride>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<WorldStateGameSync>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<HintExecutor>();
