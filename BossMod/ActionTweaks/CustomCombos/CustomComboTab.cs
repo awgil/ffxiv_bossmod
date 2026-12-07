@@ -1,5 +1,6 @@
 using BossMod.Autorotation;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -268,7 +269,10 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
         var dl = ImGui.GetWindowDrawList();
         dl.AddRectFilled(pos, corner, ColorEmpty);
         var icon = s->IconId != 0 ? s->IconId : s->CommandType == RaptureHotbarModule.HotbarSlotType.Action ? CustomComboData.ActionIcon(s->CommandId) : 0;
-        UIMisc.Image(icon != 0 ? Service.Texture?.GetFromGameIcon(icon) : null, new(size));
+        ISharedImmediateTexture? tex = null;
+        if (icon != 0)
+            Service.Texture?.TryGetFromGameIcon(new GameIconLookup(icon % 1_000_000, itemHq: icon >= 1_000_000), out tex);
+        UIMisc.Image(tex, new(size));
         if (ImGui.IsItemClicked())
             _slot = slot;
         if (ImGui.IsItemHovered())
