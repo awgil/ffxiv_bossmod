@@ -66,41 +66,14 @@ public sealed class UploadService(IPluginLog pluginLog, ILogger<DisposableMediat
             return;
         }
 
-#pragma warning disable CA5394 // fuck off
-        var id = Random.Shared.NextInt64();
-#pragma warning restore CA5394
-
-        var bn = Path.GetFileName(replay);
-
-        var parts = bn.Split('_', 2);
-        string enc;
-        string stem;
-
-        if (parts.Length == 2)
-        {
-            enc = parts[0];
-            stem = parts[1];
-        }
-        else if (parts.Length == 1)
-        {
-            enc = "";
-            stem = parts[0];
-        }
-        else
-        {
-            pluginLog.Warning($"malformed replay filename {bn}");
-            return;
-        }
-
-        if (enc.Length == 0)
-            enc = "unknown";
-
-        var path = $"{enc}/{id}-{stem}";
-
-        pluginLog.Debug($"Uploading {bn} as {path}");
-
         using var replayData = File.Open(replay, FileMode.Open, FileAccess.Read);
-        var response = await Client.PostAsync(new Uri($"http://logs.amixan.com/{path}"), new StreamContent(replayData), token).ConfigureAwait(true);
+
+        var req = new HttpRequestMessage(HttpMethod.Put, new Uri($"http://browse.amixan.com/upload"))
+        {
+            Content = new StreamContent(replayData)
+        };
+
+        var response = await Client.SendAsync(req, token).ConfigureAwait(true);
 
         response.EnsureSuccessStatusCode();
 
