@@ -4,6 +4,7 @@ public sealed class Caster(RotationModuleManager manager, Actor player) : AIBase
 {
     public struct Strategy
     {
+        [Track(DefaultPriority = ActionQueue.Priority.VeryHigh)]
         public Track<RaiseStrategy> Raise;
         [Track("Raise targets")]
         public Track<RaiseUtil.Targets> RaiseTargets;
@@ -40,6 +41,9 @@ public sealed class Caster(RotationModuleManager manager, Actor player) : AIBase
         if (raise == RaiseStrategy.None)
             return;
 
+        var raisePrio = strategy.Raise.Priority();
+        var swiftPrio = raisePrio + 1;
+
         // set of all statuses called "Resurrection Restricted"
         // TODO maybe this is a flag in sheets somewhere
         if (Player.Statuses.Any(s => s.ID is 1755 or 2449 or 3380))
@@ -59,16 +63,16 @@ public sealed class Caster(RotationModuleManager manager, Actor player) : AIBase
 
             if (raise == RaiseStrategy.Slowcast)
             {
-                Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Swiftcast), Player, ActionQueue.Priority.High + 600);
+                Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Swiftcast), Player, swiftPrio);
                 if (swiftcastCD > 8)
-                    Hints.ActionsToExecute.Push(res, target, ActionQueue.Priority.High + 500, castTime: swiftcast > GCD ? 0 : def!.CastTime - 0.5f);
+                    Hints.ActionsToExecute.Push(res, target, raisePrio, castTime: swiftcast > GCD ? 0 : def!.CastTime - 0.5f);
             }
             else // strategy = swiftcast only
             {
                 if (swiftcast > GCD)
-                    Hints.ActionsToExecute.Push(res, target, ActionQueue.Priority.High + 500);
+                    Hints.ActionsToExecute.Push(res, target, raisePrio);
                 else
-                    Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Swiftcast), Player, ActionQueue.Priority.High + 600);
+                    Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Swiftcast), Player, swiftPrio);
             }
         }
 
@@ -77,15 +81,16 @@ public sealed class Caster(RotationModuleManager manager, Actor player) : AIBase
             var swift2 = MathF.Max(swiftcast, StatusDetails(Player, (uint)BossMod.RDM.SID.Dualcast, Player.InstanceID, 15).Left);
             // instant cast available now
             if (swift2 > GCD)
-                Hints.ActionsToExecute.Push(ActionID.MakeSpell(BossMod.RDM.AID.Verraise), target, ActionQueue.Priority.High + 500);
+                Hints.ActionsToExecute.Push(ActionID.MakeSpell(BossMod.RDM.AID.Verraise), target, raisePrio);
 
             // swiftcast will be available sooner than vercure would finish casting
             else if (swiftcastCD < 2.5f)
-                Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Swiftcast), Player, ActionQueue.Priority.High + 600);
+                Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Swiftcast), Player, swiftPrio);
 
             // use vercure for dualcast
+            // we assume standard rotation is casting stuff, so the priority here is intentionally low(er)
             else
-                Hints.ActionsToExecute.Push(ActionID.MakeSpell(BossMod.RDM.AID.Vercure), Player, ActionQueue.Priority.High + 500, castTime: 1.5f);
+                Hints.ActionsToExecute.Push(ActionID.MakeSpell(BossMod.RDM.AID.Vercure), Player, ActionQueue.Priority.Medium, castTime: 1.5f);
         }
     }
 
