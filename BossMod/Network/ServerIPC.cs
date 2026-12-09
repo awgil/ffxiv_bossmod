@@ -523,6 +523,7 @@ public enum ActorControlCategory : ushort
     UpdateRestedExp = 24, // from dissector
     Flee = 27, // from dissector
     UnkVisControl = 30, // visibility control ??? (ActorControl, params=delay-after-spawn, visible, id, 0)
+    ModeAttributeFlags = 31, // modelcontainer shit
     TargetIcon = 34, // dissector calls it CombatIndicationShow, this is for boss-related markers, param1 = marker id, param2=param3=param4=0
     Tether = 35,
     SpawnEffect = 37, // from dissector

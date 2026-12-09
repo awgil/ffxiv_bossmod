@@ -634,6 +634,13 @@ public sealed class ActorState : IEnumerable<Actor>
         }
     }
 
+    public Event<Actor, uint> ModeAttributeFlags = new();
+    public sealed record class OpModeAttributeFlags(ulong InstanceID, uint Flags) : Operation(InstanceID)
+    {
+        protected override void ExecActor(WorldState ws, Actor actor) => ws.Actors.ModeAttributeFlags.Fire(actor, Flags);
+        public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("AMAF"u8).EmitActor(InstanceID).Emit(Flags, "X8");
+    }
+
     public Event<Actor, ushort> EventNpcYell = new();
     public sealed record class OpEventNpcYell(ulong InstanceID, ushort Message) : Operation(InstanceID)
     {

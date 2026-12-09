@@ -343,6 +343,7 @@ public sealed class ReplayParserLog : IDisposable
             [new("EANM"u8)] = ParseActorEventObjectAnimation,
             [new("PATE"u8)] = ParseActorPlayActionTimelineEvent,
             [new("PATS"u8)] = ParseActorPlayActionTimelineSync,
+            [new("AMAF"u8)] = ParseActorModeAttributeFlags,
             [new("NYEL"u8)] = ParseActorEventNpcYell,
             [new("OPNT"u8)] = ParseActorEventOpenTreasure,
             [new("AVIS"u8)] = ParseActorVisibility,
@@ -709,6 +710,7 @@ public sealed class ReplayParserLog : IDisposable
             actions.Add((_input.ReadActorID(), _input.ReadUShort(true)));
         return new(owner, actions);
     }
+    private ActorState.OpModeAttributeFlags ParseActorModeAttributeFlags() => new(_input.ReadActorID(), _input.ReadUInt(true));
     private ActorState.OpEventNpcYell ParseActorEventNpcYell() => new(_input.ReadActorID(), _input.ReadUShort(false));
     private ActorState.OpEventOpenTreasure ParseActorEventOpenTreasure() => new(_input.ReadActorID());
 

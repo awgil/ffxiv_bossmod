@@ -158,7 +158,7 @@ sealed unsafe class WorldStateGameSync(
 
         _inventoryUpdateHook = new(PacketDispatcher.Addresses.HandleInventoryItemUpdatePacket.Value, InventoryItemUpdateDetour);
 
-        _processPlayActionTimelineSyncHook = new("48 8B D1 48 8D 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC 40 53 56", ProcessPlayActionTimelineSyncDetour);
+        _processPlayActionTimelineSyncHook = new("48 8B D1 48 8D 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 40 53 56", ProcessPlayActionTimelineSyncDetour);
 
         _getActionInRangeOrLoSHook = new(ActionManager.Addresses.GetActionInRangeOrLoS, GetActionInRangeOrLoSDetour);
     }
@@ -1145,6 +1145,9 @@ sealed unsafe class WorldStateGameSync(
                 break;
             case Network.ServerIPC.ActorControlCategory.PlayActionTimeline:
                 _actorOps.GetOrAdd(actorID).Add(new ActorState.OpPlayActionTimelineEvent(actorID, (ushort)p1));
+                break;
+            case Network.ServerIPC.ActorControlCategory.ModeAttributeFlags:
+                _actorOps.GetOrAdd(actorID).Add(new ActorState.OpModeAttributeFlags(actorID, p3));
                 break;
             case Network.ServerIPC.ActorControlCategory.ActionRejected:
                 _globalOps.Add(new ClientState.OpActionReject(new(new((ActionType)p2, p3), p6, p4 * 0.01f, p5 * 0.01f, p1)));

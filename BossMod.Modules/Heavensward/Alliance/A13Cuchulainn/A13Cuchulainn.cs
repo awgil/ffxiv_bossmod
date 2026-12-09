@@ -2,8 +2,41 @@
 
 public enum OID : uint
 {
-    Boss = 0x1413,
-    Helper = 0x233C,
+    Boss = 0x1413, // R6.875, x1
+    _Gen_Cuchulainn = 0x1418, // R0.500, x9
+    _Gen_Gyrtower = 0x1414, // R2.000, x0 (spawn during fight)
+    _Gen_PlanarFissure = 0x1416, // R2.000, x0 (spawn during fight)
+    _Gen_Foobar = 0x1417, // R2.400, x0 (spawn during fight)
+    _Gen_BlackPhlegm = 0x1415, // R1.500, x0 (spawn during fight)
+}
+
+public enum AID : uint
+{
+    _AutoAttack_Attack = 872, // Boss/1417->player, no cast, single-target
+    _Weaponskill_CorrosiveBile = 5174, // Boss->self, 2.0s cast, single-target
+    _Weaponskill_CorrosiveBile1 = 5175, // 1418->self, no cast, range 18+R 120-degree cone
+    _Weaponskill_Malaise = 5176, // Boss->self, no cast, single-target
+    _Weaponskill_BileBombardment = 5177, // 1418->location, 3.0s cast, range 8 circle
+    _Weaponskill_FlailingTentacles = 5178, // Boss->self, 5.0s cast, single-target
+    _Weaponskill_FlailingTentacles1 = 5179, // 1418->self, 5.0s cast, range 32+R width 7 rect
+    _Weaponskill_IdolOfImpurity = 5180, // Boss->self, 3.0s cast, single-target
+    _Weaponskill_VoidPact = 5183, // Boss->self, 3.0s cast, single-target
+    _Weaponskill_Beckon = 5184, // Boss->self, 7.0s cast, range 30+R 60-degree cone
+    _Weaponskill_Pestilence = 5188, // Boss->self, 4.0s cast, range 80+R circle
+    _Weaponskill_BlackLung = 5182, // Boss->self, 3.0s cast, range 80+R circle
+    _Weaponskill_Corruption = 5191, // 1415->self, no cast, range 5+R circle
+}
+
+public enum SID : uint
+{
+    _Gen_Bleeding = 940, // none->player, extra=0x1/0x5/0x4/0x3/0x2
+    _Gen_Poison = 560, // 1418->player, extra=0x1/0x2/0x3/0x4/0x5
+    _Gen_Poison1 = 18, // none->player, extra=0x0
+    _Gen_Concussion = 266, // 1418->player, extra=0x0
+    _Gen_VulnerabilityDown = 350, // none->1418/Boss, extra=0x0
+    _Gen_StoneskinPhysical = 152, // none->1418/Boss, extra=0x0
+    _Gen_StoneskinMagical = 153, // none->1418/Boss, extra=0x0
+
 }
 
 class A13CuchulainnStates : StateMachineBuilder

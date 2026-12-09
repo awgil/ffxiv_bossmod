@@ -14,6 +14,7 @@ class A11CetusStates : StateMachineBuilder
     }
 }
 
+// electric whorl inner is exactly boss hitbox
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 120, NameID = 4613)]
 public class A11Cetus(ModuleInit init) : BossModule(init, new(-288, 0), new ArenaBoundsCircle(29.5f));
 
