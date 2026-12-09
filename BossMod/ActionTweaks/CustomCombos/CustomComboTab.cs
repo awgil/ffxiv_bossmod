@@ -281,7 +281,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
             if (covered)
                 tooltip += "\nCombo hotbar slot";
             if (combo != null)
-                tooltip += $"\nBound to {combo.PresetLabel}{(combo.Enabled ? "" : " (disabled)")}";
+                tooltip += $"\nBound to {combo.Preset}{(combo.Enabled ? "" : " (disabled)")}";
             ImGui.SetTooltip(tooltip);
         }
 
@@ -340,7 +340,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
         ImGui.TextUnformatted("Preset:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
-        using (var presets = ImRaii.Combo("##preset", combo?.PresetLabel ?? "<not bound>"))
+        using (var presets = ImRaii.Combo("##preset", combo?.Preset ?? "<not bound>"))
         {
             if (presets)
             {
@@ -350,20 +350,11 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
                     combo = null;
                     modified = true;
                 }
-                if (ImGui.Selectable(SlotCombo.ActivePresetsLabel, combo?.UseActivePresets ?? false))
-                {
-                    combo ??= AddBinding(job, slot, s);
-                    combo.UseActivePresets = true;
-                    modified = true;
-                }
-                if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip("Whatever presets autorotation is running right now, if any. Unlike a specific preset, this does nothing while autorotation is off.");
                 foreach (var p in AutorotationSuggestions.PresetsForClass(db, player.Class, pvp))
                 {
-                    if (!ImGui.Selectable(p.Name, combo is { UseActivePresets: false } && p.Name == combo.Preset))
+                    if (!ImGui.Selectable(p.Name, p.Name == combo?.Preset))
                         continue;
                     combo ??= AddBinding(job, slot, s);
-                    combo.UseActivePresets = false;
                     combo.Preset = p.Name;
                     modified = true;
                 }
