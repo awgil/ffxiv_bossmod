@@ -29,7 +29,6 @@ public sealed class AutorotationSuggestions(WorldState ws, AIHints realHints, Ro
         => [.. db.Presets.PresetsForClass(cls).Where(p => p.Modules.Any(m => m.Definition.Classes[(int)cls] && (m.Definition.PvP == PvPCompatibility.PvPOnly) == pvp))];
 #pragma warning restore IDE0047
 
-    public AIHints ActiveHints => realHints; // also contains non-autorotation actions, eg from out of combat tweaks
     public AIHints? HintsFor(string preset) => _sources.GetValueOrDefault(preset)?.Hints;
 
     public void Update(HashSet<string> presets, float animLockDelay, bool isMoving)
