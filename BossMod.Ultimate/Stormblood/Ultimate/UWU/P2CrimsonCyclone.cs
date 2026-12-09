@@ -134,9 +134,18 @@ class P2CrimsonCyclone1(BossModule module) : CC2(module, 5.2f)
     }
 }
 
-class P2CrimsonCyclone2(BossModule module) : CC2(module, 5.2f, true)
+class P2CrimsonCyclone2 : CC2
 {
     readonly List<Actor> Sources = [];
+
+    Angle SafeStart;
+
+    int _solo;
+
+    public P2CrimsonCyclone2(BossModule module) : base(module, 5.2f, true)
+    {
+        module.FindComponent<PartyPositioning>()?.Reset();
+    }
 
     public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
     {
@@ -146,6 +155,14 @@ class P2CrimsonCyclone2(BossModule module) : CC2(module, 5.2f, true)
             if (Sources.Count == 4 && Module.FindComponent<P2Nails>() is { KilledOrder: var ko })
             {
                 Sources.SortBy(s => ko.FindIndex(k => k.InRect(s.Position, s.Rotation, 500, 0, 3)));
+                _solo = Raid.WithSlot().WhereActor(a => a.FindStatus(SID.SearingWind) != null).Select(a => a.Item1).FirstOrDefault(-1);
+                if (Module.FindComponent<P2Nails>() is { RelativeNorth: var n })
+                {
+                    SafeStart = Sources[^1].Rotation;
+                    if (SafeStart.DistanceToAngle(n).Abs().Deg > 90)
+                        SafeStart += 180.Degrees();
+                    SafeStart = SafeStart.Normalized();
+                }
                 var next = WorldState.FutureTime(PredictionDelay);
                 foreach (var src in Sources)
                 {
@@ -159,6 +176,59 @@ class P2CrimsonCyclone2(BossModule module) : CC2(module, 5.2f, true)
 
                     next = next.AddSeconds(1.4f);
                 }
+            }
+        }
+    }
+
+    //public override void DrawArenaForeground(int pcSlot, Actor pc)
+    //{
+    //    if (Module.FindComponent<P2Nails>() is { RelativeNorth: var n })
+    //        Arena.Actor(Arena.Center + n.ToDirection() * 5, n, ArenaColor.Object);
+
+    //    Arena.Actor(Arena.Center + SafeStart.ToDirection() * 5, SafeStart, ArenaColor.Enemy);
+    //    Arena.Actor(Arena.Center + SafeEnd.ToDirection() * 5, SafeEnd, ArenaColor.Vulnerable);
+
+    //    var safeMid = SafeStart + SafeStart.DistanceToAngle(SafeEnd) * 0.5f;
+    //    Arena.Actor(Arena.Center + safeMid.ToDirection() * 5, safeMid, ArenaColor.HighlightN);
+    //}
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        if (NumCasts >= 3 || Predicted.Count == 0)
+            return;
+
+        var isSolo = _solo == slot;
+
+        var safeMid = SafeStart + 67.5f.Degrees();
+        if (isSolo)
+            safeMid += 180.Degrees();
+
+        hints.AddForbiddenZone(ShapeDistance.InvertedCone(Arena.Center, 30, safeMid, 80.Degrees()), DateTime.MaxValue);
+
+        foreach (var p in Predicted.Where(p => p.shape == ShapeMain).Take(1))
+        {
+            var start = p.pos;
+            var end = p.pos + p.rot.ToDirection() * 39;
+
+            hints.GoalZones.Add(AIHints.GoalProximity(start, 13, 5));
+            hints.GoalZones.Add(AIHints.GoalProximity(end, 13, 5));
+        }
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        base.OnEventCast(caster, spell);
+
+        if (spell.Action == WatchedAction && NumCasts == 4)
+        {
+            if (Module.FindComponent<PartyPositioning>() is { } p)
+                p.Boss = ((UWU)Module).Ifrit();
+            if (Module.FindComponent<BossPositioning>() is { } b)
+            {
+                b.DesiredRotation = 180.Degrees();
+                b.DesiredPosition = Arena.Center + b.DesiredRotation.Value.ToDirection() * 10;
             }
         }
     }

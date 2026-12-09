@@ -42,9 +42,9 @@ public class AIHintsVisualizer(AIHints hints, WorldState ws, Actor player, float
         {
             for (var i = 0; i < hints.GoalZones.Count; i++)
             {
-                foreach (var _2 in tree.Node($"[{i}]"))
+                foreach (var _2 in tree.Node($"[{i}] @ {hints.GoalZones[i].Item2}"))
                 {
-                    (_zoneVisualizers[i + off] ??= BuildGoalVisualizer(hints.GoalZones[i])).Draw();
+                    (_zoneVisualizers[i + off] ??= BuildGoalVisualizer(hints.GoalZones[i].Item1)).Draw();
                 }
             }
         }

@@ -3,7 +3,8 @@
 class P2SearingWind(BossModule module) : Components.StrictUniformStackSpread(module, 0, 14, alwaysShowSpreads: true, includeDeadTargets: true)
 {
     private int NumCasts;
-    private bool DashCastStarted;
+    private bool MultiDashStarted;
+    private int NumMultiDashes;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -13,7 +14,7 @@ class P2SearingWind(BossModule module) : Components.StrictUniformStackSpread(mod
         }
 
         if (NumCasts == 2 && (AID)spell.Action.ID == AID.CrimsonCyclone)
-            DashCastStarted = true;
+            MultiDashStarted = true;
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
@@ -36,10 +37,17 @@ class P2SearingWind(BossModule module) : Components.StrictUniformStackSpread(mod
                 }
             }
         }
+
+        if ((AID)spell.Action.ID == AID.CrimsonCyclone && MultiDashStarted)
+            NumMultiDashes++;
     }
 
     public override (WPos, float)? GetSpreadDestination(int order, Actor target)
     {
+        // after dashes, stay still until debuff expires
+        if (NumMultiDashes == 4)
+            return (target.Position, 2);
+
         if (Module.FindComponent<P2Nails>() is { RelativeNorth: var rel, KilledOrder: var killOrder })
         {
             // cast 1: hide on opposite side of party so we don't hit baiters
@@ -50,7 +58,7 @@ class P2SearingWind(BossModule module) : Components.StrictUniformStackSpread(mod
             if (NumCasts == 2)
             {
                 // we should be away from the party once dashes start, so just dodge
-                if (DashCastStarted)
+                if (MultiDashStarted)
                     return null;
 
                 var partyCardinal = (killOrder.Last() - Arena.Center).Normalized();
@@ -66,14 +74,6 @@ class P2SearingWind(BossModule module) : Components.StrictUniformStackSpread(mod
         }
 
         return default;
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        base.AddAIHints(slot, actor, assignment, hints);
-
-        if (((UWU)Module).Ifrit() is { } ifr)
-            hints.GoalZones.Add(AIHints.GoalSingleTarget(ifr.Position, 5, 0.1f));
     }
 }
 

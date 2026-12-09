@@ -126,15 +126,19 @@ class P4ViscousAetheroplasmResolve(BossModule module) : Components.StrictUniform
     }
 }
 
-class P5ViscousAetheroplasmTriple : Components.UniformStackSpread
+class P5ViscousAetheroplasmTriple : Components.StrictUniformStackSpread
 {
     public int NumCasts { get; private set; }
     private readonly List<(Actor target, DateTime resolve)> _aetheroplasms = [];
+
+    public (WPos, float)? Destination = null;
 
     public P5ViscousAetheroplasmTriple(BossModule module) : base(module, 4, 0, 8)
     {
         EnableHints = false;
     }
+
+    public override (WPos, float)? GetStackDestination(int order, Actor target) => order == 0 ? Destination : null;
 
     public override void OnStatusGain(Actor actor, in ActorStatus status)
     {
@@ -151,6 +155,8 @@ class P5ViscousAetheroplasmTriple : Components.UniformStackSpread
         if ((AID)spell.Action.ID == AID.ViscousAetheroplasmResolve)
         {
             ++NumCasts;
+            Destination = null;
+            EnableHints = false;
             _aetheroplasms.RemoveAll(a => a.target.InstanceID == spell.MainTargetID);
             UpdateStackTargets();
         }

@@ -27,13 +27,13 @@ class UWUStates : StateMachineBuilder
             .ActivateOnEnter<P3Geocrush2>()
             .ActivateOnEnter<P3Sludge>()
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
-            .OnEnter(() => _module.FindComponent<PartyPositioning>()?.DesiredPosition = null)
             .Raw.Update = () => _module.Titan() is { HPMP.CurHP: <= 1, IsTargetable: false };
         SimplePhase(3, Phase4LahabreaUltima, "P4: Lahabrea + Ultima")
             .ActivateOnEnter<P3WeightOfTheLand>()
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () => _module.Ultima() is { CastInfo: { } info } && info.IsSpell(AID.UltimateSuppression);
         SimplePhase(4, Phase5Ultima, "P4: Ultima - suppression to enrage")
+            .ActivateOnEnter<P1EyeOfTheStorm>()
             .Raw.Update = () => _module.Ultima() is { IsDead: true };
     }
 
@@ -301,10 +301,9 @@ class UWUStates : StateMachineBuilder
         // +1.7s: searing wind 5 (1st target) / 2 (2nd target)
 
         ActorTargetable(id + 0x2000, _module.Ifrit, false, 4.1f, "Disappear")
-            .SetHint(StateMachine.StateHint.DowntimeStart)
-            .ExecOnExit<PartyPositioning>(p => p.PrepP2Dash());
-        ComponentCondition<P2CrimsonCyclone2>(id + 0x2001, 2.3f, comp => comp.CastsPredicted)
-            .ActivateOnEnter<P2CrimsonCyclone2>();
+            .ActivateOnEnter<P2CrimsonCyclone2>()
+            .SetHint(StateMachine.StateHint.DowntimeStart);
+        ComponentCondition<P2CrimsonCyclone2>(id + 0x2001, 2.3f, comp => comp.CastsPredicted);
         // +2.2s: PATE 1E43 on 4 ifrits
         // +3.6s: searing wind 3 (2nd target)
         // +4.4s: first charge start (others are staggered by 1.4s); 3s cast duration, ~2.2s after awakened charge we get 2 'cross' charges
@@ -312,7 +311,6 @@ class UWUStates : StateMachineBuilder
         // +15.6s: searing wind 5 (2nd target)
         ActorTargetable(id + 0x2100, _module.Ifrit, true, 13.5f, "Awakened charges + Reappear")
             .DeactivateOnExit<P2CrimsonCyclone2>()
-            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null)
             .SetHint(StateMachine.StateHint.DowntimeEnd);
     }
 
@@ -402,6 +400,7 @@ class UWUStates : StateMachineBuilder
             .ExecOnEnter<PartyPositioning>(p =>
             {
                 p.Boss = _module.Titan();
+                p.DesiredPosition = null;
             })
             .ExecOnExit<BossPositioning>(p =>
             {
@@ -525,6 +524,7 @@ class UWUStates : StateMachineBuilder
             .DeactivateOnExit<P3WeightOfTheLand>()
             .DeactivateOnExit<BeyondLimits>()
             .ExecOnExit<PartyPositioning>(p => p.Boss = _module.Ultima())
+            .ExecOnExit<BossPositioning>(p => p.Boss = _module.Ultima())
             .SetHint(StateMachine.StateHint.DowntimeStart);
     }
 
@@ -584,7 +584,11 @@ class UWUStates : StateMachineBuilder
     private void P4BeforeAnnihilation(uint id, float delay)
     {
         ActorTargetable(id, _module.Ultima, true, delay, "Reappear")
-            .SetHint(StateMachine.StateHint.DowntimeEnd);
+            .SetHint(StateMachine.StateHint.DowntimeEnd)
+            .ExecOnExit<BossPositioning>(b =>
+            {
+                b.DesiredPosition = new(100, 93.3f);
+            });
         ActorCast(id + 0x10, _module.Ultima, AID.PrepareIfrit, 3.2f, 2, true);
 
         ActorCastStart(id + 0x1000, _module.Ifrit, AID.Eruption, 4.3f, false, "Eruption baits")
@@ -645,7 +649,8 @@ class UWUStates : StateMachineBuilder
             .SetHint(StateMachine.StateHint.Tankbuster);
         ComponentCondition<P1FeatherRain>(id + 0x6004, 1.9f, comp => comp.NumCasts == 10, "Feathers 2")
             .DeactivateOnExit<P1FeatherRain>()
-            .DeactivateOnExit<P2InfernalFetters>(); // TODO: it should probably be deactivated earlier...
+            .DeactivateOnExit<P2InfernalFetters>() // TODO: it should probably be deactivated earlier...
+            .ExecOnExit<BossPositioning>(p => p.DesiredPosition = null);
     }
 
     private void P4Annihilation(uint id, float delay)
@@ -933,10 +938,10 @@ class UWUStates : StateMachineBuilder
 
     private void P5PrimalRouletteIfrit(uint id, float delay)
     {
-        ActorCast(id, _module.Ultima, AID.PrepareIfrit, delay, 2, true);
+        ActorCast(id, _module.Ultima, AID.PrepareIfrit, delay, 2, true)
+            .ActivateOnEnter<P5Eruption2>();
         // both cyclone and eruptions happen at the same time
         ActorCast(id + 0x10, _module.Ifrit, AID.Eruption, 4.3f, 2.5f, false)
-            .ActivateOnEnter<P5Eruption2>()
             .ActivateOnEnter<P2CrimsonCyclone>();
         ComponentCondition<P5Eruption2>(id + 0x20, 0.5f, comp => comp.NumCasts > 0, "Eruptions + Charges")
             .DeactivateOnExit<P5Eruption2>()

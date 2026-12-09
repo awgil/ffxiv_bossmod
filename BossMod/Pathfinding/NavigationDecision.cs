@@ -58,7 +58,7 @@ public struct NavigationDecision
             emergencyMode = ctx.Map.PixelMaxG[ctx.Map.GridToIndex(pX, pZ)] == 0;
 
         if (hints.GoalZones.Count > 0 && !emergencyMode)
-            RasterizeGoalZones(ctx.Map, hints.GoalZones);
+            RasterizeGoalZones(ctx.Map, [.. hints.GoalZones.Select(z => z.Item1)]);
 
         var rasterFinish = DateTime.Now;
 
