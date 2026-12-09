@@ -131,7 +131,7 @@ class P5ViscousAetheroplasmTriple : Components.StrictUniformStackSpread
     public int NumCasts { get; private set; }
     private readonly List<(Actor target, DateTime resolve)> _aetheroplasms = [];
 
-    public (WPos, float)? Destination = null;
+    public (WPos, float)? Destination;
 
     public P5ViscousAetheroplasmTriple(BossModule module) : base(module, 4, 0, 8)
     {
