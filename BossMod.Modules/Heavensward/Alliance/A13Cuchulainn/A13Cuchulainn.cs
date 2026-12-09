@@ -9,13 +9,15 @@ public enum OID : uint
     _Gen_PlanarFissure = 0x1416, // R2.000, x0 (spawn during fight)
     _Gen_Foobar = 0x1417, // R2.400, x0 (spawn during fight)
     _Gen_BlackPhlegm = 0x1415, // R1.500, x0 (spawn during fight)
+
+    Bile = 0x1E9E4C,
 }
 
 public enum AID : uint
 {
     _AutoAttack_Attack = 872, // Boss/1417->player, no cast, single-target
     _Weaponskill_CorrosiveBile = 5174, // Boss->self, 2.0s cast, single-target
-    _Weaponskill_CorrosiveBile1 = 5175, // 1418->self, no cast, range 18+R 120-degree cone
+    _Weaponskill_CorrosiveBile1 = 5175, // 1418->self, no cast, range 18+R 120?-degree cone
     _Weaponskill_Malaise = 5176, // Boss->self, no cast, single-target
     _Weaponskill_BileBombardment = 5177, // 1418->location, 3.0s cast, range 8 circle
     _Weaponskill_FlailingTentacles = 5178, // Boss->self, 5.0s cast, single-target
@@ -26,6 +28,7 @@ public enum AID : uint
     _Weaponskill_Pestilence = 5188, // Boss->self, 4.0s cast, range 80+R circle
     _Weaponskill_BlackLung = 5182, // Boss->self, 3.0s cast, range 80+R circle
     _Weaponskill_Corruption = 5191, // 1415->self, no cast, range 5+R circle
+    _Weaponskill_BileBelow = 5181, // Boss->self, 6.0s cast, range 80 ???
 }
 
 public enum SID : uint
@@ -37,14 +40,71 @@ public enum SID : uint
     _Gen_VulnerabilityDown = 350, // none->1418/Boss, extra=0x0
     _Gen_StoneskinPhysical = 152, // none->1418/Boss, extra=0x0
     _Gen_StoneskinMagical = 153, // none->1418/Boss, extra=0x0
-
 }
+
+class CorrosiveBile(BossModule module) : Components.GenericAOEs(module, AID._Weaponskill_CorrosiveBile1)
+{
+    AOEInstance? _active;
+
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => Utils.ZeroOrOne(_active);
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if ((AID)spell.Action.ID == AID._Weaponskill_CorrosiveBile)
+            _active = new(new AOEShapeCone(24.875f, 60.Degrees()), spell.LocXZ, spell.Rotation, Module.CastFinishAt(spell, 1.1f));
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action == WatchedAction)
+        {
+            NumCasts++;
+            if (NumCasts >= 5)
+                _active = null;
+        }
+    }
+}
+
+class BileBombardment(BossModule module) : Components.VoidzoneAtCastTarget(module, 8, AID._Weaponskill_BileBombardment, OID.Bile, 0.9f);
+
+class FlailingTentacles(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_FlailingTentacles1, new AOEShapeRect(32.5f, 3.5f));
+
+class Gyrtower(BossModule module) : Components.Adds(module, (uint)OID._Gen_Gyrtower, 1, true);
+class Foobar(BossModule module) : Components.Adds(module, (uint)OID._Gen_Foobar, 0, true);
+
+class Beckon(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Beckon, new AOEShapeCone(36.875f, 30.Degrees()));
+
+class Stoneskin(BossModule module) : BossComponent(module)
+{
+    // stoneskin breaks after absorbing X damage, but it also expires after some time
+    // player deals 0 damage but it doesn't break combo
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (Module.PrimaryActor.FindStatus(SID._Gen_StoneskinPhysical) != null && actor.Class.GetClassCategory() is ClassCategory.Tank or ClassCategory.Melee or ClassCategory.PhysRanged)
+            hints.SetPriority(Module.PrimaryActor, AIHints.Enemy.PriorityPointless);
+
+        if (Module.PrimaryActor.FindStatus(SID._Gen_StoneskinMagical) != null && actor.Class.GetClassCategory() is ClassCategory.Healer or ClassCategory.Caster)
+            hints.SetPriority(Module.PrimaryActor, AIHints.Enemy.PriorityPointless);
+    }
+}
+
+class Pestilence(BossModule module) : Components.RaidwideCast(module, AID._Weaponskill_Pestilence);
+class BlackLung(BossModule module) : Components.RaidwideCast(module, AID._Weaponskill_BlackLung);
 
 class A13CuchulainnStates : StateMachineBuilder
 {
     public A13CuchulainnStates(BossModule module) : base(module)
     {
-        TrivialPhase();
+        TrivialPhase()
+            .ActivateOnEnter<CorrosiveBile>()
+            .ActivateOnEnter<BileBombardment>()
+            .ActivateOnEnter<FlailingTentacles>()
+            .ActivateOnEnter<Gyrtower>()
+            .ActivateOnEnter<Foobar>()
+            .ActivateOnEnter<Beckon>()
+            .ActivateOnEnter<Stoneskin>()
+            .ActivateOnEnter<Pestilence>()
+            .ActivateOnEnter<BlackLung>();
     }
 }
 
