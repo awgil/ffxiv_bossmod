@@ -87,6 +87,8 @@ class Knights(BossModule module) : BossComponent(module)
 {
     public override void AddGlobalHints(GlobalHints hints)
     {
+        if (Raid.Player() is { } pc && Utils.IsUnsynced(WorldState, pc))
+            return;
         var alive = Module.Enemies(OID.HouseDurendaireKnight).Concat(Module.Enemies(OID.HouseDurendaireKnight1)).Concat(Module.Enemies(OID.HouseDurendaireKnight2)).Concat(Module.Enemies(OID.HouseDurendaireKnight3)).Count(k => !k.IsDead);
         hints.Add(alive > 0 ? $"Knights alive: {alive}/4" : "Knights alive: 0/4, Enrage imminent!");
     }
@@ -112,6 +114,7 @@ class Cannons(BossModule module) : BossComponent(module)
     private static readonly ActionID SpindlyFinger = ActionID.MakeSpell(Roleplay.AID.SpindlyFinger);
 
     public bool Leaving { get; private set; }
+    private bool Unsynced(Actor p) => Utils.IsUnsynced(WorldState, p);
 
     private Actor? SeatOf(Actor p) => WorldState.Actors.Find(p.TargetID) is { OID: (uint)OID.Seat } s && p.Position.InCircle(s.Position, SeatRange) ? s : null;
     public bool Manning(Actor p) => SeatOf(p) != null && (p != Raid.Player() || WorldState.Client.BallistaMode);
@@ -149,10 +152,15 @@ class Cannons(BossModule module) : BossComponent(module)
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (!Manning(actor))
+        if (Manning(actor))
+        {
+            if (Reflecting())
+                hints.Add("Hold fire: shots are reflected", false);
+        }
+        else if (!Unsynced(actor))
+        {
             hints.Add("Man a cannon: target a Bertha", false);
-        else if (Reflecting())
-            hints.Add("Hold fire: shots are reflected", false);
+        }
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
@@ -165,6 +173,16 @@ class Cannons(BossModule module) : BossComponent(module)
 
         if (!Manning(actor))
         {
+            if (Unsynced(actor))
+            {
+                var invincible = boss.FindStatus(SID.InvincibilityDiamondback) != null || boss.FindStatus(SID.InvincibilityRoll) != null;
+                if (hints.FindEnemy(boss) is { } enemy)
+                {
+                    enemy.Priority = invincible ? AIHints.Enemy.PriorityInvincible : 1;
+                    enemy.ShouldBeTargeted = true;
+                }
+                return;
+            }
             if (onMe.Count > 0)
             {
                 foreach (var a in onMe)
