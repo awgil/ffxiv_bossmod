@@ -140,6 +140,7 @@ public sealed class SAM(RotationModuleManager manager, Actor player) : Attackxan
         None = 0,
         Enpi = 50,
         Standard = 100,
+        Suggestion = 110,
         Combo = 150,
         ComboEnd = 200,
         Iaijutsu = 700,
@@ -243,17 +244,22 @@ public sealed class SAM(RotationModuleManager manager, Actor player) : Attackxan
         }
 
         if (Meikyo.Left > GCD)
-            PushGCD(GetMeikyoAction(strategy), NumAOECircleTargets > 2 ? null : primaryTarget, GCDPriority.Standard);
+        {
+            var meikyoAction = GetMeikyoAction(strategy);
+            PushGCD(meikyoAction, NumAOECircleTargets > 2 ? null : primaryTarget, GCDPriority.ComboEnd);
+
+            foreach (var alt in ComboEnders)
+                if (alt != meikyoAction)
+                    PushGCD(alt, NumAOECircleTargets > 2 ? null : primaryTarget, GCDPriority.Suggestion);
+        }
 
         if (ComboLastMove == AOEStarter && NumAOECircleTargets > 0)
         {
-            if (DamageUpLeft <= HasteLeft)
-                PushGCD(AID.Mangetsu, Player, GCDPriority.Standard);
-            if (HasteLeft <= DamageUpLeft)
-                PushGCD(AID.Oka, Player, GCDPriority.Standard);
+            PushGCD(AID.Mangetsu, Player, DamageUpLeft <= HasteLeft ? GCDPriority.ComboEnd : GCDPriority.Suggestion);
+            PushGCD(AID.Oka, Player, HasteLeft <= DamageUpLeft ? GCDPriority.ComboEnd : GCDPriority.Suggestion);
         }
 
-        var comboEndPrio = CanFitGCD(TargetDotLeft, 2) ? GCDPriority.Standard : GCDPriority.PreDotRefresh;
+        var comboEndPrio = CanFitGCD(TargetDotLeft, 2) ? GCDPriority.ComboEnd : GCDPriority.PreDotRefresh;
 
         if (ComboLastMove == AID.Jinpu)
             PushGCD(AID.Gekko, primaryTarget, comboEndPrio);
@@ -262,15 +268,19 @@ public sealed class SAM(RotationModuleManager manager, Actor player) : Attackxan
 
         if (ComboLastMove == STStarter)
         {
-            var act = GetHakazeComboAction(strategy);
-            PushGCD(act, primaryTarget, act == AID.Yukikaze ? comboEndPrio : GCDPriority.Standard);
+            var comboAction = GetHakazeComboAction(strategy);
+            PushGCD(comboAction, primaryTarget, comboAction == AID.Yukikaze ? comboEndPrio : GCDPriority.Combo);
+
+            foreach (var alt in Combo2)
+                if (alt != comboAction)
+                    PushGCD(alt, primaryTarget, GCDPriority.Suggestion);
         }
 
         // note that this is intentionally checking for number of "nearby" targets even if our AOE starter is a cone AOE
         if (NumAOECircleTargets > 2 && Unlocked(AID.Fuga))
             PushGCD(AOEStarter, BestAOETarget, GCDPriority.Standard);
         else
-            PushGCD(AID.Hakaze, primaryTarget, GCDPriority.Standard);
+            PushGCD(STStarter, primaryTarget, GCDPriority.Standard);
 
         var enpiprio = strategy.Enpi.Value switch
         {
@@ -351,6 +361,9 @@ public sealed class SAM(RotationModuleManager manager, Actor player) : Attackxan
             return AID.Yukikaze;
         }
     }
+
+    static readonly AID[] Combo2 = [AID.Jinpu, AID.Shifu, AID.Yukikaze];
+    static readonly AID[] ComboEnders = [AID.Mangetsu, AID.Oka, AID.Yukikaze, AID.Gekko, AID.Kasha];
 
     private void UseTsubame(Enemy? primaryTarget)
     {
