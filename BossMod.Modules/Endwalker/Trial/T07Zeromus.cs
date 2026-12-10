@@ -256,7 +256,7 @@ class VisceralWhirl(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-class VoidBio(BossModule module) : Components.Voidzone(module, 2.2f, OID.ToxicBubble, a => a.IsDead, 6);
+class VoidBio(BossModule module) : Components.Voidzone(module, 2.2f, OID.ToxicBubble, a => a.IsDead, moveHintLength: 6);
 
 class FlareTower(BossModule module) : Components.CastTowers(module, AID.FlareAOE, 4, 1, 8);
 

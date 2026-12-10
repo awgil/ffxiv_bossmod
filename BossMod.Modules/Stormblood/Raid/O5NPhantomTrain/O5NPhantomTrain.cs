@@ -361,7 +361,7 @@ class ChasingGhost(BossModule module) : Components.Voidzone(module, 4, OID.Ghost
     {
         if (actor.FindStatus(SID.Throttle) != null)
         {
-            var ghost = Sources.Where(s => !s.IsDead).MinBy(s => (s.Position - actor.Position).LengthSq());
+            var ghost = SourceActors.Where(s => !s.IsDead).MinBy(s => (s.Position - actor.Position).LengthSq());
             if (ghost != null)
                 hints.GoalZones.AddSimple(p => p.InCircle(ghost.Position, 1), 5);
             return;
@@ -384,7 +384,7 @@ class ChasingGhost(BossModule module) : Components.Voidzone(module, 4, OID.Ghost
             base.DrawArenaBackground(pcSlot, pc);
             return;
         }
-        foreach (var ghost in Sources)
+        foreach (var ghost in SourceActors)
             Arena.ZoneCircle(ghost.Position, Shape.Radius, ArenaColor.SafeFromAOE);
     }
 
@@ -392,7 +392,7 @@ class ChasingGhost(BossModule module) : Components.Voidzone(module, 4, OID.Ghost
     {
         if (pc.FindStatus(SID.Throttle) == null)
             return;
-        foreach (var ghost in Sources)
+        foreach (var ghost in SourceActors)
             Arena.AddCircle(ghost.Position, Shape.Radius, ArenaColor.Safe);
     }
 }

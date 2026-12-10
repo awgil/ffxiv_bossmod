@@ -61,7 +61,7 @@ class UnbowedSpirit(BossModule module) : Components.Voidzone(module, 4, OID.Unbo
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        foreach (var wind in Sources)
+        foreach (var wind in SourceActors)
         {
             hints.AddForbiddenZone(ShapeDistance.Circle(wind.Position, 4));
 

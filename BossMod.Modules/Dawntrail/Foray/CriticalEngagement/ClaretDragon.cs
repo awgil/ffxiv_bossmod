@@ -56,7 +56,7 @@ class Necrohaze(BossModule module) : Components.Voidzone(module, 5, OID.Necrohaz
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        foreach (var m in Sources)
+        foreach (var m in SourceActors)
         {
             var rotationHalf = 25;
 

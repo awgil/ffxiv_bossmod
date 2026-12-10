@@ -31,7 +31,7 @@ class Sweep(BossModule module) : Components.Voidzone(module, 4, OID.MagickedBroo
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        foreach (var t in Sources)
+        foreach (var t in SourceActors)
         {
             hints.AddForbiddenZone(ShapeDistance.Capsule(t.Position, t.Rotation, 2, 4));
             hints.AddForbiddenZone(ShapeDistance.Capsule(t.Position, t.Rotation, 6, 4), WorldState.FutureTime(2));

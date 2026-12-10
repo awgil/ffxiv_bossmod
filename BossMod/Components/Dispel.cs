@@ -1,6 +1,6 @@
 ﻿namespace BossMod.Components;
 
-public class CleanseHint(BossModule module, uint statusId, Enum? action = default, string hint = "Cleanse!", int minStacks = 0) : CastHint(module, action, "Prepare to cleanse!")
+public class CleanseHint(BossModule module, uint statusId, Enum? action = default, string hint = "Cleanse!", int minStacks = 0, bool includeAlliance = false) : CastHint(module, action, "Prepare to cleanse!")
 {
     readonly List<(int Slot, Actor Actor, DateTime Deadline)> Targets = [];
 
@@ -10,6 +10,9 @@ public class CleanseHint(BossModule module, uint statusId, Enum? action = defaul
     {
         if (status.ID == statusId && status.Extra >= minStacks && Raid.TryFindSlot(actor, out var slot))
         {
+            if (!includeAlliance && slot is >= PartyState.MaxPartySize and < PartyState.MaxAllianceSize)
+                return;
+
             Targets.RemoveAll(t => t.Slot == slot);
             Targets.Add((slot, actor, status.ExpireAt));
         }
@@ -71,7 +74,7 @@ public class DispelHint(BossModule module, uint statusID, Enum? action = default
     }
 }
 
-public class DoomHint(BossModule module, uint statusId, Enum? aid = null, string hint = "Heal!") : CastHint(module, aid, "Prepare to heal!")
+public class DoomHint(BossModule module, uint statusId, Enum? aid = null, string hint = "Heal!", bool includeAlliance = false) : CastHint(module, aid, "Prepare to heal!")
 {
     readonly List<(int Slot, Actor Actor, DateTime Deadline)> Targets = [];
 
@@ -81,6 +84,9 @@ public class DoomHint(BossModule module, uint statusId, Enum? aid = null, string
     {
         if (status.ID == statusId && Raid.TryFindSlot(actor, out var slot))
         {
+            if (!includeAlliance && slot is >= PartyState.MaxPartySize and < PartyState.MaxAllianceSize)
+                return;
+
             Targets.RemoveAll(t => t.Slot == slot);
             Targets.Add((slot, actor, status.ExpireAt));
         }

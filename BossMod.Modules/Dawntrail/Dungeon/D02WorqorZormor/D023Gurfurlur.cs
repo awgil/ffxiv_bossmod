@@ -158,7 +158,7 @@ class BitingWind(BossModule module) : Components.Voidzone(module, 5, OID.BitingW
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         // we want to dodge out->in
-        foreach (var t in Sources)
+        foreach (var t in SourceActors)
         {
             var dir = t.Rotation.ToDirection();
             hints.AddForbiddenZone(ShapeDistance.Circle(t.Position, 5));

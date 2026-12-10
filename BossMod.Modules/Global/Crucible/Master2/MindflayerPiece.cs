@@ -64,7 +64,7 @@ class VoidPuddle(BossModule module) : Components.Voidzone(module, 7.5f, OID.Void
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (!Module.Enemies(OID._Gen_MyconidPiece).Any(p => !p.IsDead))
-            foreach (var s in Sources)
+            foreach (var s in SourceActors)
                 hints.AddForbiddenZone(ShapeDistance.Circle(s.Position, 7.5f), DateTime.MaxValue);
     }
 }

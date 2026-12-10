@@ -95,7 +95,7 @@ class DemonicEyeVoidzone(BossModule module) : Components.Voidzone(module, 2, (ui
     {
         if ((AID)spell.Action.ID == AID.NearburstAOE)
         {
-            var matched = Sources.Where(s => s.Position.AlmostEqual(spell.LocXZ, 1)).ToList();
+            var matched = SourceActors.Where(s => s.Position.AlmostEqual(spell.LocXZ, 1)).ToList();
             foreach (var m in matched)
                 RemoveSource(m);
         }
