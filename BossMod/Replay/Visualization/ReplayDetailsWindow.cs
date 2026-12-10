@@ -5,6 +5,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using System.IO;
+using System.Reflection;
 
 namespace BossMod.ReplayVisualization;
 
@@ -34,6 +35,7 @@ class ReplayDetailsWindow : UIWindow
     private readonly ReplayAnalysis.AnalysisManager _analysis;
     private BossModule.DebugOptions _moduleDebug = new();
     private UIWindow? _modulePopout;
+    private GenericDrawModule? _debugModule;
 
     private readonly UITree _pfTree = new();
     private AIHintsVisualizer? _pfVisu;
@@ -63,6 +65,7 @@ class ReplayDetailsWindow : UIWindow
     protected override void Dispose(bool disposing)
     {
         _modulePopout?.Dispose();
+        _debugModule?.Dispose();
         _analysis.Dispose();
         _playerScope.Dispose();
         base.Dispose(disposing);
@@ -105,59 +108,12 @@ class ReplayDetailsWindow : UIWindow
         ImGui.SameLine();
         ImGui.Checkbox("Override", ref _azimuthOverride);
         HintsBuilder.Update(Hints, _povSlot, false);
+        Rmm.PlayerSlot = _povSlot;
         Rmm.Update(0, false, false);
-        var drawnGauge = false;
 
         var pov = Bmm.WorldState.Party[_povSlot];
 
-        if (Bmm.DrawnModule != null)
-        {
-            if (ImGui.Checkbox("Draw all actors", ref _moduleDebug.DrawAllActors))
-                Bmm.DrawnModule.DebugOpts = _moduleDebug;
-
-            ImGui.Text($"{Bmm.WorldState.Network.LastRTT * 1000:f1}ms {1 / Bmm.WorldState.Frame.DurationRaw:f1}fps");
-
-            if (Bmm.WorldState.Client.CountdownRemaining != null)
-            {
-                ImGui.SameLine();
-                ImGui.Text($"Countdown: {Bmm.WorldState.Client.CountdownRemaining.Value:f3}");
-            }
-
-            var drawTimerPre = DateTime.Now;
-            Bmm.DrawnModule.Draw(_azimuthOverride ? _azimuth.Degrees() : Bmm.WorldState.Client.CameraAzimuth, _povSlot, true, true, Hints);
-            var drawTimerPost = DateTime.Now;
-
-            if (_showDebug && Bmm.DrawnModule.Raid[_povSlot] is var pc && pc != null)
-            {
-                if (Hints.ForcedMovement != null)
-                {
-                    var movementDest = pc.Position + new WDir(Hints.ForcedMovement.Value.XZ());
-                    Bmm.DrawnModule.Arena.AddLine(pc.Position, movementDest, 0x80ff00ff);
-                    Bmm.DrawnModule.Arena.AddCircle(movementDest, 0.5f, 0x80ff00ff);
-                }
-
-                var movement = Bmm.DrawnModule.CalculateMovementHintsForRaidMember(_povSlot, pc);
-                foreach (var (from, to, col) in movement)
-                {
-                    Bmm.DrawnModule.Arena.AddLine(from, to, (col & 0xffffff) | 0x80000000);
-                    Bmm.DrawnModule.Arena.AddCircle(to, 0.5f, (col & 0xffffff) | 0x80000000);
-                }
-            }
-
-            drawnGauge = DrawGauge(true);
-
-            var compList = string.Join(", ", Bmm.DrawnModule.Components.Select(c => c.GetType().Name));
-            var povOffsetString = "";
-            if (pov != null)
-            {
-                var povOffset = pov.Position - Bmm.DrawnModule.Center;
-                povOffsetString = $"{povOffset} [R={povOffset.Length():f3}, dir={Angle.FromDirection(povOffset)}]";
-            }
-            ImGui.TextUnformatted($"Current state: {Bmm.DrawnModule.StateMachine.ActiveState?.ID:X}, Time since pull: {Bmm.DrawnModule.StateMachine.TimeSinceActivation:f3}, Draw time: {(drawTimerPost - drawTimerPre).TotalMilliseconds:f3}ms, Components: {compList}, Player offset: {povOffsetString}, Draw cache: {Bmm.DrawnModule.Arena.DrawCacheStats()}");
-        }
-
-        if (!drawnGauge)
-            DrawGauge(false);
+        DrawActiveModule(Bmm.DrawnModule ?? _debugModule, pov);
 
         if (ImGui.CollapsingHeader("Plan execution"))
         {
@@ -304,12 +260,14 @@ class ReplayDetailsWindow : UIWindow
         dl.AddTriangleFilled(curp, curp + new Vector2(3, 5), curp + new Vector2(-3, 5), 0xff00ffff);
         foreach (var e in Player.Replay.Encounters)
         {
-            DrawCheckpoint(e.Time.Start, 0xff00ff00, cursor, w);
-            DrawCheckpoint(e.Time.End, 0xff0000ff, cursor, w);
+            var label = BossModuleRegistry.FindByOID(e.OID)?.ModuleType?.Name?.ToString() ?? "<unknown>";
+
+            DrawCheckpoint(e.Time.Start, 0xff00ff00, cursor, w, $"{label} start");
+            DrawCheckpoint(e.Time.End, 0xff0000ff, cursor, w, $"{label} end");
         }
         foreach (var m in Player.Replay.UserMarkers)
         {
-            DrawCheckpoint(m.Key, 0xffff0000, cursor, w);
+            DrawCheckpoint(m.Key, 0xffff0000, cursor, w, $"User marker: {m.Value}");
         }
         if (ImGui.IsWindowFocused() && (ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)))
         {
@@ -325,11 +283,63 @@ class ReplayDetailsWindow : UIWindow
         ImGui.Dummy(new(w, 8));
     }
 
-    private void DrawCheckpoint(DateTime timestamp, uint color, Vector2 cursor, float w)
+    private void DrawCheckpoint(DateTime timestamp, uint color, Vector2 cursor, float w, string label)
     {
         var off = (float)((timestamp - _first) / (_last - _first));
         var center = cursor + new Vector2(w * off, 0);
         ImGui.GetWindowDrawList().AddCircleFilled(center, 3, color);
+        var mp = ImGui.GetMousePos();
+        if ((mp - center).Length() < 10)
+            ImGui.SetTooltip(label);
+    }
+
+    private void DrawActiveModule(BossModule? module, Actor? pov)
+    {
+        if (module == null)
+            return;
+
+        if (ImGui.Checkbox("Draw all actors", ref _moduleDebug.DrawAllActors))
+            module.DebugOpts = _moduleDebug;
+
+        ImGui.Text($"{module.WorldState.Network.LastRTT * 1000:f1}ms {1 / module.WorldState.Frame.DurationRaw:f1}fps");
+
+        if (module.WorldState.Client.CountdownRemaining != null)
+        {
+            ImGui.SameLine();
+            ImGui.Text($"Countdown: {module.WorldState.Client.CountdownRemaining.Value:f3}");
+        }
+
+        var drawTimerPre = DateTime.Now;
+        module.Draw(_azimuthOverride ? _azimuth.Degrees() : module.WorldState.Client.CameraAzimuth, _povSlot, true, true, Hints);
+        var drawTimerPost = DateTime.Now;
+
+        if (_showDebug && module.Raid[_povSlot] is var pc && pc != null)
+        {
+            if (Hints.ForcedMovement != null)
+            {
+                var movementDest = pc.Position + new WDir(Hints.ForcedMovement.Value.XZ());
+                module.Arena.AddLine(pc.Position, movementDest, 0x80ff00ff);
+                module.Arena.AddCircle(movementDest, 0.5f, 0x80ff00ff);
+            }
+
+            var movement = module.CalculateMovementHintsForRaidMember(_povSlot, pc);
+            foreach (var (from, to, col) in movement)
+            {
+                module.Arena.AddLine(from, to, (col & 0xffffff) | 0x80000000);
+                module.Arena.AddCircle(to, 0.5f, (col & 0xffffff) | 0x80000000);
+            }
+        }
+
+        DrawGauge(true);
+
+        var compList = string.Join(", ", module.Components.Select(c => c.GetType().Name));
+        var povOffsetString = "";
+        if (pov != null)
+        {
+            var povOffset = pov.Position - module.Center;
+            povOffsetString = $"{povOffset} [R={povOffset.Length():f3}, dir={Angle.FromDirection(povOffset)}]";
+        }
+        ImGui.TextUnformatted($"Current state: {module.StateMachine.ActiveState?.ID:X}, Time since pull: {module.StateMachine.TimeSinceActivation:f3}, Draw time: {(drawTimerPost - drawTimerPre).TotalMilliseconds:f3}ms, Components: {compList}, Player offset: {povOffsetString}, Draw cache: {module.Arena.DrawCacheStats()}");
     }
 
     // x, z, rot, hp, name, target, cast, statuses
@@ -574,6 +584,8 @@ class ReplayDetailsWindow : UIWindow
             Player.HandleReplayEvents = true;
             _modulePopout?.Dispose();
             _modulePopout = null;
+            _debugModule?.Dispose();
+            _debugModule = null;
         }
         Player.AdvanceTo(t, UpdateWorld);
         Bmm.DrawnModule?.DebugOpts = _moduleDebug;
@@ -585,6 +597,13 @@ class ReplayDetailsWindow : UIWindow
     {
         Bmm.Update();
         Zmm.ActiveModule?.Update();
+
+        _debugModule ??= new(new(
+            Bmm.WorldState,
+            new Actor(1, 0xFFFFFFFF, -1, 0, "", 0, ActorType.None, Class.None, 0, new()),
+            (BossModuleRegistry.Info)Activator.CreateInstance(typeof(BossModuleRegistry.Info), BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(GenericDrawModule), typeof(GenericDrawModuleState)], null)!
+        ));
+        _debugModule?.Update();
     }
 
     private void Rewind(float seconds)
@@ -652,5 +671,29 @@ class ReplayDetailsWindow : UIWindow
         base.OnClose();
         _modulePopout?.IsOpen = false;
         _modulePopout = null;
+    }
+}
+
+class GenericDrawModuleState : StateMachineBuilder
+{
+    public GenericDrawModuleState(BossModule module) : base(module)
+    {
+        TrivialPhase().Raw.Update = () => false;
+    }
+}
+
+class GenericDrawModule(ModuleInit init) : BossModule(init, init.World.Party.Player()?.Position ?? default, new ArenaBoundsSquare(30))
+{
+    protected override bool CheckPull() => true;
+
+    protected override void UpdateModule()
+    {
+        Arena.Center = WorldState.Party.Player()?.Position ?? default;
+    }
+
+    protected override void DrawEnemies(int pcSlot, Actor pc)
+    {
+        foreach (var enemy in WorldState.Actors.Where(a => !a.IsAlly && a.IsTargetable))
+            Arena.Actor(enemy, ArenaColor.Enemy);
     }
 }
