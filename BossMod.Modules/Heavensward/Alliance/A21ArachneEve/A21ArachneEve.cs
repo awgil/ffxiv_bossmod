@@ -15,5 +15,7 @@ class A21ArachneEveStates : StateMachineBuilder
 }
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 168, NameID = 4871)]
-public class A21ArachneEve(ModuleInit init) : BossModule(init, new(16, -55), new ArenaBoundsCircle(29.5f));
-
+public class A21ArachneEve(ModuleInit init) : BossModule(init, new(16, -55), new ArenaBoundsCircle(29.5f))
+{
+    public static readonly RelSimplifiedComplexPolygon Web = Utils.LoadResource<RelSimplifiedComplexPolygon>("BossMod.Heavensward.Alliance.A21ArachneEve.Web.json");
+}
