@@ -18,11 +18,13 @@ public sealed unsafe class TurboHotbars(ConfigRoot configRoot) : IHostedService,
     private HookAddress<CheckHotbarBindingsDelegate> _checkHotbarBindingsHook;
     private HookAddress<CSInputData.Delegates.IsInputIdPressed> _isInputIdPressedHook;
 #nullable restore
+    private EventSubscription? _configSubscription;
 
     Task IHostedService.StartAsync(CancellationToken cancellationToken)
     {
-        _checkHotbarBindingsHook = new("89 54 24 10 53 41 55 41 57", CheckHotbarBindingsDetour);
-        _isInputIdPressedHook = new(CSInputData.Addresses.IsInputIdPressed, IsInputIdPressedDetour);
+        _checkHotbarBindingsHook = new("89 54 24 10 53 41 55 41 57", CheckHotbarBindingsDetour, _config.TurboHotbars);
+        _isInputIdPressedHook = new(CSInputData.Addresses.IsInputIdPressed, IsInputIdPressedDetour, _config.TurboHotbars);
+        _configSubscription = _config.Modified.Subscribe(() => _checkHotbarBindingsHook.Enabled = _isInputIdPressedHook.Enabled = _config.TurboHotbars);
         return Task.CompletedTask;
     }
 
@@ -30,6 +32,7 @@ public sealed unsafe class TurboHotbars(ConfigRoot configRoot) : IHostedService,
 
     public void Dispose()
     {
+        _configSubscription?.Dispose();
         _checkHotbarBindingsHook?.Dispose();
         _isInputIdPressedHook?.Dispose();
     }
