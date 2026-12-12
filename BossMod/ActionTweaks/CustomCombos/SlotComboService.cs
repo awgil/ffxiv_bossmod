@@ -22,6 +22,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
     private HookAddress<RaptureHotbarModule.Delegates.ExecuteSlot> _executeSlotHook;
     private HookAddress<RaptureHotbarModule.Delegates.PopulateIntermediateFromSlot> _populateIntermediateHook;
 #nullable restore
+    private EventSubscription? _configSubscription;
 
     public bool Enabled => _config.Enabled;
 
@@ -30,8 +31,11 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
         if (_config.Slots.RemoveAll(s => s.Preset.Length == 0) > 0)
             _config.Modified.Fire();
 
-        _executeSlotHook = new(RaptureHotbarModule.Addresses.ExecuteSlot, ExecuteSlotDetour);
-        _populateIntermediateHook = new(RaptureHotbarModule.Addresses.PopulateIntermediateFromSlot, PopulateIntermediateDetour);
+        _executeSlotHook = (int)Service.ClientState.ClientLanguage == 4
+            ? new("E9 ?? ?? ?? ?? 73 25", ExecuteSlotDetour, _config.Enabled) // on CN, ExecuteSlot resolves to ExecuteSlotById for some stupid reason
+            : new(RaptureHotbarModule.Addresses.ExecuteSlot, ExecuteSlotDetour, _config.Enabled);
+        _populateIntermediateHook = new(RaptureHotbarModule.Addresses.PopulateIntermediateFromSlot, PopulateIntermediateDetour, _config.Enabled);
+        _configSubscription = _config.Modified.Subscribe(() => _executeSlotHook.Enabled = _populateIntermediateHook.Enabled = _config.Enabled);
         return Task.CompletedTask;
     }
 
@@ -39,6 +43,7 @@ public sealed unsafe class SlotComboService(WorldState ws, AutorotationSuggestio
 
     public void Dispose()
     {
+        _configSubscription?.Dispose();
         SyncIcons(false);
         _executeSlotHook?.Dispose();
         _populateIntermediateHook?.Dispose();
