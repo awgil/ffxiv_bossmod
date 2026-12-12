@@ -28,7 +28,7 @@ class BitingWind(BossModule module) : Components.VoidzoneAtCastTarget(module, 5,
 class MeracydianSquall(BossModule module) : Components.StandardAOEs(module, AID.MeracydianSquall, 5);
 class DiveTwister(BossModule module) : Components.CastTwister(module, 1.25f, (uint)OID.Twister, AID.TwistingDive, 0.3f, 0.6f, 2.25f);
 
-class TwistingDive(BossModule module) : Components.SimplePredictedAOE(module, AID.TwistingDive, new AOEShapeRect(50, 7.5f))
+class TwistingDive(BossModule module) : Components.SimpleGenericAOE(module, AID.TwistingDive, new AOEShapeRect(50, 7.5f))
 {
     private bool preparing;
 

@@ -154,7 +154,7 @@ public class ProximityAOEs(BossModule module, Enum aid, float radius) : Standard
     }
 }
 
-public class SimplePredictedAOE(BossModule module, Enum aid, AOEShape shape, string warningText = "GTFO from aoe!", string invertedText = "Go to safe zone!") : GenericAOEs(module, aid, warningText, invertedText)
+public class SimpleGenericAOE(BossModule module, Enum aid, AOEShape shape, string warningText = "GTFO from aoe!", string invertedText = "Go to safe zone!") : GenericAOEs(module, aid, warningText, invertedText)
 {
     public readonly AOEShape Shape = shape;
 
