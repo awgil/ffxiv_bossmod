@@ -28,13 +28,9 @@ class BitingWind(BossModule module) : Components.VoidzoneAtCastTarget(module, 5,
 class MeracydianSquall(BossModule module) : Components.StandardAOEs(module, AID.MeracydianSquall, 5);
 class DiveTwister(BossModule module) : Components.CastTwister(module, 1.25f, (uint)OID.Twister, AID.TwistingDive, 0.3f, 0.6f, 2.25f);
 
-class TwistingDive(BossModule module) : Components.GenericAOEs(module)
+class TwistingDive(BossModule module) : Components.SimplePredictedAOE(module, AID.TwistingDive, new AOEShapeRect(50, 7.5f))
 {
-    private AOEInstance? _aoe;
-    private static readonly AOEShapeRect rect = new(50, 7.5f);
     private bool preparing;
-
-    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => Utils.ZeroOrOne(_aoe);
 
     public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
     {
@@ -43,16 +39,7 @@ class TwistingDive(BossModule module) : Components.GenericAOEs(module)
             if (id == 0x1E3A)
                 preparing = true;
             else if (preparing && id == 0x1E43)
-                _aoe = new(rect, actor.Position, actor.Rotation, WorldState.FutureTime(6.9f));
-        }
-    }
-
-    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
-    {
-        if ((AID)spell.Action.ID == AID.TwistingDive)
-        {
-            _aoe = null;
-            preparing = false;
+                Predict(actor.Position, actor.Rotation, WorldState.FutureTime(6.9f));
         }
     }
 }

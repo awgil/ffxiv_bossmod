@@ -153,3 +153,33 @@ public class ProximityAOEs(BossModule module, Enum aid, float radius) : Standard
             hints.AddPredictedDamage(Raid.WithSlot().Mask(), Module.CastFinishAt(caster.CastInfo));
     }
 }
+
+public class SimplePredictedAOE(BossModule module, Enum aid, AOEShape shape, string warningText = "GTFO from aoe!", string invertedText = "Go to safe zone!") : GenericAOEs(module, aid, warningText, invertedText)
+{
+    public readonly AOEShape Shape = shape;
+
+    protected AOEInstance? Predicted;
+
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => Utils.ZeroOrOne(Predicted);
+
+    protected void Predict(WPos source, Angle rotation, DateTime activation)
+    {
+        Predicted = new(Shape, source, rotation, activation);
+    }
+
+    // action may be casted or instant, so we handle both
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action == WatchedAction)
+            Predicted = null;
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action == WatchedAction)
+        {
+            NumCasts++;
+            Predicted = null;
+        }
+    }
+}
