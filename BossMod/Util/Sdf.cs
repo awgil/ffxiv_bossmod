@@ -14,10 +14,8 @@ public readonly struct Sdf
     }
 
     // please bro just give me unions bro please
-#nullable disable
     [FieldOffset(0)] private readonly DistFn SdfCont;
     [FieldOffset(0)] private readonly PointTest SdfDisc;
-#nullable restore
     [FieldOffset(8)] public readonly SdfType Type;
 
     Sdf(DistFn dist) : this()
