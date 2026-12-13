@@ -48,6 +48,8 @@ class Aetheromagnetism(BossModule module) : Components.Knockback(module, ignoreI
 
     public override IEnumerable<Source> Sources(int slot, Actor actor) => Utils.ZeroOrOne(_sources[slot]);
 
+    public bool IsActive => _sources.Any(s => s != null);
+
     private static (Charge Charge, DateTime Expire) GetCharge(Actor actor)
     {
         foreach (var st in actor.Statuses)
@@ -90,42 +92,24 @@ class Aetheromagnetism(BossModule module) : Components.Knockback(module, ignoreI
         }
     }
 
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    // cannons start casting after the stun is applied
+    public override RayTest TrajectoryUnsafe(int slot, Actor actor)
     {
-        if (_sources[slot] is not { } source)
-            return;
+        var inCenter = new RayTest((from, to) => Intersect.RayCircleV(from - Arena.Center, (to - from).Normalized(), 5) < 10);
+        var inHole = ShapeDistance.Circle(Arena.Center, 5);
+        var outside = Module.FindComponent<NerveGasRing>()?.Casters.Count > 0 ? ShapeDistance.InvertedCircle(Arena.Center, 8) : DistFn.Never;
 
-        var attract = source.Kind == Kind.TowardsOrigin;
-
-        var barofield = ShapeDistance.Circle(Module.PrimaryActor.Position, 5);
-        var arena = ShapeDistance.InvertedCircle(Module.PrimaryActor.Position, 8);
-        var cannons = Module.Enemies(OID.WeaponsDrone).Select(d => ShapeDistance.Rect(d.Position, d.Rotation, 50, 0, 2.5f));
-        var all = ShapeDistance.Union([barofield, arena, .. cannons]);
-
-        var bossPos = Module.PrimaryActor.Position;
-        hints.AddForbiddenZone(Sdf.Discrete(p =>
-        {
-            var dir = (p - source.Origin).Normalized();
-            var kb = attract ? -dir : dir;
-
-            // prevent KB through death zone in center
-            // TODO: figure out how to turn this into SDF, i guess we need to determine the angle delta between the edge of the death zone and player's current trajectory
-            // FIXME(sdf)
-            //if (Intersect.RayCircle(p, kb, bossPos, 5) < 1000)
-            //    return true;
-
-            return VV.LessThan(all(p + kb * 10), VFloat.Zero);
-        }), source.Activation);
+        return inCenter | (inHole | outside).Discretize().AtDestination();
     }
 }
 
 class Barofield(BossModule module) : Components.GenericAOEs(module, AID.Barofield)
 {
-    private DateTime activation = DateTime.MinValue;
+    private DateTime activation;
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        if (activation > DateTime.MinValue)
+        if (activation != default)
             yield return new AOEInstance(new AOEShapeCircle(5), Module.PrimaryActor.Position, default, activation);
     }
 
@@ -144,7 +128,7 @@ class Barofield(BossModule module) : Components.GenericAOEs(module, AID.Barofiel
     public override void OnStatusLose(Actor actor, in ActorStatus status)
     {
         if (status.ID == (uint)SID.Barofield)
-            activation = DateTime.MinValue;
+            activation = default;
     }
 }
 class Resonance(BossModule module) : Components.BaitAwayCast(module, AID.Resonance, new AOEShapeCone(12, 45.Degrees()));
@@ -154,28 +138,19 @@ class CentralizedNerveGas(BossModule module) : Components.StandardAOEs(module, A
 class AutoCannons(BossModule module) : Components.StandardAOEs(module, AID.AutoCannons, new AOEShapeRect(45, 2.5f))
 {
     private Aetheromagnetism? _knockback;
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+
+    public override void Update()
     {
-        _knockback ??= Module.FindComponent<Aetheromagnetism>();
-
-        foreach (var kb in _knockback?.Sources(slot, actor) ?? [])
-            if ((kb.Activation - WorldState.CurrentTime).TotalSeconds < 5)
-                return;
-
-        base.AddAIHints(slot, actor, assignment, hints);
+        Risky = (_knockback ??= Module.FindComponent<Aetheromagnetism>()) is not { IsActive: true };
     }
 }
 class NerveGasRing(BossModule module) : Components.StandardAOEs(module, AID.NerveGasRing, new AOEShapeDonut(8, 100))
 {
     private Aetheromagnetism? _knockback;
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+
+    public override void Update()
     {
-        _knockback ??= Module.FindComponent<Aetheromagnetism>();
-
-        foreach (var _ in _knockback?.Sources(slot, actor) ?? [])
-            return;
-
-        base.AddAIHints(slot, actor, assignment, hints);
+        Risky = (_knockback ??= Module.FindComponent<Aetheromagnetism>()) is not { IsActive: true };
     }
 }
 

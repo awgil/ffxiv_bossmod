@@ -61,7 +61,7 @@ public abstract class Knockback(BossModule module, Enum? aid = default, bool ign
     public abstract IEnumerable<Source> Sources(int slot, Actor actor);
 
     // called to determine whether we need to show hint
-    public bool DestinationUnsafe(int slot, Actor actor, WPos pos) => DestinationUnsafeImpl(slot, actor).CallOnce(pos);
+    public bool DestinationUnsafe(int slot, Actor actor, WPos pos) => TrajectoryUnsafeImpl(slot, actor).CallOnce(actor.Position, pos);
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
@@ -192,7 +192,7 @@ public abstract class Knockback(BossModule module, Enum? aid = default, bool ign
     /// <remarks>Default implementation does nothing if <c cref="StopAtWall">StopAtWall</c> is true (since all points are expected to be in bounds).</remarks>
     /// </summary>
     /// <returns></returns>
-    public virtual PointTest DestinationOutOfBounds(int slot, Actor actor) => StopAtWall ? PointTest.Never : ((PointTest)Module.InBounds).Inverted();
+    public virtual PointTest DestinationOutOfBounds(int slot, Actor actor) => StopAtWall ? PointTest.Never : new PointTest(Module.InBounds).Inverted();
     /// <summary>
     /// <para>Calculate how far a player starting at <paramref name="position"/> would move in <paramref name="direction"/>.</para>
     /// <remarks>This value will be capped to the current <c cref="Source">Source</c>'s maximum distance, so if there is no applicable wall, you can just return a large positive number. Useful for temporary obstacles.</remarks>
@@ -202,7 +202,20 @@ public abstract class Knockback(BossModule module, Enum? aid = default, bool ign
     /// <returns></returns>
     public virtual VFloat CalculateDistance(WVec position, WVec direction) => StopAtWall ? Module.Arena.IntersectRayBounds(position, direction) - 0.1f : VV.Create(float.MaxValue);
 
-    private PointTest DestinationUnsafeImpl(int slot, Actor actor) => DestinationUnsafe(slot, actor) | DestinationOutOfBounds(slot, actor);
+    /// <summary>
+    /// <para>Check if the provided trajectory would put the player in danger.</para>
+    /// <remarks>If you only care about the destination being unsafe, override <see cref="DestinationUnsafe(int, Actor)"/></remarks>
+    /// </summary>
+    /// <returns></returns>
+    public virtual RayTest TrajectoryUnsafe(int slot, Actor actor) => DestinationUnsafe(slot, actor).AtDestination();
+    /// <summary>
+    /// <para>Check if the provided trajectory would put the player outside the arena.</para>
+    /// <remarks>If you only care whether the destination point is out of bounds, override <see cref="DestinationOutOfBounds"/></remarks>
+    /// </summary>
+    /// <returns></returns>
+    public virtual RayTest TrajectoryOutOfBounds(int slot, Actor actor) => DestinationOutOfBounds(slot, actor).AtDestination();
+
+    private RayTest TrajectoryUnsafeImpl(int slot, Actor actor) => TrajectoryUnsafe(slot, actor) | TrajectoryOutOfBounds(slot, actor);
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
@@ -211,12 +224,12 @@ public abstract class Knockback(BossModule module, Enum? aid = default, bool ign
             if (IsImmune(slot, src.Activation))
                 continue;
 
-            var isUnsafe = DestinationUnsafeImpl(slot, actor);
+            var isUnsafe = TrajectoryUnsafeImpl(slot, actor);
 
             hints.AddForbiddenZone(Sdf.Discrete(p =>
             {
                 var proj = CalculateMovement(src, p);
-                return proj.IsValid() & isUnsafe(proj);
+                return proj.IsValid() & isUnsafe.Call(p, proj);
             }), src.Activation);
         }
     }

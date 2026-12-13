@@ -98,7 +98,7 @@ public class GenericTowers(BossModule module, Enum? aid = default, AIHints.Predi
         if (zones.Count > 0)
         {
             var zoneUnion = ShapeDistance.Union(zones);
-            hints.AddForbiddenZone(haveTowersToSoak ? p => -zoneUnion(p) : zoneUnion, firstActivation);
+            hints.AddForbiddenZone(zoneUnion.Inverted(haveTowersToSoak), firstActivation);
         }
         if (forbiddenZones.Count > 0)
         {

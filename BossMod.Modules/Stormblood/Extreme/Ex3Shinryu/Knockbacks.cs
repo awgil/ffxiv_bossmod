@@ -46,6 +46,6 @@ class AerialBlast(BossModule module) : Components.Knockback(module, AID.AerialBl
         if (Module.FindComponent<ArenaChanges>() is not { } arena)
             return;
         var origin = _origin;
-        hints.AddForbiddenZone(Sdf.Discrete(p => arena.Broken(AwayFromSource(p, origin, 15))), _positionDeadline);
+        hints.AddForbiddenZone(Sdf.Discrete(p => arena.Broken.Call(AwayFromSource(p, origin, 15))), _positionDeadline);
     }
 }

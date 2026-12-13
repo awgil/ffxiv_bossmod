@@ -204,7 +204,7 @@ public struct NavigationDecision
 
                 var score = VFloat.Zero;
                 foreach (var goal in goals)
-                    score += goal(row);
+                    score += goal.Call(row);
 
                 score.CopyTo(gScratch, iCell);
             }

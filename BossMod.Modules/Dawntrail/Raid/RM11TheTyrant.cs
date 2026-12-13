@@ -581,7 +581,7 @@ class Platforms(BossModule module) : Components.GenericAOEs(module)
 
 class FlatlinerKnockUp(BossModule module) : Components.KnockbackFromCastTarget(module, AID.FlatlinerKnockUp, 15, true)
 {
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => p => p.InRect(Arena.Center, new WDir(0, 1), 20, 20, 6);
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => new(p => p.InRect(Arena.Center, new WDir(0, 1), 20, 20, 6));
 }
 
 class MajesticMeteor(BossModule module) : Components.StandardAOEs(module, AID.MajesticMeteor1, 6f);

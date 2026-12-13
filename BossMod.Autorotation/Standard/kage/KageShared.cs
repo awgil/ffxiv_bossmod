@@ -301,7 +301,7 @@ public abstract class KageShared<TStrategy>(RotationModuleManager manager, Actor
     {
         var (_, pos, imminent, _) = Hints.RecommendedPositional;
         var single = Hints.GoalSingleTarget(target.Actor, imminent || forcePositional ? pos : Positional.Any, Player, World.Actors, 3);
-        Hints.GoalZones.Add(aoe != null ? AIHints.GoalCombined(single, aoe, minAoETargets) : single);
+        Hints.GoalZones.Add(aoe != null ? AIHints.GoalCombined(single, aoe.Value, minAoETargets) : single);
     }
 
     protected bool HasPositionals(Actor target)
@@ -378,6 +378,13 @@ public abstract class KageShared<TStrategy>(RotationModuleManager manager, Actor
             return false;
         return MathF.Max(def.ReadyIn(World.Client.Cooldowns, World.Client.DutyActions), World.Client.AnimationLock) + def.TotalDuration + AnimLockDelay <= GCD;
     }
+
+    protected static bool ForcedByPlan(in Track<OffensiveStrategy> track) => track.Value == OffensiveStrategy.Force && track.ExpireIn < float.MaxValue;
+
+    protected bool ForcedOGCD<AID>(in Track<OffensiveStrategy> track, AID aid) where AID : Enum => ForcedByPlan(track) && (CanWeave(aid) || GCD == 0 && ReadyIn(aid) <= 0);
+
+    protected bool ForceBuff<AID>(in Track<OffensiveStrategy> track, AID aid, int priority, bool usable = true) where AID : Enum
+        => usable && Player.InCombat && ForcedOGCD(track, aid) && PushOGCD(aid, Player, priority);
 
     protected int ChargesLeft<AID>(AID aid) where AID : Enum
     {

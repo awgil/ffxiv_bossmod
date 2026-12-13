@@ -1,12 +1,100 @@
-﻿global using DistFn = System.Func<BossMod.WVec, System.Numerics.Vector<float>>;
-global using GoalFn = System.Func<BossMod.WVec, System.Numerics.Vector<float>>;
-global using PointTest = System.Func<BossMod.WVec, System.Numerics.Vector<int>>;
-global using VBool = System.Numerics.Vector<int>;
+﻿global using VBool = System.Numerics.Vector<int>;
 global using VFloat = System.Numerics.Vector<float>;
 global using VInt = System.Numerics.Vector<uint>;
 global using VV = System.Numerics.Vector;
+using System.Runtime.CompilerServices;
 
 namespace BossMod;
+
+public readonly record struct DistFn(Func<WVec, VFloat> Call)
+{
+    public static DistFn Never => new(_ => VV.Create(float.MaxValue));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public DistFn Inverted()
+    {
+        var call = Call;
+        return new(p => -call(p));
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public DistFn Inverted(bool inverted) => inverted ? Inverted() : this;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public DistFn Grow(float g)
+    {
+        var call = Call;
+        return new(p => call(p) - g);
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public DistFn Shrink(float g)
+    {
+        var call = Call;
+        return new(p => call(p) + g);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public PointTest Discretize()
+    {
+        var call = Call;
+        return new(p => call(p) < VFloat.Zero);
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public float CallOnce(WPos p) => Call(new(p))[0];
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static DistFn operator |(DistFn a, DistFn b) => new(p => VV.Min(a.Call(p), b.Call(p)));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static DistFn operator &(DistFn a, DistFn b) => new(p => VV.Max(a.Call(p), b.Call(p)));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static DistFn operator -(DistFn a) => a.Inverted();
+}
+
+public readonly record struct GoalFn(Func<WVec, VFloat> Call)
+{
+    public static GoalFn Empty => new(_ => VFloat.Zero);
+}
+
+public readonly record struct PointTest(Func<WVec, VBool> Call)
+{
+    public static PointTest Never => new(_ => VBool.Zero);
+    public static PointTest Always => new(_ => VBool.AllBitsSet);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static PointTest operator |(PointTest a, PointTest b) => new(p => a.Call(p) | b.Call(p));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static PointTest operator &(PointTest a, PointTest b) => new(p => a.Call(p) & b.Call(p));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static PointTest operator ^(PointTest a, PointTest b) => new(p => a.Call(p) ^ b.Call(p));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public PointTest Inverted()
+    {
+        var call = Call;
+        return new(p => ~call(p));
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public PointTest Inverted(bool inverted) => inverted ? Inverted() : this;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public RayTest AtDestination()
+    {
+        var call = Call;
+        return new((_, to) => call(to));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool CallOnce(WPos p) => Call(new(p))[0] != 0;
+}
+
+public readonly record struct RayTest(Func<WVec, WVec, VBool> Call)
+{
+    public static RayTest Never => new((_, _) => VBool.Zero);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static RayTest operator |(RayTest a, RayTest b) => new((from, to) => a.Call(from, to) | b.Call(from, to));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool CallOnce(WPos from, WPos to) => Call(new(from), new(to))[0] != 0;
+}
 
 #pragma warning disable CA1708 // bug
 public static class VectorExtensions
@@ -35,43 +123,8 @@ public static class VectorExtensions
         public static VBool operator >(VFloat a, float b) => VV.GreaterThan(a, VV.Create(b));
     }
 
-    extension(PointTest _)
-    {
-        public static PointTest Never => _ => VBool.Zero;
-        public static PointTest Always => _ => VBool.AllBitsSet;
-
-        public static PointTest operator |(PointTest a, PointTest b) => p => a(p) | b(p);
-        public static PointTest operator &(PointTest a, PointTest b) => p => a(p) & b(p);
-        public static PointTest operator ^(PointTest a, PointTest b) => p => a(p) ^ b(p);
-    }
-
     extension<T>(Vector<T> mask)
     {
         public Vector<U> WithValue<U>(Vector<U> values) => mask.As<T, U>() & values;
-    }
-
-    extension(DistFn sd)
-    {
-        public DistFn Inverted() => p => -sd(p);
-        public DistFn Inverted(bool inverted) => inverted ? Inverted(sd) : sd;
-
-        public DistFn Grow(float value) => p => sd(p) - value;
-        public DistFn Shrink(float value) => p => sd(p) + value;
-
-        public PointTest Discretize() => p => sd(p) < VFloat.Zero;
-
-        public float CallOnce(WPos p) => sd(new(p))[0];
-
-        public static DistFn operator |(DistFn a, DistFn b) => p => VV.Min(a(p), b(p));
-        public static DistFn operator &(DistFn a, DistFn b) => p => VV.Max(a(p), b(p));
-        public static DistFn operator -(DistFn a) => p => -a(p);
-    }
-
-    extension(PointTest st)
-    {
-        public PointTest Inverted() => p => ~st(p);
-        public PointTest Inverted(bool inverted) => inverted ? Inverted(st) : st;
-
-        public bool CallOnce(WPos p) => st(new(p))[0] != 0;
     }
 }

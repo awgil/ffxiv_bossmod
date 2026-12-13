@@ -147,7 +147,9 @@ public sealed class AIHints
 
     public class GoalList : List<(GoalFn, string?)>
     {
-        public void AddSimple(PointTest fun, float value) => Add(p => fun(p).WithValue(VV.Create(value)));
+        public void AddSimple(PointTest fun, float value) => AddSimple(fun.Call, value);
+        public void AddSimple(Func<WVec, VBool> fun, float value) => Add(p => fun(p).WithValue(VV.Create(value)));
+        public void Add(Func<WVec, VFloat> f) => Add(new GoalFn(f));
 #if DEBUG
         public void Add(GoalFn f) => Add((f, new StackFrame(1, true).ToString()));
 #else
@@ -301,6 +303,7 @@ public sealed class AIHints
     public void InteractWithOID(WorldState ws, uint oid) => InteractWithTarget = ws.Actors.FirstOrDefault(a => a.OID == oid && a.IsTargetable);
     public void InteractWithOID<OID>(WorldState ws, OID oid) where OID : Enum => InteractWithOID(ws, (uint)(object)oid);
 
+    public void AddForbiddenZone(Func<WVec, VFloat> containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source));
     public void AddForbiddenZone(DistFn containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source));
     public void AddForbiddenZone(Sdf sdf, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((sdf, activation, source));
     public void AddForbiddenZone(AOEShape shape, WPos origin, Angle rot = new(), DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((shape.GetSdf(origin, rot), activation, source));
@@ -420,14 +423,14 @@ public sealed class AIHints
     public static GoalFn GoalSingleTarget(WPos target, float radius, float weight = 1)
     {
         var effrsq = radius * radius;
-        return p => VV.ConditionalSelect((p - target).LengthSq() <= effrsq, VV.Create(weight), VFloat.Zero);
+        return new(p => VV.ConditionalSelect((p - target).LengthSq() <= effrsq, VV.Create(weight), VFloat.Zero));
     }
     public GoalFn GoalSingleTarget(Actor target, Actor player, ActorState actorState, float range, float weight = 1)
     {
         var f = GoalSingleTarget(target.Position, range + target.HitboxRadius + 0.5f, weight);
         var g = FollowTarget(target, player, actorState, range);
 
-        return p => f(p) + g(p);
+        return new(p => f.Call(p) + g.Call(p));
     }
 
     public static GoalFn GoalSingleTarget(WPos target, Angle rotation, Positional positional, float radius, float cushion = 0)
@@ -439,7 +442,7 @@ public sealed class AIHints
         var targetDir = rotation.ToDirection();
         var cushionThreshold = cushion * MathF.Sqrt(2);
 
-        return p =>
+        return new(p =>
         {
             var offset = p - target;
             var lsq = offset.LengthSq();
@@ -460,14 +463,14 @@ public sealed class AIHints
                 VFloat.Zero,
                 VV.ConditionalSelect(inPositional, VV.Create(2f), VFloat.One)
             );
-        };
+        });
     }
     public GoalFn GoalSingleTarget(Actor target, Positional positional, Actor player, ActorState actorState, float range = 3, float cushion = 0)
     {
         var f = GoalSingleTarget(target.Position, target.Rotation, positional, range + target.HitboxRadius + 0.5f, cushion);
         var g = FollowTarget(target, player, actorState, range);
 
-        return new(p => f(p) + g(p));
+        return new(p => f.Call(p) + g.Call(p));
     }
 
     GoalFn FollowTarget(Actor target, Actor player, ActorState actorState, float maxRange)
@@ -484,7 +487,7 @@ public sealed class AIHints
             }
         }
 
-        return _ => VFloat.Zero;
+        return new(_ => VFloat.Zero);
     }
 
     // simple goal zone that returns number of targets in aoes; note that performance is a concern for these functions, and perfection isn't required, so eg they ignore forbidden targets, etc
@@ -492,16 +495,16 @@ public sealed class AIHints
     {
         var tt = targets.ToList();
 
-        return p =>
+        return new(p =>
         {
             var circles = ShapeDistance.CircleMulti(p, range);
             var counter = VFloat.Zero;
 
             foreach (var t in tt)
-                counter += (circles(new(t.pos)) < t.radius).WithValue(VFloat.One);
+                counter += (circles.Call(new(t.pos)) < t.radius).WithValue(VFloat.One);
 
             return counter;
-        };
+        });
     }
 
     public GoalFn GoalAOECircle(float radius) => GoalAOECircle(PriorityTargets.Select(e => (e.Actor.Position, e.Actor.HitboxRadius)), radius);
@@ -514,7 +517,7 @@ public sealed class AIHints
         var effRange = radius + primaryTarget.HitboxRadius;
         var effRsq = effRange * effRange;
 
-        return p =>
+        return new(p =>
         {
             var toTarget = new WVec(aimPoint) - p;
             var lenSq = toTarget.LengthSq();
@@ -524,10 +527,10 @@ public sealed class AIHints
             var counter = VFloat.Zero;
 
             foreach (var t in targets)
-                counter += (cones(new(t.pos)) < t.radius).WithValue(VFloat.One);
+                counter += (cones.Call(new(t.pos)) < t.radius).WithValue(VFloat.One);
 
             return VV.ConditionalSelect(lenSq > effRsq, VFloat.Zero, counter);
-        };
+        });
     }
 
     public GoalFn GoalAOERect(Actor primaryTarget, float lenFront, float halfWidth, float lenBack = 0)
@@ -537,7 +540,7 @@ public sealed class AIHints
         var effRange = lenFront + primaryTarget.HitboxRadius;
         var effRsq = effRange * effRange;
 
-        return p =>
+        return new(p =>
         {
             var toTarget = new WVec(aimPoint) - p;
             var lenSq = toTarget.LengthSq();
@@ -547,10 +550,10 @@ public sealed class AIHints
             var counter = VFloat.Zero;
 
             foreach (var t in targets)
-                counter += (rects(new(t.pos)) < t.radius).WithValue(VFloat.One);
+                counter += (rects.Call(new(t.pos)) < t.radius).WithValue(VFloat.One);
 
             return VV.ConditionalSelect(lenSq > effRsq, VFloat.Zero, counter);
-        };
+        });
     }
 
     // combined goal zone: returns 'aoe' priority if targets hit are at or above minimum, otherwise returns 'single-target' priority
@@ -560,9 +563,9 @@ public sealed class AIHints
             return singleTarget; // assume aoe is never efficient, so don't bother
         return new(p =>
         {
-            var aoeTargets = aoe(p) - minAOETargets;
+            var aoeTargets = aoe.Call(p) - minAOETargets;
 
-            return VV.ConditionalSelect(aoeTargets >= 0, aoeTargets + minAOETargets, singleTarget(p));
+            return VV.ConditionalSelect(aoeTargets >= 0, aoeTargets + minAOETargets, singleTarget.Call(p));
         });
     }
 
@@ -570,19 +573,19 @@ public sealed class AIHints
     public static GoalFn GoalProximity(WPos destination, float maxDistance, float maxWeight)
     {
         var invDist = 1.0f / maxDistance;
-        return p =>
+        return new(p =>
         {
             var dist = (p - destination).Length();
             var weight = 1 - VV.Clamp(dist * invDist, VFloat.Zero, VFloat.One);
             return weight * maxWeight;
-        };
+        });
     }
 
     public GoalFn PullTargetToLocation(Actor target, WPos destination, Actor player, float gcd, float destRadius = 2, bool greed = true)
     {
         var enemy = FindEnemy(target);
         if (enemy == null)
-            return _ => VFloat.Zero;
+            return new(_ => VFloat.Zero);
 
         var adjRange = enemy.TankDistance + target.HitboxRadius + player.HitboxRadius;
         var dirToGoal = destination - target.Position;
@@ -601,6 +604,6 @@ public sealed class AIHints
         }
 
         var sh = ShapeDistance.PrecisePosition(target.Position + dirToGoal.Normalized() * distToGoal, new(0, 1), PathfindMapBounds.MapResolution, player.Position, 0.1f);
-        return p => VV.ConditionalSelect(sh(p) >= VFloat.Zero, VV.Create(15f), VFloat.Zero);
+        return new(p => VV.ConditionalSelect(sh.Call(p) >= VFloat.Zero, VV.Create(15f), VFloat.Zero));
     }
 }

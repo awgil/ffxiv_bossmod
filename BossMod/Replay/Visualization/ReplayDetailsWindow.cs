@@ -601,7 +601,7 @@ class ReplayDetailsWindow : UIWindow
         _debugModule ??= new(new(
             Bmm.WorldState,
             new Actor(1, 0xFFFFFFFF, -1, 0, "", 0, ActorType.None, Class.None, 0, new()),
-            (BossModuleRegistry.Info)Activator.CreateInstance(typeof(BossModuleRegistry.Info), BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(GenericDrawModule), typeof(GenericDrawModuleState)], null)!
+            (BossModuleRegistry.Info)Activator.CreateInstance(typeof(BossModuleRegistry.Info), BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(GenericDrawModule), typeof(GenericDrawModuleStates)], null)!
         ));
         _debugModule?.Update();
     }
@@ -674,9 +674,9 @@ class ReplayDetailsWindow : UIWindow
     }
 }
 
-class GenericDrawModuleState : StateMachineBuilder
+class GenericDrawModuleStates : StateMachineBuilder
 {
-    public GenericDrawModuleState(BossModule module) : base(module)
+    public GenericDrawModuleStates(BossModule module) : base(module)
     {
         TrivialPhase().Raw.Update = () => false;
     }

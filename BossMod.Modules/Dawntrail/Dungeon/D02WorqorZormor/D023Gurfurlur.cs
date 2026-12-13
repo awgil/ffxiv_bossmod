@@ -206,7 +206,7 @@ class WindswrathLong(BossModule module) : Components.KnockbackFromCastTarget(mod
                 var offset = p - so;
                 offset += offset.Normalized() * sd;
                 var adj = so + offset;
-                return safe(adj);
+                return safe.Call(adj);
             }
             hints.AddForbiddenZone(combined, s.Activation);
         }

@@ -302,7 +302,7 @@ class P2SinboundHoly(BossModule module) : Components.UniformStackSpread(module, 
             // before first cast, ignore master's movements
             var moveDir = NumCasts > 0 ? master.LastFrameMovement.Normalized() : default;
             var capsule = ShapeDistance.Capsule(master.Position + 2 * moveDir, moveDir, 4, 1.5f);
-            hints.AddForbiddenZone(p => -capsule(p), DateTime.MaxValue);
+            hints.AddForbiddenZone(p => -capsule.Call(p), DateTime.MaxValue);
         }
 
         // note: other hints have to be 'later' than immediate (to make getting out of voidzones higher prio), but 'earlier' than stack-with-healer:

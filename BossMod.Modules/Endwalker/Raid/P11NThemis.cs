@@ -94,10 +94,10 @@ class DismissalRuling(BossModule module, AID aid) : Components.KnockbackFromCast
     public override PointTest DestinationUnsafe(int slot, Actor actor)
     {
         var center = Module.Center;
-        VBool wall(WVec p) => VV.GreaterThan((p - center).Length(), new VFloat(MaxLanding));
+        PointTest wall = new((p) => VV.GreaterThan((p - center).Length(), new VFloat(MaxLanding)));
         if (Module.FindComponent<DarkAndLight>()?.Sigil(slot) is not var (c, r))
             return wall;
-        return p => wall(p) | VV.GreaterThan((p - c).Length(), new VFloat(r - 0.5f));
+        return new(p => wall.Call(p) | VV.GreaterThan((p - c).Length(), new VFloat(r - 0.5f)));
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)

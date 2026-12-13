@@ -120,7 +120,7 @@ class Barrier(BossModule module) : BossComponent(module)
             {
                 var (center, orient) = GetBarrierPosition(i);
                 var rect = ShapeDistance.Rect(center, orient, 3, 3, 1);
-                hints.TemporaryObstacles.Add(p => rect(p) - 0.5f); // player hitbox
+                hints.TemporaryObstacles.Add(new(p => rect.Call(p) - 0.5f)); // player hitbox
             }
         }
     }

@@ -100,11 +100,8 @@ class EraseGravity : Components.StandardAOEs
         var zones = Casters.Select(c => ShapeDistance.Circle(c.CastInfo!.LocXZ, 4)).ToList();
         if (zones.Count > 0)
         {
-            var union = ShapeDistance.Union(zones);
-            if (shouldLevitate)
-                hints.AddForbiddenZone(p => -union(p), Module.CastFinishAt(Casters[0].CastInfo));
-            else
-                hints.AddForbiddenZone(p => union(p), Module.CastFinishAt(Casters[0].CastInfo));
+            var union = ShapeDistance.Union(zones).Inverted(shouldLevitate);
+            hints.AddForbiddenZone(union, Module.CastFinishAt(Casters[0].CastInfo));
         }
     }
 }

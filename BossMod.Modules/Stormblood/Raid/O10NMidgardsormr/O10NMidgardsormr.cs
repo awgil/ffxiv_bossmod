@@ -294,7 +294,7 @@ class ThinIce(BossModule module) : Components.Knockback(module, ignoreImmunes: t
         {
             var dir = (p - from).Normalized();
             var land = from + dir * VV.Min(VV.Create(dist), CalculateDistance(from, dir));
-            return isUnsafe(WVec.Select((p - from).LengthSq() < 1f, from, land));
+            return isUnsafe.Call(WVec.Select((p - from).LengthSq() < 1f, from, land));
         }), WorldState.CurrentTime);
     }
 }

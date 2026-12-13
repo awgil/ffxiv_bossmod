@@ -370,7 +370,6 @@ public abstract class Basexan<AID, TraitID, TValues>(RotationModuleManager manag
 
     protected void GoalZoneCombined(in IStrategyCommon strategy, float range, GoalFn fAoe, AID firstUnlockedAoeAction, int minAoe, float? maximumActionRange = null)
     {
-        var a = strategy.AOE;
         var (_, positional, imminent, _) = Hints.RecommendedPositional;
 
         if (!strategy.AOE.AOEOk() || !Unlocked(firstUnlockedAoeAction))

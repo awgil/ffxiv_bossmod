@@ -143,7 +143,6 @@ class LightDark(BossModule module) : BossComponent(module)
     {
         if (_playerStates[slot].Color == Color.None)
         {
-            var ctr = Arena.Center;
             var anyPoly = ShapeDistance.Union([
                 ShapeDistance.Polygon(default, default, D99TheFinalVerse.DarkShape),
                 ShapeDistance.Polygon(default, default, D99TheFinalVerse.LightShape)
@@ -242,14 +241,12 @@ class DrainAether(BossModule module) : Components.CastCounterMulti(module, [AID.
             {
                 // avoid moving into other zone
                 var badShape = LightDark.OppositeColorShape(nextColor);
-                var ctr = Arena.Center;
                 hints.AddForbiddenZone(ShapeDistance.Polygon(default, default, badShape), deadline.AddSeconds(-1));
             }
             else
             {
                 // move to correct zone
                 var targetShape = LightDark.ColorShape(nextColor);
-                var ctr = Arena.Center;
                 hints.AddForbiddenZone(ShapeDistance.Polygon(default, default, targetShape).Inverted(), deadline.AddSeconds(-1));
             }
         }

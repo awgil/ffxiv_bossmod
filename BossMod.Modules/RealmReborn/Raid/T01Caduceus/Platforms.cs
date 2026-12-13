@@ -94,10 +94,10 @@ class Platforms(BossModule module) : BossComponent(module)
 
         VFloat blockedArea(WVec p)
         {
-            var res = -platforms(p);
+            var res = -platforms.Call(p);
             foreach (var (e, f) in HighEdges.Zip(HighEdgeShapes))
                 if (actor.PosRot.Y + 0.1f < PlatformHeights[e.upper])
-                    res = VV.Min(res, f(p));
+                    res = VV.Min(res, f.Call(p));
             return res;
         }
         hints.AddForbiddenZone(blockedArea);

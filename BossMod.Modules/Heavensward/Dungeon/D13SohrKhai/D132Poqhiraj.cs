@@ -30,7 +30,7 @@ class Touchdown(BossModule module) : Components.StandardAOEs(module, AID.Touchdo
 class GallopLine(BossModule module) : Components.StandardAOEs(module, AID.GallopLine, new AOEShapeRect(40, 1));
 class GallopKnockback(BossModule module) : Components.KnockbackFromCastTarget(module, AID.GallopKnockback, 10, shape: new AOEShapeRect(6.5f, 20), kind: Kind.DirForward, stopAtWall: true)
 {
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => p => ~p.X.AlmostEqual(400, 5);
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => new(p => ~p.X.AlmostEqual(400, 5));
 }
 class BurningBright(BossModule module) : Components.BaitAwayCast(module, AID.BurningBright, new AOEShapeRect(26, 3), endsOnCastEvent: false);
 class CloudCall(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCircle(8), (uint)IconID.CloudCall, AID.CloudCall, 4.1f, true);

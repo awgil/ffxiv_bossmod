@@ -170,8 +170,8 @@ class CosmicKissKnockback(BossModule module) : Components.KnockbackFromCastTarge
             if (!IsImmune(slot, src.Activation))
             {
                 var inv = ShapeDistance.InvertedRect(Arena.Center, default(Angle), 20, 20, 20);
-                var rects = Module.FindComponent<ChaoticUndercurrent>()!.ActiveAOEs(slot, actor).Select(a => (DistFn)a.Distance).ToList();
-                var rect = rects.Count > 0 ? ShapeDistance.Union(rects) : _ => VV.Create(float.MaxValue);
+                var rects = Module.FindComponent<ChaoticUndercurrent>()!.ActiveAOEs(slot, actor).Select(a => a.DistV).ToList();
+                var rect = ShapeDistance.Union(rects);
 
                 var orig = src.Origin;
                 var center = Arena.Center;
@@ -179,7 +179,7 @@ class CosmicKissKnockback(BossModule module) : Components.KnockbackFromCastTarge
                 {
                     var dir = (p - orig).Normalized();
                     var proj = p + dir * 13;
-                    return VV.LessThan(inv(proj), VFloat.Zero) | VV.LessThan(rect(proj), VFloat.Zero);
+                    return VV.LessThan(inv.Call(proj), VFloat.Zero) | VV.LessThan(rect.Call(proj), VFloat.Zero);
                 }), src.Activation);
             }
         }

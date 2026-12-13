@@ -350,12 +350,12 @@ class AlluringOrder(BossModule module) : Components.StatusDrivenForcedMarch(modu
         VFloat marchUnsafe(WVec playerPos)
         {
             var pos = playerPos;
-            var dist = arenaBounds(pos);
+            var dist = arenaBounds.Call(pos);
 
             foreach (var s in PendingMoves)
             {
                 pos += new WVec(24 * s.dir.ToDirection());
-                dist = VV.Min(dist, arenaBounds(pos));
+                dist = VV.Min(dist, arenaBounds.Call(pos));
             }
             return dist;
         }

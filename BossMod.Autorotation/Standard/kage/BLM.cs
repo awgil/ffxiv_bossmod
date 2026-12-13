@@ -202,6 +202,11 @@ public sealed class KageBLM(RotationModuleManager manager, Actor player) : KageS
             if (NoTargetSince == default)
                 NoTargetSince = World.CurrentTime;
             Downtime(strategy.Downtime.Value);
+            ForceBuff(strategy.Manafont, AID.Manafont, 70, InFire);
+            ForceBuff(strategy.Amplifier, AID.Amplifier, 60, InFire || InIce);
+            ForceBuff(strategy.LeyLines, AID.LeyLines, 55, !InLeyLines && SelfStatusLeft(SID.LeyLines) == 0);
+            ForceBuff(strategy.Triplecast, AID.Triplecast, 50, !Instant);
+            ForceBuff(strategy.Swiftcast, ClassShared.AID.Swiftcast, 49, !Instant);
             return;
         }
         NoTargetSince = default;

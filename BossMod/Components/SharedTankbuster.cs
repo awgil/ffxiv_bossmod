@@ -62,10 +62,7 @@ public class GenericSharedTankbuster(BossModule module, Enum? aid, AOEShape shap
         if (Source != null && Target != null && Target != actor)
         {
             var shape = OriginAtTarget ? Shape.Distance(Target.Position, Target.Rotation) : Shape.Distance(Source.Position, Angle.FromDirection(Target.Position - Source.Position));
-            if (actor.Role == Role.Tank && IsShared)
-                hints.AddForbiddenZone(p => -shape(p), Activation);
-            else
-                hints.AddForbiddenZone(shape, Activation);
+            hints.AddForbiddenZone(shape.Inverted(actor.Role == Role.Tank && IsShared), Activation);
         }
     }
 

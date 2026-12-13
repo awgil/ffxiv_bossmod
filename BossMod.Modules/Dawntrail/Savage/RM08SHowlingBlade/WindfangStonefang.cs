@@ -108,9 +108,6 @@ class WindfangStonefangAI(BossModule module) : BossComponent(module)
         var partnerShape = ShapeDistance.Cone(Module.PrimaryActor.Position, 12, Module.PrimaryActor.AngleTo(closestPartner), 15.Degrees());
 
         if (_ws.Activation < WorldState.FutureTime(0.5f))
-        {
-            var stack = _ws.Stack;
-            hints.AddForbiddenZone(p => stack ? -partnerShape(p) : partnerShape(p), _ws.Activation);
-        }
+            hints.AddForbiddenZone(partnerShape.Inverted(_ws.Stack), _ws.Activation);
     }
 }

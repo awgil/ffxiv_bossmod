@@ -501,7 +501,8 @@ sealed unsafe class WorldStateGameSync(
             {
                 ref var eff = ref aeh->IncomingEffects[i];
                 ref var prev = ref act.IncomingEffects[i];
-                if ((prev.GlobalSequence, prev.TargetIndex) != (eff.GlobalSequence != 0 ? (eff.GlobalSequence, eff.TargetIndex) : (0, 0)))
+                (uint, int) cur = eff.GlobalSequence != 0 ? (eff.GlobalSequence, eff.TargetIndex) : (0, 0);
+                if ((prev.GlobalSequence, prev.TargetIndex) != cur)
                 {
                     var effects = new ActionEffects();
                     for (var j = 0; j < ActionEffects.MaxCount; ++j)

@@ -50,7 +50,7 @@ class Ex4IfritAICommon(BossModule module) : BossComponent(module)
     {
         // avoid non-baiters (TODO: should this be done by eruption component itself?)
         if (_eruption != null)
-            foreach (var (i, p) in Raid.WithSlot().ExcludedFromMask(_eruption.Baiters))
+            foreach (var (_, p) in Raid.WithSlot().ExcludedFromMask(_eruption.Baiters))
                 hints.AddForbiddenZone(ShapeDistance.Circle(p.Position, ((AOEShapeCircle)_eruption.Shape).Radius));
     }
 

@@ -126,7 +126,7 @@ class T01AI(BossModule module) : BossComponent(module)
     {
         // TODO do we still need to avoid borders
         //Func<WPos, float> nonAllowedPlatforms = p => -allowedPlatforms.SetBits().Min(platform => Platforms.PlatformShapes[platform](p)) - 1; // inverse union of allowed, slightly reduced to avoid standing on borders
-        VFloat invAllowed(WVec p) => -Platforms.PlatformShapes[platform](p); // inverted and slightly reduced
+        VFloat invAllowed(WVec p) => -Platforms.PlatformShapes[platform].Call(p); // inverted and slightly reduced
         hints.AddForbiddenZone(invAllowed, DateTime.MaxValue);
     }
 }

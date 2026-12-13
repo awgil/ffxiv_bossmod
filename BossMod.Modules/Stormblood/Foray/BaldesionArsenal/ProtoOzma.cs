@@ -148,7 +148,7 @@ class ShootingStar(BossModule module) : Components.KnockbackFromCastTarget(modul
             {
                 var dir = (p - ov).Normalized();
                 var proj = p + dir * s.Distance;
-                return Vector.LessThan(rect(proj), VFloat.Zero);
+                return Vector.LessThan(rect.Call(proj), VFloat.Zero);
             }), s.Activation);
             break;
         }

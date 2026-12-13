@@ -139,6 +139,9 @@ public sealed class KageWHM(RotationModuleManager manager, Actor player) : KageS
         {
             if (Player.InCombat && strategy.LilyDowntime.Value == LilyDowntimeStrategy.Spend && CanSpendLily(strategy))
                 PushGCD(LilySpell, Player, 10);
+            ForceBuff(strategy.PresenceOfMind, AID.PresenceOfMind, 50);
+            ForceBuff(strategy.Assize, AID.Assize, 40);
+            ForceBuff(strategy.Lucid, ClassShared.AID.LucidDreaming, 20);
             return;
         }
 

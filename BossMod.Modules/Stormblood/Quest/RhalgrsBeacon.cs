@@ -78,7 +78,7 @@ class Gunblade(BossModule module) : Components.Knockback(module, AID.Gunblade, s
         {
             var direction = (pos - caster.Position).Normalized();
             var projected = pos + 10 * direction;
-            return combined(projected);
+            return combined.Call(projected);
         }
 
         hints.AddForbiddenZone(projectedDist, Module.CastFinishAt(caster.CastInfo));

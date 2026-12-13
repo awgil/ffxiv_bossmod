@@ -157,14 +157,7 @@ public class InvertibleVoidzone(BossModule module, float radius, Func<BossModule
         if (shapes.Count == 0)
             return;
 
-        var shh = ShapeDistance.Union(shapes);
-
-        VFloat distance(WVec p)
-        {
-            var dist = shh(p);
-            return Inverted ? -dist : dist;
-        }
-        hints.AddForbiddenZone(distance, InvertResolveAt);
+        hints.AddForbiddenZone(ShapeDistance.Union(shapes).Inverted(Inverted), InvertResolveAt);
     }
 
     // TODO: reconsider - draw foreground circles instead?

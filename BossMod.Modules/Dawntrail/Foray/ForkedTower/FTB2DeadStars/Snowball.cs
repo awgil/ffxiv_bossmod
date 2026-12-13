@@ -57,7 +57,7 @@ class SnowBoulder(BossModule module) : Components.CastCounter(module, AID.SnowBo
             if (assigned)
                 allowed = true;
 
-            if (c.ShapeFn(new(actor.Position))[0] < 0)
+            if (c.ShapeFn.CallOnce(actor.Position) < 0)
             {
                 inside = true;
                 if (!assigned)
@@ -76,7 +76,7 @@ class SnowBoulder(BossModule module) : Components.CastCounter(module, AID.SnowBo
         if (_charges.Count(c => IsAssigned(slot, c)) > 1)
         {
             var anyCharge = ShapeDistance.Union([.. _charges.Select(c => c.ShapeFn)]);
-            hints.AddForbiddenZone(p => -anyCharge(p), _charges[0].Activation);
+            hints.AddForbiddenZone(anyCharge.Inverted(), _charges[0].Activation);
             return;
         }
 
@@ -84,7 +84,7 @@ class SnowBoulder(BossModule module) : Components.CastCounter(module, AID.SnowBo
         {
             var shape = c.ShapeFn;
             var isAssigned = IsAssigned(slot, c);
-            hints.AddForbiddenZone(p => isAssigned ? -shape(p) : shape(p), c.Activation);
+            hints.AddForbiddenZone(shape.Inverted(isAssigned), c.Activation);
         }
     }
 
