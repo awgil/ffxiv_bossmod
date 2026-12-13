@@ -189,6 +189,11 @@ public sealed class KagePCT(RotationModuleManager manager, Actor player) : KageS
         {
             if (Player.InCombat && strategy.Motifs.Value != MotifStrategy.Delay)
                 Motifs(true, null);
+            ForceBuff(strategy.Swiftcast, ClassShared.AID.Swiftcast, 80, !SwiftcastUp);
+            ForceBuff(strategy.Palette, AID.SubtractivePalette, 70, UsePalette(strategy.Palette.Value));
+            ForceBuff(strategy.Starry, AID.StarryMuse, 68, LandscapeDrawn);
+            ForceBuff(strategy.Striking, AID.StrikingMuse, 58, WeaponDrawn && HammerTime == 0);
+            ForceBuff(strategy.Lucid, ClassShared.AID.LucidDreaming, 20);
             return;
         }
 

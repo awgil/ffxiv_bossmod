@@ -230,7 +230,11 @@ public sealed class KageVPR(RotationModuleManager manager, Actor player) : KageS
         }
 
         if (target == null)
+        {
+            ForceBuff(strategy.Ire, AID.SerpentsIre, 40);
+            ForceBuff(strategy.TrueNorth, ClassShared.AID.TrueNorth, 20, SelfStatusLeft(ClassShared.SID.TrueNorth) == 0);
             return;
+        }
 
         IreWanted = IreStrat switch
         {

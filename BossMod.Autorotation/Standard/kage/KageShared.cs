@@ -379,6 +379,13 @@ public abstract class KageShared<TStrategy>(RotationModuleManager manager, Actor
         return MathF.Max(def.ReadyIn(World.Client.Cooldowns, World.Client.DutyActions), World.Client.AnimationLock) + def.TotalDuration + AnimLockDelay <= GCD;
     }
 
+    protected static bool ForcedByPlan(in Track<OffensiveStrategy> track) => track.Value == OffensiveStrategy.Force && track.ExpireIn < float.MaxValue;
+
+    protected bool ForcedOGCD<AID>(in Track<OffensiveStrategy> track, AID aid) where AID : Enum => ForcedByPlan(track) && (CanWeave(aid) || GCD == 0 && ReadyIn(aid) <= 0);
+
+    protected bool ForceBuff<AID>(in Track<OffensiveStrategy> track, AID aid, int priority, bool usable = true) where AID : Enum
+        => usable && Player.InCombat && ForcedOGCD(track, aid) && PushOGCD(aid, Player, priority);
+
     protected int ChargesLeft<AID>(AID aid) where AID : Enum
     {
         if (!Unlocked(aid) || ActionDefinitions.Instance.Spell(aid) is not { } def)

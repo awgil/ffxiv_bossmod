@@ -210,7 +210,10 @@ public sealed class KageMCH(RotationModuleManager manager, Actor player) : KageS
         }
 
         if (target == null)
+        {
+            ForceBuff(strategy.Stabilizer, AID.BarrelStabilizer, 60, FMFLeft == 0 && HyperchargedLeft == 0);
             return;
+        }
 
         LowTarget = !TimeToKill.IsBossTier(Bossmods.ActiveModule, Hints, target.Actor) && !TimeToKill.WillLive(target.Actor, 8);
         UseBioblaster = AOEMode && Unlocked(AID.Bioblaster) && BioblasterAllowed(target);
