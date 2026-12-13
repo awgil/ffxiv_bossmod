@@ -87,4 +87,15 @@ class D072AnthraciteStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "CerQ, Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834, NameID = 12853)]
-public class D072Anthracite(ModuleInit init) : BossModule(init, new(-130, -57), new ArenaBoundsRect(15, 20));
+public class D072Anthracite(ModuleInit init) : BossModule(init, new(-130, -51), PillarBounds)
+{
+    private static readonly ArenaBoundsCustom PillarBounds = BuildBounds();
+
+    private static ArenaBoundsCustom BuildBounds()
+    {
+        PolygonClipper.Operand pillars = new();
+        foreach (var c in (WDir[])[new(-12, 6), new(-6, -12), new(6, 12), new(12, -6)])
+            pillars.AddContour(CurveApprox.Circle(3.3f, 0.05f).Select(p => p + c));
+        return new(18, new PolygonClipper().Difference(new(CurveApprox.Rect(new(18, 0), new(0, 18))), pillars));
+    }
+}

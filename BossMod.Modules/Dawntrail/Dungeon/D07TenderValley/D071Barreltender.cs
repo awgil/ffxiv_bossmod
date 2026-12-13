@@ -73,4 +73,4 @@ class D071BarreltenderStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "CerQ, Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834, NameID = 12889)]
-public class D071Barreltender(ModuleInit init) : BossModule(init, new(-65, 470), new ArenaBoundsRect(17, 15.5f));
+public class D071Barreltender(ModuleInit init) : BossModule(init, new(-65, 470), new ArenaBoundsSquare(20));
