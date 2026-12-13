@@ -283,7 +283,7 @@ class Drains(BossModule module) : BossComponent(module)
             return;
 
         var zunion = ShapeDistance.Union(zones);
-        hints.AddForbiddenZone(p => -zunion(p), activation);
+        hints.AddForbiddenZone(p => -zunion.Call(p), activation);
     }
 }
 

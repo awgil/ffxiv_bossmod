@@ -5,10 +5,8 @@ public abstract class GenericAOEs(BossModule module, Enum? aid = default, string
 {
     public record struct AOEInstance(AOEShape Shape, WPos Origin, Angle Rotation = default, DateTime Activation = default, uint Color = 0, bool Risky = true, bool Inverted = false)
     {
-        public readonly VFloat Distance(WVec pos) => Shape.Distance(Origin, Rotation).Inverted(Inverted)(pos);
-
-        // type constrained alias so we don't need to explicitly cast when calling AddForbiddenZone
-        public readonly DistFn DistV => Distance;
+        public readonly VFloat Distance(WVec pos) => Shape.Distance(Origin, Rotation).Inverted(Inverted).Call(pos);
+        public readonly DistFn DistV => new(Distance);
 
         public readonly bool Check(WPos p) => Distance(p) < 0;
         public readonly float Distance(WPos p) => Distance(new WVec(p))[0];

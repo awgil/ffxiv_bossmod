@@ -158,7 +158,7 @@ class GhostlyGuise(BossModule module) : Components.GenericAOEs(module)
     {
         var (risky, activation) = PlatformState(slot);
         if (_activated && !risky && _safeZones != null)
-            hints.AddForbiddenZone(_safeZones, activation);
+            hints.AddForbiddenZone(_safeZones.Value, activation);
         else
             base.AddAIHints(slot, actor, assignment, hints);
     }

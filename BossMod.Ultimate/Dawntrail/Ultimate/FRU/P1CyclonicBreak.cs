@@ -129,7 +129,7 @@ class P1CyclonicBreakAIDodgeSpreadStack(BossModule module) : BossComponent(modul
         var safeAngles = _forbiddenDirections.NextAllowed(assignedDirection, dodgeCCW);
         var (rangeMin, rangeMax) = _spreadStack.Stacks.Count > 0 ? (4, 10) : assignment is PartyRolesConfig.Assignment.MT or PartyRolesConfig.Assignment.OT or PartyRolesConfig.Assignment.M1 or PartyRolesConfig.Assignment.M2 ? (3, 6) : (7, 15);
         var safeZone = ShapeDistance.DonutSector(_forbiddenDirections.Center, rangeMin, rangeMax, (safeAngles.min + safeAngles.max) * 0.5f, (safeAngles.max - safeAngles.min) * 0.5f);
-        hints.AddForbiddenZone(p => -safeZone(p), _spreadStack.Activation);
+        hints.AddForbiddenZone(p => -safeZone.Call(p), _spreadStack.Activation);
 
         // micro adjusts if activation is imminent
         if (_spreadStack.Activation < WorldState.FutureTime(0.5f))

@@ -299,7 +299,7 @@ class P2LightRampantAITowers(BossModule module) : BossComponent(module)
                 //var nextSpot = Module.Center + BaitOffset * _puddles.PrevBaitOffset[slot].Normalized().Rotate(-45.Degrees());
                 //hints.AddForbiddenZone(ShapeDistance.InvertedCircle(nextSpot, 3));
                 var shape = ShapeDistance.DonutSector(Module.Center, BaitOffset - 1, BaitOffset + 2, Angle.FromDirection(_puddles.PrevBaitOffset[slot]) - 45.Degrees(), 30.Degrees());
-                hints.AddForbiddenZone(p => -shape(p), DateTime.MaxValue);
+                hints.AddForbiddenZone(p => -shape.Call(p), DateTime.MaxValue);
             }
         }
         else
@@ -402,7 +402,7 @@ class P2LightRampantAIOrbs(BossModule module) : BossComponent(module)
             hints.AddForbiddenZone(ShapeDistance.Circle(Module.Center, 16));
             // ... and close to the aoes
             var cushioned = ShapeDistance.Union([.. _orbs.ActiveCasters.Select(c => ShapeDistance.Circle(c.Position, 13.5f))]);
-            hints.AddForbiddenZone(p => -cushioned(p), DateTime.MaxValue);
+            hints.AddForbiddenZone(p => -cushioned.Call(p), DateTime.MaxValue);
         }
         else if (_orbs.Casters.Any(c => _orbs.Shape.Check(actor.Position, c)))
         {

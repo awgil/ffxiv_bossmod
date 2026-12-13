@@ -361,16 +361,16 @@ public sealed class VeynWAR(RotationModuleManager manager, Actor player) : Rotat
             return;
 
         // ai hints for positioning
-        var goalST = primaryTarget != null ? Hints.GoalSingleTarget(primaryTarget, Player, World.Actors, 3) : null;
+        GoalFn? goalST = primaryTarget != null ? Hints.GoalSingleTarget(primaryTarget, Player, World.Actors, 3) : null;
         var goalAOE = Hints.GoalAOECircle(3);
         var goal = aoeStrategy switch
         {
             AOEStrategy.SingleTarget => goalST,
             AOEStrategy.ForceAOE => goalAOE,
-            _ => goalST != null ? AIHints.GoalCombined(goalST, goalAOE, 3) : goalAOE
+            _ => goalST != null ? AIHints.GoalCombined(goalST.Value, goalAOE, 3) : goalAOE
         };
         if (goal != null)
-            Hints.GoalZones.Add(goal);
+            Hints.GoalZones.Add(goal.Value);
     }
 
     private void QueueGCD(WAR.AID aid, Actor? target, GCDPriority prio)

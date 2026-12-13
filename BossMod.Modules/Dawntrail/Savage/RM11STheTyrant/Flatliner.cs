@@ -19,7 +19,7 @@ class Flatliner(BossModule module) : Components.Knockback(module, AID.Flatliner,
         }
     }
 
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => p => p.InRect(Arena.Center, new WDir(0, 1), 20, 20, 6);
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => new(p => p.InRect(Arena.Center, new WDir(0, 1), 20, 20, 6));
 
     public override IEnumerable<Source> Sources(int slot, Actor actor)
     {
@@ -92,7 +92,7 @@ class ExplosionKnockback(BossModule module) : Components.KnockbackFromCastTarget
     public override PointTest DestinationUnsafe(int slot, Actor actor)
     {
         if (Module.PrimaryActor.CastInfo is { } ci && (AID)ci.Action.ID is AID.ArcadionAvalancheBoss1 or AID.ArcadionAvalancheBoss2 or AID.ArcadionAvalancheBoss3 or AID.ArcadionAvalancheBoss4)
-            return p => p.InRect(ci.LocXZ, ci.Rotation, 40, 0, 40);
+            return new(p => p.InRect(ci.LocXZ, ci.Rotation, 40, 0, 40));
 
         return PointTest.Never;
     }

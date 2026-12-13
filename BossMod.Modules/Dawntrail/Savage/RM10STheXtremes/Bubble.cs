@@ -131,10 +131,8 @@ class BubbleTether(BossModule module) : Components.GenericAOEs(module)
             if (Module.Enemies(OID.WateryGrave).FirstOrDefault() is { } bubble)
             {
                 var clipCone = ShapeDistance.Cone(source.Position, 100, source.AngleTo(bubble), Angle.Asin(8 / (bubble.Position - source.Position).Length()));
-                if (actor == TargetRed)
-                    hints.AddForbiddenZone(p => -clipCone(p), _next);
-                else
-                    hints.AddForbiddenZone(clipCone, _next);
+                var shape = clipCone.Inverted(actor == TargetRed);
+                hints.AddForbiddenZone(shape, _next);
             }
         }
     }

@@ -182,14 +182,14 @@ class Winds : Components.Knockback
             }
     }
 
-    static Func<WVec, VBool> HitsWall(List<(WDir WindDir, WPos Center, float HalfWidth)> walls, WDir windDir) => pos =>
+    static PointTest HitsWall(List<(WDir WindDir, WPos Center, float HalfWidth)> walls, WDir windDir) => new(pos =>
     {
         var any = VBool.Zero;
         foreach (var w in walls)
             if (w.WindDir == windDir)
                 any |= pos.InRect(w.Center, w.WindDir * -50, w.HalfWidth);
         return any;
-    };
+    });
 
     public override void OnStatusGain(Actor actor, in ActorStatus status)
     {

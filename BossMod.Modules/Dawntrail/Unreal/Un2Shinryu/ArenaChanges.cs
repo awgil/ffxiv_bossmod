@@ -13,13 +13,13 @@ class ArenaChanges : BossComponent
     public bool Intact(WPos p) => Math.Abs(p.X) <= 30 && Math.Abs(p.Z) <= 30 && !_broken[TileIndex(Un2Shinryu.TileCenter(p))];
     public bool Cracked(WPos p) => _cracked[TileIndex(Un2Shinryu.TileCenter(p))] && Intact(p);
 
-    public VBool Broken(WVec p)
+    public PointTest Broken => new((p) =>
     {
         Span<int> res = stackalloc int[VBool.Count];
         for (var i = 0; i < VBool.Count; ++i)
             res[i] = Intact(new(p.X[i], p.Z[i])) ? 0 : -1;
         return new(res);
-    }
+    });
 
     public ArenaChanges(BossModule module) : base(module)
     {

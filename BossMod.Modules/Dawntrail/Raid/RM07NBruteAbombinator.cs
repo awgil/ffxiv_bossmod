@@ -264,7 +264,7 @@ class NeoBombarianSpecialKnockback(BossModule module) : Components.KnockbackFrom
 {
     private static readonly WPos _spot = new(100, 83);
 
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => p => ~((VV.Abs(p.X - 100) < 11) & (p.Z > -18) & (p.Z < 28));
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => new(p => ~((VV.Abs(p.X - 100) < 11) & (p.Z > -18) & (p.Z < 28)));
     public override PointTest DestinationOutOfBounds(int slot, Actor actor) => PointTest.Never;
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)

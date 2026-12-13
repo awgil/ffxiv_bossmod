@@ -315,7 +315,7 @@ class LightningExpress(BossModule module) : Components.KnockbackFromCastTarget(m
 class Windpipe(BossModule module) : Components.KnockbackFromCastTarget(module, AID.Windpipe, 19, kind: Kind.DirForward, stopAtWall: true)
 {
     public override IEnumerable<Source> Sources(int slot, Actor actor) => Casters.Select(c => new Source(c.Position, Distance, Module.CastFinishAt(c.CastInfo!), Shape, c.CastInfo!.Rotation + 180.Degrees(), KnockbackKind));
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => pos => pos.InRect(Arena.Center - new WDir(0, 15), new WDir(0, 8), 10);
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => new(pos => pos.InRect(Arena.Center - new WDir(0, 15), new WDir(0, 8), 10));
 
     private const float CrateMargin = 0.75f;
     private readonly CarGeometry? _car = module.FindComponent<CarGeometry>();

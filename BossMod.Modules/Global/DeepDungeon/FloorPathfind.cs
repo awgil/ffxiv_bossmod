@@ -167,7 +167,7 @@ abstract partial class AutoClear : ZoneModule
 
         var rectWidth = 10f;
 
-        _pathfindZones.Add(p => Vector.ConditionalSelect(
+        _pathfindZones.Add(new(p => Vector.ConditionalSelect(
             // align the near side of the goal rect to the grid since we get annoying jittering otherwise
             p.InRect(playerPos, srcToDestCardinal, 10, 100, 100),
             VBool.Zero,
@@ -176,6 +176,6 @@ abstract partial class AutoClear : ZoneModule
                  VBool.AllBitsSet,
                  VBool.Zero
             )
-        ));
+        )));
     }
 }

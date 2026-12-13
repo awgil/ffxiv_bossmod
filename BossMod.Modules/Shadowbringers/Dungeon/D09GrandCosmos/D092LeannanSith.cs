@@ -121,7 +121,7 @@ class DirectSeeding(BossModule module) : BossComponent(module)
             }
             var zone = ShapeDistance.Union(tiledist);
 
-            if (zone(new(actor.Position))[0] > 0)
+            if (zone.CallOnce(actor.Position) > 0)
             {
                 // normally the position of the seed we're carrying will lag behind our actual position in accordance with standard server latency
                 // jumping forces the server to acknowledge our current position (i think???) so we jump as soon as we enter a safe tile and then drop the seed

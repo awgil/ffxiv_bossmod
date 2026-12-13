@@ -425,16 +425,16 @@ public sealed class VeynBRD(RotationModuleManager manager, Actor player) : Rotat
         }
 
         // ai hints for positioning - ladonsbite is the most restrictive generally
-        var goalST = primaryTarget != null ? Hints.GoalSingleTarget(primaryTarget, Player, World.Actors, 3) : null;
-        var goalAOE = primaryTarget != null ? Hints.GoalAOECone(primaryTarget, 12, 45.Degrees()) : null;
+        GoalFn? goalST = primaryTarget != null ? Hints.GoalSingleTarget(primaryTarget, Player, World.Actors, 3) : null;
+        GoalFn? goalAOE = primaryTarget != null ? Hints.GoalAOECone(primaryTarget, 12, 45.Degrees()) : null;
         var goal = aoeStrategy switch
         {
             AOEStrategy.SingleTarget => goalST,
             AOEStrategy.ForceAOE => goalAOE,
-            _ => goalST != null && goalAOE != null ? AIHints.GoalCombined(goalST, goalAOE, 2) : goalAOE
+            _ => goalST != null && goalAOE != null ? AIHints.GoalCombined(goalST.Value, goalAOE.Value, 2) : goalAOE
         };
         if (goal != null)
-            Hints.GoalZones.Add(goal);
+            Hints.GoalZones.Add(goal.Value);
     }
 
     private int NumTargetsHitByLadonsbite(Actor primary) => Hints.NumPriorityTargetsInAOECone(Player.Position, 12, (primary.Position - Player.Position).Normalized(), 45.Degrees());

@@ -289,7 +289,7 @@ class BleedTower(BossModule module) : Components.GenericTowers(module)
         if (zones.Count > 0)
         {
             var zoneUnion = ShapeDistance.Union(zones);
-            hints.AddForbiddenZone(haveTowersToSoak ? p => -zoneUnion(p) : zoneUnion, firstActivation);
+            hints.AddForbiddenZone(zoneUnion.Inverted(haveTowersToSoak), firstActivation);
         }
         if (forbiddenZones.Count > 0)
         {

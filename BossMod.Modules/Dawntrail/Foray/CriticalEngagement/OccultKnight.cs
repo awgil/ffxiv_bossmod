@@ -128,7 +128,7 @@ class BlastKnuckles(BossModule module) : Components.KnockbackFromCastTarget(modu
 
     private DistFn HitByRect() => ShapeDistance.Union([.. _cage.ActiveCasters.Select(c => ShapeDistance.Rect(c.Position, c.Rotation, 60, 0, 4))]);
 
-    public override Func<WVec, VBool> DestinationUnsafe(int slot, Actor actor) => HitByRect().Discretize();
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => HitByRect().Discretize();
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {

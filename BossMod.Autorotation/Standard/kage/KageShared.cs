@@ -301,7 +301,7 @@ public abstract class KageShared<TStrategy>(RotationModuleManager manager, Actor
     {
         var (_, pos, imminent, _) = Hints.RecommendedPositional;
         var single = Hints.GoalSingleTarget(target.Actor, imminent || forcePositional ? pos : Positional.Any, Player, World.Actors, 3);
-        Hints.GoalZones.Add(aoe != null ? AIHints.GoalCombined(single, aoe, minAoETargets) : single);
+        Hints.GoalZones.Add(aoe != null ? AIHints.GoalCombined(single, aoe.Value, minAoETargets) : single);
     }
 
     protected bool HasPositionals(Actor target)

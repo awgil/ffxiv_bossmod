@@ -192,7 +192,7 @@ public abstract class Knockback(BossModule module, Enum? aid = default, bool ign
     /// <remarks>Default implementation does nothing if <c cref="StopAtWall">StopAtWall</c> is true (since all points are expected to be in bounds).</remarks>
     /// </summary>
     /// <returns></returns>
-    public virtual PointTest DestinationOutOfBounds(int slot, Actor actor) => StopAtWall ? PointTest.Never : ((PointTest)Module.InBounds).Inverted();
+    public virtual PointTest DestinationOutOfBounds(int slot, Actor actor) => StopAtWall ? PointTest.Never : new PointTest(Module.InBounds).Inverted();
     /// <summary>
     /// <para>Calculate how far a player starting at <paramref name="position"/> would move in <paramref name="direction"/>.</para>
     /// <remarks>This value will be capped to the current <c cref="Source">Source</c>'s maximum distance, so if there is no applicable wall, you can just return a large positive number. Useful for temporary obstacles.</remarks>
@@ -216,7 +216,7 @@ public abstract class Knockback(BossModule module, Enum? aid = default, bool ign
             hints.AddForbiddenZone(Sdf.Discrete(p =>
             {
                 var proj = CalculateMovement(src, p);
-                return proj.IsValid() & isUnsafe(proj);
+                return proj.IsValid() & isUnsafe.Call(proj);
             }), src.Activation);
         }
     }
