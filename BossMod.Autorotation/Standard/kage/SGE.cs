@@ -180,7 +180,12 @@ public sealed class KageSGE(RotationModuleManager manager, Actor player) : KageS
         }
 
         if (target == null)
+        {
+            ForceBuff(strategy.Rhizomata, AID.Rhizomata, 40);
+            ForceBuff(strategy.Soteria, AID.Soteria, 30);
+            ForceBuff(strategy.Lucid, ClassShared.AID.LucidDreaming, 20);
             return;
+        }
 
         var goal = Hints.GoalSingleTarget(target.Actor, Player, World.Actors, 25);
         Hints.GoalZones.Add(!AllowAoE || !Unlocked(AID.Dyskrasia) ? goal : GoalCombined(goal, Hints.GoalAOECircle(5), 3));

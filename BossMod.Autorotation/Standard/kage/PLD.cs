@@ -176,7 +176,10 @@ public sealed class KagePLD(RotationModuleManager manager, Actor player) : KageS
         }
 
         if (target == null)
+        {
+            ForceBuff(strategy.FightOrFlight, AID.FightOrFlight, 70);
             return;
+        }
 
         var goal = Hints.GoalSingleTarget(target.Actor, Player, World.Actors, 3);
         Hints.GoalZones.Add(AllowAoE && Unlocked(AID.TotalEclipse) ? GoalCombined(goal, Hints.GoalAOECircle(5), AoEMinTargets) : goal);

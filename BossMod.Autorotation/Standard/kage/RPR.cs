@@ -406,6 +406,8 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
         {
             if (Player.InCombat && !HasSoulsow && strategy.Soulsow.Value == SoulsowStrategy.Automatic && !isMoving)
                 PushGCD(AID.Soulsow, Player, 1, ScaledCastTime(AID.Soulsow));
+            ForceBuff(strategy.ArcaneCircle, AID.ArcaneCircle, 70);
+            ForceBuff(strategy.TrueNorth, ClassShared.AID.TrueNorth, 20, SelfStatusLeft(ClassShared.SID.TrueNorth) == 0);
             UseIngress(strategy, null);
             return;
         }
@@ -840,7 +842,7 @@ public sealed class KageRPR(RotationModuleManager manager, Actor player) : KageS
         else if (CircleReadySince == default)
             CircleReadySince = World.CurrentTime;
 
-        if (!CanWeave(AID.ArcaneCircle))
+        if (!CanWeave(AID.ArcaneCircle) && !ForcedOGCD(strategy.ArcaneCircle, AID.ArcaneCircle))
             return;
 
         var openedWithSlice = CombatTime < GCDLength * 2 && JustUsed(AID.SoulSlice, GCDLength);

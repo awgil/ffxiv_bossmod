@@ -203,6 +203,10 @@ public sealed class KageDNC(RotationModuleManager manager, Actor player) : KageS
         {
             if (TechnicalStrat == OffensiveStrategy.Force && ShouldTechnical(false))
                 PushGCD(AID.TechnicalStep, Player, 50);
+            if (ForcedByPlan(strategy.Standard) && NeedToStandard())
+                PushGCD(AID.StandardStep, Player, 44);
+            ForceBuff(strategy.Devilment, AID.Devilment, 70);
+            ForceBuff(strategy.Flourish, AID.Flourish, 60);
             return;
         }
 

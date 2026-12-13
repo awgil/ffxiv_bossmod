@@ -265,7 +265,9 @@ public sealed class KageSAM(RotationModuleManager manager, Actor player) : KageS
         {
             if (Player.InCombat && DowntimeStart == default)
                 DowntimeStart = World.CurrentTime;
-            if (strategy.Meditate.Value == MeditateStrategy.Automatic && Player.InCombat && Hints.MaxCastTime > 3 && ReadyIn(AID.Meditate) <= GCD)
+            var buffing = ForceBuff(strategy.Meikyo, AID.MeikyoShisui, 70, MeikyoLeft == 0) | ForceBuff(strategy.Ikishoten, AID.Ikishoten, 58, ZanshinLeft == 0);
+            ForceBuff(strategy.TrueNorth, ClassShared.AID.TrueNorth, 20, SelfStatusLeft(ClassShared.SID.TrueNorth) == 0);
+            if (!buffing && strategy.Meditate.Value == MeditateStrategy.Automatic && Player.InCombat && Hints.MaxCastTime > 3 && ReadyIn(AID.Meditate) <= GCD)
                 PushGCD(AID.Meditate, Player, 1);
             return;
         }

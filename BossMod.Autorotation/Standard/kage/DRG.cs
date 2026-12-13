@@ -202,7 +202,12 @@ public sealed class KageDRG(RotationModuleManager manager, Actor player) : KageS
         }
 
         if (target == null)
+        {
+            ForceBuff(strategy.BattleLitany, AID.BattleLitany, 80);
+            ForceBuff(strategy.LanceCharge, AID.LanceCharge, 79);
+            ForceBuff(strategy.TrueNorth, ClassShared.AID.TrueNorth, 20, SelfStatusLeft(ClassShared.SID.TrueNorth) == 0);
             return;
+        }
 
         Dying = target.Priority == Enemy.PriorityPointless;
         if (CombatTime > 30)
