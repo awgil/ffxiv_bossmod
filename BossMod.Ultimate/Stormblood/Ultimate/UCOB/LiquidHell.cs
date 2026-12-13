@@ -144,7 +144,7 @@ class P3LiquidHell : LiquidHell
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (assignment == PartyRolesConfig.Assignment.R1 && Module.Enemies(OID.Twintania).FirstOrDefault() is { } twin && NumCasts < 5)
+        if (assignment == PartyRolesConfig.Assignment.R1 && Module.Enemies(OID.Twintania).Any() && NumCasts < 5)
         {
             hints.AddForbiddenZone(ShapeDistance.PrecisePosition(FixedBaits[NumCasts], new(0, 1), 0.5f, actor.Position, 0.1f), NextCast);
             return;

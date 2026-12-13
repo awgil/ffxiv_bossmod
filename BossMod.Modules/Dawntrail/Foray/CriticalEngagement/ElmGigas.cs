@@ -72,7 +72,6 @@ class UnbowedSpirit(BossModule module) : Components.Voidzone(module, 4, OID.Unbo
                     break;
                 case Mode.Circle:
                     var off = wind.Position - Arena.Center;
-                    var start = wind.Position;
                     var end = Arena.Center + off.Rotate(-60.Degrees());
                     hints.AddForbiddenZone(ShapeDistance.DonutSector(Arena.Center, off.Length() - 4, off.Length() + 4, off.ToAngle() - 30.Degrees(), 30.Degrees()), WorldState.FutureTime(4));
                     hints.AddForbiddenZone(ShapeDistance.Circle(end, 4), WorldState.FutureTime(4));
