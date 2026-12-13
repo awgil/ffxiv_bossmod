@@ -1,7 +1,4 @@
-﻿//global using DistFn = System.Func<BossMod.WVec, System.Numerics.Vector<float>>;
-//global using GoalFn = System.Func<BossMod.WVec, System.Numerics.Vector<float>>;
-//global using PointTest = System.Func<BossMod.WVec, System.Numerics.Vector<int>>;
-global using VBool = System.Numerics.Vector<int>;
+﻿global using VBool = System.Numerics.Vector<int>;
 global using VFloat = System.Numerics.Vector<float>;
 global using VInt = System.Numerics.Vector<uint>;
 global using VV = System.Numerics.Vector;
@@ -51,7 +48,8 @@ public readonly record struct DistFn(Func<WVec, VFloat> Call)
     public static DistFn operator -(DistFn a) => a.Inverted();
 }
 
-public readonly record struct GoalFn(Func<WVec, VFloat> Call) {
+public readonly record struct GoalFn(Func<WVec, VFloat> Call)
+{
     public static GoalFn Empty => new(_ => VFloat.Zero);
 }
 
@@ -87,7 +85,16 @@ public readonly record struct PointTest(Func<WVec, VBool> Call)
     public bool CallOnce(WPos p) => Call(new(p))[0] != 0;
 }
 
-public readonly record struct RayTest(Func<WVec, WVec, VBool> Value);
+public readonly record struct RayTest(Func<WVec, WVec, VBool> Call)
+{
+    public static RayTest Never => new((_, _) => VBool.Zero);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static RayTest operator |(RayTest a, RayTest b) => new((from, to) => a.Call(from, to) | b.Call(from, to));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool CallOnce(WPos from, WPos to) => Call(new(from), new(to))[0] != 0;
+}
 
 #pragma warning disable CA1708 // bug
 public static class VectorExtensions

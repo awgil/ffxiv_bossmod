@@ -74,7 +74,7 @@ class AuroralUppercut(BossModule module) : Components.Knockback(module, AID.Auro
             yield return new(Module.Center, _distance, _activation);
     }
 
-    public override PointTest DestinationUnsafe(int slot, Actor actor) => _thorns is { } t ? t.IsDangerous : PointTest.Never;
+    public override PointTest DestinationUnsafe(int slot, Actor actor) => _thorns?.IsDangerous ?? PointTest.Never;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
