@@ -30,36 +30,32 @@ class Poison(BossModule module) : BossComponent(module)
 {
     private int _poisonStage;
 
-    private static bool Safe(WPos center, int poisonStage, WPos p)
+    private static readonly WPos ArenaCenter = new(-451.2f, 23.93f);
+
+    private PointTest Safe => _poisonStage == 0 ? PointTest.Always : new(p =>
     {
-        if (poisonStage == 0 || p.InCircle(center, 8))
-            return true;
+        var safe = p.InCircle(ArenaCenter, 8);
 
         for (var i = 0; i < 8; i++)
         {
             var deg = (45 * i).Degrees();
 
             // long platforms
-            if (poisonStage == 1)
+            if (_poisonStage == 1)
             {
-                if (p.InRect(center + new WDir(0, 31.87f).Rotate(deg), deg, 17.675f, 17.675f, 3.9f))
-                    return true;
+                safe |= p.InRect(ArenaCenter + new WDir(0, 31.87f).Rotate(deg), deg, 17.675f, 17.675f, 3.9f);
             }
 
-            if (poisonStage == 2)
+            if (_poisonStage == 2)
             {
-                if (p.InRect(center + new WDir(0, 18.02f).Rotate(deg), deg, 2.95f, 2.95f, 2.95f))
-                    return true;
-                if (p.InRect(center + new WDir(0, 32.13f).Rotate(deg), deg, 2.95f, 2.95f, 2.95f))
-                    return true;
-                if (p.InRect(center + new WDir(0, 45.745f).Rotate(deg), deg, 2.95f, 2.95f, 2.95f))
-                    return true;
+                safe |= p.InRect(ArenaCenter + new WDir(0, 18.02f).Rotate(deg), deg, 2.95f, 2.95f, 2.95f);
+                safe |= p.InRect(ArenaCenter + new WDir(0, 32.13f).Rotate(deg), deg, 2.95f, 2.95f, 2.95f);
+                safe |= p.InRect(ArenaCenter + new WDir(0, 45.745f).Rotate(deg), deg, 2.95f, 2.95f, 2.95f);
             }
         }
 
-        return false;
-    }
-    private bool Safe(WPos p) => Safe(Arena.Center, _poisonStage, p);
+        return safe;
+    });
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)
     {
@@ -86,34 +82,26 @@ class Poison(BossModule module) : BossComponent(module)
         }
     }
 
-    /*
-    // fix...
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_poisonStage > 0)
-        {
-            var center = Arena.Center;
-            var stage = _poisonStage;
-            hints.AddForbiddenZone(Sdf.DiscreteSingle(p => !Safe(center, stage, p)), DateTime.MaxValue);
-        }
+        hints.AddForbiddenZone(Sdf.Discrete(Safe.Inverted()), DateTime.MaxValue);
     }
-    */
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (!Safe(actor.Position))
+        if (!Safe.CallOnce(actor.Position))
             hints.Add("GTFO from poison!");
     }
 
     public override void OnLegacyMapEffect(byte seq, byte param, byte[] data)
     {
-        if (data[0] == 3 && data[2] == 0x10)
+        if (data[0] == 3 && (data[2] & 0x10) > 0)
             _poisonStage = 1;
 
-        if (data[0] == 3 && data[2] == 0x20)
+        if (data[0] == 3 && (data[2] & 0x20) > 0)
             _poisonStage = 2;
 
-        if (data[0] == 3 && data[2] == 0x80)
+        if (data[0] == 3 && (data[2] & 0x80) > 0)
             _poisonStage = 0;
     }
 }
@@ -144,4 +132,4 @@ class A11BoneDragonStates : StateMachineBuilder
 }
 
 [ModuleInfo(GroupType = BossModuleInfo.GroupType.CFC, GroupID = 92, NameID = 706)]
-public class A11BoneDragon(ModuleInit init) : BossModule(init, new(-451.2f, 23.93f), new ArenaBoundsCircle(49.4f, MapResolution: 1));
+public class A11BoneDragon(ModuleInit init) : BossModule(init, new(-451.2f, 23.93f), new ArenaBoundsCircle(49.4f));

@@ -7,7 +7,7 @@ public enum OID : uint
     IronGiant = 0x935, // R3.000, x0 (spawn during fight)
     Puroboros = 0x934, // R2.400, x0 (spawn during fight)
 
-    Comet = 0x936
+    Comet = 0x936, // R2.400
 }
 
 public enum AID : uint
@@ -16,7 +16,8 @@ public enum AID : uint
     GrandSword = 1785, // IronGiant->self, no cast, range 12+R 120-degree cone
     MagitekRay = 1787, // IronGiant->location, no cast, range 6 circle
     EclipticMeteor = 1756, // Boss->self, 10.0s cast, ???
-    CosmicShrapnel = 769, // Comet->self, ???
+    Comet = 768, // Comet->self
+    CosmicShrapnel = 769, // Comet->self
     SelfDestruct = 1789, // Puroboros->self, 3.0s cast, range 6+R circle
 }
 
@@ -55,14 +56,16 @@ class EclipticMeteor(BossModule module) : Components.GenericLineOfSightAOE(modul
 {
     Actor? Source;
 
-    IEnumerable<(WPos, float)> Comets() => Module.Enemies(OID.Comet).Where(a => !a.Position.InCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + a.HitboxRadius)).Select(c => (c.Position, c.HitboxRadius));
+    readonly List<Actor> Comets = [];
+
+    IEnumerable<(WPos, float)> BlockerComets() => Comets.Where(a => !a.Position.InCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + a.HitboxRadius)).Select(c => (c.Position, c.HitboxRadius));
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if ((AID)spell.Action.ID == AID.EclipticMeteor)
         {
             Source = caster;
-            Modify(Source.Position, Comets(), Module.CastFinishAt(spell));
+            Modify(Source.Position, BlockerComets(), Module.CastFinishAt(spell));
         }
     }
 
@@ -76,18 +79,14 @@ class EclipticMeteor(BossModule module) : Components.GenericLineOfSightAOE(modul
                     Modify(null, []);
                 break;
             case AID.CosmicShrapnel:
+                Comets.Remove(caster);
                 if (Blockers.Count > 0)
                     Modify(null, []);
                 break;
-        }
-    }
-
-    public override void OnActorCreated(Actor actor)
-    {
-        if ((OID)actor.OID == OID.Comet)
-        {
-            Blockers.Clear();
-            Blockers.AddRange(Comets());
+            case AID.Comet:
+                Comets.Add(caster);
+                Modify(Source?.Position, BlockerComets(), NextExplosion);
+                break;
         }
     }
 }
