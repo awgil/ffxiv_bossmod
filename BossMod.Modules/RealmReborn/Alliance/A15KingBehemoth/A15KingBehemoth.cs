@@ -16,6 +16,7 @@ public enum AID : uint
     GrandSword = 1785, // IronGiant->self, no cast, range 12+R 120-degree cone
     MagitekRay = 1787, // IronGiant->location, no cast, range 6 circle
     EclipticMeteor = 1756, // Boss->self, 10.0s cast, ???
+    CosmicShrapnel = 769, // Comet->self, ???
     SelfDestruct = 1789, // Puroboros->self, 3.0s cast, range 6+R circle
 }
 
@@ -50,14 +51,44 @@ class Comet(BossModule module) : BossComponent(module)
     }
 }
 
-class EclipticMeteor(BossModule module) : Components.CastLineOfSightAOE(module, AID.EclipticMeteor, 100, false)
+class EclipticMeteor(BossModule module) : Components.GenericLineOfSightAOE(module, AID.EclipticMeteor, 100, false)
 {
-    public override IEnumerable<Actor> BlockerActors() => Module.Enemies(OID.Comet).Where(a => !a.Position.InCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + a.HitboxRadius));
+    Actor? Source;
+
+    IEnumerable<(WPos, float)> Comets() => Module.Enemies(OID.Comet).Where(a => !a.Position.InCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + a.HitboxRadius)).Select(c => (c.Position, c.HitboxRadius));
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if ((AID)spell.Action.ID == AID.EclipticMeteor)
+        {
+            Source = caster;
+            Modify(Source.Position, Comets(), Module.CastFinishAt(spell));
+        }
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        switch ((AID)spell.Action.ID)
+        {
+            case AID.EclipticMeteor:
+                NumCasts++;
+                if (Blockers.Count == 0)
+                    Modify(null, []);
+                break;
+            case AID.CosmicShrapnel:
+                if (Blockers.Count > 0)
+                    Modify(null, []);
+                break;
+        }
+    }
 
     public override void OnActorCreated(Actor actor)
     {
         if ((OID)actor.OID == OID.Comet)
-            Refresh();
+        {
+            Blockers.Clear();
+            Blockers.AddRange(Comets());
+        }
     }
 }
 
