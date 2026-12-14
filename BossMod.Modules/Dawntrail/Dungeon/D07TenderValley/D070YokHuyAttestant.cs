@@ -82,8 +82,18 @@ class D070YokHuyAttestantStates : StateMachineBuilder
 }
 
 [ModuleInfo(Contributors = "CerQ, Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834, NameID = 12801, SortOrder = -1)]
-public class D070YokHuyAttestant(ModuleInit init) : BossModule(init, new(-130, -475.25f), new ArenaBoundsRect(17.5f, 24.5f))
+public class D070YokHuyAttestant(ModuleInit init) : BossModule(init, new(-130, -473.75f), WalledBounds)
 {
+    private static readonly ArenaBoundsCustom WalledBounds = BuildBounds();
+
+    private static ArenaBoundsCustom BuildBounds()
+    {
+        PolygonClipper.Operand walls = new();
+        foreach (var c in (WDir[])[new(-5.1f, -12.4f), new(5.55f, 2.3f)])
+            walls.AddContour(CurveApprox.Rect(new(1, 0), new(0, 3.35f)).Select(p => p + c));
+        return new(29.75f, new PolygonClipper().Difference(new(CurveApprox.Rect(new(18, 0), new(0, 29.75f))), walls));
+    }
+
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {
         Arena.Actor(PrimaryActor, ArenaColor.Enemy);
