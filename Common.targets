@@ -14,12 +14,15 @@
     <Using Include="Lumina.Extensions" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- FIXME when Pictomancy -> KTK -> ImageSharp is updated -->
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <AnalysisMode>All</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- FIXME when Pictomancy -> KTK -> ImageSharp is updated -->
-    <WarningsNotAsErrors>NU1902;NU1903</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup>
