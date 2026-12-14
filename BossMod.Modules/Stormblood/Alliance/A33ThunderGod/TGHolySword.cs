@@ -1,6 +1,6 @@
 ﻿namespace BossMod.Stormblood.Alliance.A33ThunderGod;
 
-class TGHallowedBolt(BossModule module) : Components.GenericAOEs(module, AID._Weaponskill_HallowedBolt)
+class TGHallowedBolt(BossModule module) : Components.GenericAOEs(module, AID.HallowedBolt)
 {
     private readonly List<AOEInstance> _predicted = [];
     public static readonly AOEShape Shape = new AOEShapeCircle(15);
@@ -11,12 +11,12 @@ class TGHallowedBolt(BossModule module) : Components.GenericAOEs(module, AID._We
     {
         switch ((AID)spell.Action.ID)
         {
-            case AID._Weaponskill_TGHolySword:
+            case AID.TGHolySwordTriple1:
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(12.5f, 21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 1)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(-25, 0).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 1.6f)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(12.5f, -21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 2.1f)));
                 break;
-            case AID._Weaponskill_TGHolySword2:
+            case AID.TGHolySwordTriple2:
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(-12.5f, 21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 1)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(25, 0).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 1.6f)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(-12.5f, -21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 2.1f)));
@@ -35,7 +35,7 @@ class TGHallowedBolt(BossModule module) : Components.GenericAOEs(module, AID._We
     }
 }
 
-class TGJudgmentBlade(BossModule module) : Components.GenericAOEs(module, AID._Weaponskill_JudgmentBlade)
+class TGJudgmentBlade(BossModule module) : Components.GenericAOEs(module, AID.JudgmentBlade)
 {
     private readonly List<AOEInstance> _predicted = [];
     public static readonly AOEShape Shape = new AOEShapeDonut(20, 35);
@@ -46,7 +46,7 @@ class TGJudgmentBlade(BossModule module) : Components.GenericAOEs(module, AID._W
     {
         switch ((AID)spell.Action.ID)
         {
-            case AID._Weaponskill_TGHolySword1:
+            case AID.TGHolySwordDonut:
                 _predicted.Add(new(Shape, spell.LocXZ, default, Module.CastFinishAt(spell, 0.3f)));
                 break;
         }
@@ -63,7 +63,7 @@ class TGJudgmentBlade(BossModule module) : Components.GenericAOEs(module, AID._W
     }
 }
 
-class TGNorthswainsStrike(BossModule module) : Components.GenericAOEs(module, AID._Weaponskill_NorthswainsStrike)
+class TGNorthswainsStrike(BossModule module) : Components.GenericAOEs(module, AID.NorthswainsStrike)
 {
     private readonly List<AOEInstance> _predicted = [];
     public static readonly AOEShape Shape = new AOEShapeCircle(26);
@@ -74,7 +74,7 @@ class TGNorthswainsStrike(BossModule module) : Components.GenericAOEs(module, AI
     {
         switch ((AID)spell.Action.ID)
         {
-            case AID._Weaponskill_TGHolySword3:
+            case AID.TGHolySwordCircle:
                 _predicted.Add(new(Shape, spell.LocXZ, default, Module.CastFinishAt(spell, 0.3f)));
                 break;
         }
@@ -91,7 +91,7 @@ class TGNorthswainsStrike(BossModule module) : Components.GenericAOEs(module, AI
     }
 }
 
-class TGDivineRuination(BossModule module) : Components.GenericAOEs(module, AID._Weaponskill_DivineRuination)
+class TGDivineRuination(BossModule module) : Components.GenericAOEs(module, AID.DivineRuination)
 {
     private readonly List<AOEInstance> _predicted = [];
     public static readonly AOEShape Shape = new AOEShapeCircle(16);
@@ -102,12 +102,12 @@ class TGDivineRuination(BossModule module) : Components.GenericAOEs(module, AID.
     {
         switch ((AID)spell.Action.ID)
         {
-            case AID._Weaponskill_TGHolySword4:
+            case AID.TGHolySwordTripleSlow1:
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(-12.5f, 21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 0.8f)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(12.5f, 21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 4)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(25, 0).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 7.1f)));
                 break;
-            case AID._Weaponskill_TGHolySword5:
+            case AID.TGHolySwordTripleSlow2:
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(12.5f, 21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 0.8f)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(-12.5f, 21.7f).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 4)));
                 _predicted.Add(new(Shape, spell.LocXZ + new WDir(-25, 0).Rotate(spell.Rotation), default, Module.CastFinishAt(spell, 7.1f)));
