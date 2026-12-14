@@ -3,6 +3,7 @@
 class ArenaChanges : BossComponent
 {
     public bool Shattered { get; private set; }
+    public bool FloorDropped { get; private set; } // after Dark Matter the old floor stays up ~19s, then drops and players land on a whole one
     private static readonly ArenaBoundsSquare _p1 = new(30, MapResolution: 0.3f);
     private bool _p1Active = true;
     private readonly bool[] _broken = new bool[9];
@@ -28,8 +29,17 @@ class ArenaChanges : BossComponent
 
     public override void OnActorTimelineStateChange(Actor actor, uint state)
     {
-        if (!_p1Active || (OID)actor.OID != OID.Platform)
+        if ((OID)actor.OID != OID.Platform)
             return;
+        if (!_p1Active)
+        {
+            if (!FloorDropped && state is 0x00028000 or 0x00024000)
+            {
+                FloorDropped = true;
+                Arena.Bounds = _p1;
+            }
+            return;
+        }
         var center = Ex3Shinryu.TileCenter(actor.Position);
         if (state == 0x00040008)
             _cracked[TileIndex(center)] = true;
@@ -54,11 +64,8 @@ class ArenaChanges : BossComponent
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID == AID.DarkMatter && _p1Active)
-        {
+        if ((AID)spell.Action.ID == AID.DarkMatter)
             _p1Active = false;
-            Arena.Bounds = _p1;
-        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
