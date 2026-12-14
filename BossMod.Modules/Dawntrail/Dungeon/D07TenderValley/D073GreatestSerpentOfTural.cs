@@ -46,6 +46,7 @@ public enum AID : uint
 public enum IconID : uint
 {
     MightyBlorpFirst = 62, // player
+    ScreesOfFury = 341, // player
     MightyBlorpSecond = 542, // player
     MightyBlorpThird = 543, // player
 }
@@ -146,7 +147,7 @@ class GreatestLabyrinth(BossModule module) : BossComponent(module)
 }
 
 class MoistSummoning(BossModule module) : Components.CastHint(module, AID.MoistSummoning, "Summon jumps + puddles");
-class ScreesOfFury(BossModule module) : Components.SingleTargetCastDelay(module, AID.ScreesOfFuryVisual, AID.ScreesOfFury, 0.6f);
+class ScreesOfFury(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCircle(3), (uint)IconID.ScreesOfFury, AID.ScreesOfFury, 5.4f, true, AIHints.PredictedDamageType.Tankbuster);
 class GreatTorrentAOEs(BossModule module) : Components.StandardAOEs(module, AID.GreatTorrentAOE, 6);
 class GreatTorrentSpread(BossModule module) : Components.UniformStackSpread(module, 0, 6, alwaysShowSpreads: true)
 {
