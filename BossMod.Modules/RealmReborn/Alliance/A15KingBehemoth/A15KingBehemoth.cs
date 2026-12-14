@@ -23,6 +23,7 @@ public enum AID : uint
 
 class Comet(BossModule module) : BossComponent(module)
 {
+    private const float CometRadius = 2.4f;
     private readonly DateTime[] _comets = new DateTime[PartyState.MaxAllies];
 
     public override void OnEventVFX(Actor actor, uint vfxID, ulong targetID)
@@ -34,7 +35,7 @@ class Comet(BossModule module) : BossComponent(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         if (_comets[pcSlot] > WorldState.CurrentTime)
-            Arena.AddCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + 2.4f, ArenaColor.Danger);
+            Arena.AddCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + CometRadius, ArenaColor.Danger);
 
         Arena.Actors(Module.Enemies(OID.Comet).Where(e => !e.IsDead), ArenaColor.Object, true);
     }
@@ -42,13 +43,13 @@ class Comet(BossModule module) : BossComponent(module)
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         if (_comets[slot] > WorldState.CurrentTime)
-            hints.Add("Drop comet outside boss!", actor.Position.InCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + 2.4f));
+            hints.Add("Drop comet outside boss!", actor.Position.InCircle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + CometRadius));
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (_comets[slot] > WorldState.CurrentTime)
-            hints.AddForbiddenZone(ShapeDistance.Circle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + 2.4f), _comets[slot]);
+            hints.AddForbiddenZone(ShapeDistance.Circle(Module.PrimaryActor.Position, Module.PrimaryActor.HitboxRadius + CometRadius), _comets[slot]);
     }
 }
 
