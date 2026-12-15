@@ -28,6 +28,9 @@ public sealed class ReplayPlayer(Replay replay, WorldState ws, RotationModuleMan
     {
         _replayEvents.Add(WorldState.ReplayState.ActivePresetsChanged.Subscribe(p =>
         {
+            if (rmm.PlayerSlot != 0)
+                return;
+
             rmm.Clear();
             foreach (var active in p.Presets)
                 rmm.Activate(active);

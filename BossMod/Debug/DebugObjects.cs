@@ -95,6 +95,7 @@ public class DebugObjects
                 {
                     var eobj = (EventObject*)internalObj;
 
+                    _tree.LeafNode($"Timeline state: {eobj->SharedTimelineState:X4}");
                     ImGui.InputText("Timeline", ref _eobjTimeline, maxLength: 4);
                     ImGui.InputText("Mask", ref _eobjMask, maxLength: 4);
                     if (ImGui.Button("Play animation") && uint.TryParse(_eobjTimeline, System.Globalization.NumberStyles.HexNumber, null, out var tl) && uint.TryParse(_eobjMask, System.Globalization.NumberStyles.HexNumber, null, out var tm))

@@ -8,7 +8,7 @@
       "name": ".NET Core Launch (console)",
       "type": "coreclr",
       "request": "launch",
-      "preLaunchTask": "build",
+      "preLaunchTask": "preLaunch",
       // If you have changed target frameworks, make sure to update the program path.
       "program": "${workspaceFolder}/BossMod/bin/x64/Debug/BossMod.dll",
       "args": [],

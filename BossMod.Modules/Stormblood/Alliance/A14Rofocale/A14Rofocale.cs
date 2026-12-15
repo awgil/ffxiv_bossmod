@@ -220,7 +220,10 @@ class PompAndCircumstance(BossModule module) : Components.ProximityAOEs(module, 
 
 class DarkCircle(BossModule module) : BossComponent(module)
 {
-    static readonly uint[] CircleIDs = [0x1EA87D, 0x1EA87C, 0x1EA87B, 0x1EA87A, 0x1EA879, 0x1EA878, 0x1EA877, 0x1EA876, 0x1EA875, 0x1EA874, 0x1EA873, 0x1EA7F4];
+    static readonly uint[] CircleIDs = [
+        0x1EA87D, 0x1EA87C, 0x1EA87B, 0x1EA87A, 0x1EA879, 0x1EA878,
+        0x1EA877, 0x1EA876, 0x1EA875, 0x1EA874, 0x1EA873, 0x1EA7F4
+    ];
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {

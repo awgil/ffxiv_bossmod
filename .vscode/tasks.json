@@ -3,6 +3,26 @@
   "tasks": [
     {
       "label": "build",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "${workspaceFolder}/.vscode/build-current-project.ps1"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "VSCODE_ACTIVE_FILE": "${file}",
+          "WORKSPACE_FOLDER": "${workspaceFolder}"
+        }
+      }
+    },
+    {
+      "label": "preLaunch",
       "command": "dotnet",
       "type": "process",
       "args": [
