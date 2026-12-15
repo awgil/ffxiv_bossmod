@@ -42,8 +42,10 @@ public class AIHintsVisualizer(AIHints hints, WorldState ws, Actor player, float
         {
             for (var i = 0; i < hints.GoalZones.Count; i++)
             {
-                foreach (var _2 in tree.Node($"[{i}] @ {hints.GoalZones[i].Item2}"))
+                foreach (var _2 in tree.Node($"[{i}]"))
                 {
+                    foreach (var t in hints.GoalZones[i].Item2)
+                        ImGui.Text(t);
                     (_zoneVisualizers[i + off] ??= BuildGoalVisualizer(hints.GoalZones[i].Item1)).Draw();
                 }
             }

@@ -173,6 +173,22 @@ public static class ShapeDistance
         });
     }
 
+    public static DistFn Hexagon(WPos origin, Angle direction, float sideLength)
+    {
+        var dir = new WVec(direction.ToDirection().MirrorX());
+
+        var xy = new WDir(-0.866025404f, 0.5f);
+        var z = 0.577350269f;
+
+        return new(q =>
+        {
+            var p = (q - origin).Rotate(dir).Abs();
+            p -= VV.Min(p.Dot(xy), VFloat.Zero) * 2 * new WVec(xy);
+            p -= new WVec(VV.Clamp(p.X, VV.Create(-z * sideLength), VV.Create(z * sideLength)), VV.Create(sideLength));
+            return p.Length() * p.Z.Sign();
+        });
+    }
+
     public static DistFn Polygon(IEnumerable<WPos> vertices)
     {
         var vv = vertices.Select(v => new WVec(v)).ToList();

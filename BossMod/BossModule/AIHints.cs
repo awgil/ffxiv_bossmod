@@ -145,15 +145,15 @@ public sealed class AIHints
     // other parts of the code can return small (e.g. 0.01) values to slightly (de)prioritize some positions, or large (e.g. 1000) values to effectively soft-override target position (but still utilize pathfinding)
     public GoalList GoalZones = [];
 
-    public class GoalList : List<(GoalFn, string?)>
+    public class GoalList : List<(GoalFn, string[])>
     {
         public void AddSimple(PointTest fun, float value) => AddSimple(fun.Call, value);
         public void AddSimple(Func<WVec, VBool> fun, float value) => Add(p => fun(p).WithValue(VV.Create(value)));
         public void Add(Func<WVec, VFloat> f) => Add(new GoalFn(f));
 #if DEBUG
-        public void Add(GoalFn f) => Add((f, new StackFrame(1, true).ToString()));
+        public void Add(GoalFn f) => Add((f, new StackTrace(1, true).GetFrames().Take(10).Select(f => f.ToString()).ToArray()));
 #else
-        public void Add(GoalFn f) => Add((f, null));
+        public void Add(GoalFn f) => Add((f, []));
 #endif
     }
 

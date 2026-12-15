@@ -4,15 +4,14 @@ public class CleanseHint(BossModule module, uint statusId, Enum? action = defaul
 {
     readonly List<(int Slot, Actor Actor, DateTime Deadline)> Targets = [];
 
-    private IEnumerable<(int Slot, Actor Actor, DateTime Deadline)> ActiveTargets => Targets.Where(a => a.Actor.PendingDispels.Count == 0);
+    private IEnumerable<(int Slot, Actor Actor, DateTime Deadline)> ActiveTargets(int slot) => Targets.Where(a => a.Actor.PendingDispels.Count == 0 && (includeAlliance || Raid.Members[slot].Alliance == Raid.Members[a.Slot].Alliance));
+
+    public override void AddGlobalHints(GlobalHints hints) { }
 
     public override void OnStatusGain(Actor actor, in ActorStatus status)
     {
         if (status.ID == statusId && status.Extra >= minStacks && Raid.TryFindSlot(actor, out var slot))
         {
-            if (!includeAlliance && slot is >= PartyState.MaxPartySize and < PartyState.MaxAllianceSize)
-                return;
-
             Targets.RemoveAll(t => t.Slot == slot);
             Targets.Add((slot, actor, status.ExpireAt));
         }
@@ -26,17 +25,19 @@ public class CleanseHint(BossModule module, uint statusId, Enum? action = defaul
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        foreach (var t in ActiveTargets)
+        foreach (var t in ActiveTargets(slot))
             hints.SetCleanseDeadline(t.Slot, t.Deadline);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (ActiveTargets.Any() && actor.Class.CanEsuna())
+        if (Active && actor.Class.CanEsuna())
+            hints.Add(Hint, false);
+        if (ActiveTargets(slot).Any() && actor.Class.CanEsuna())
             hints.Add(hint);
     }
 
-    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => pc.Class.CanEsuna() && ActiveTargets.Any(t => t.Slot == playerSlot) ? PlayerPriority.Danger : PlayerPriority.Irrelevant;
+    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => pc.Class.CanEsuna() && ActiveTargets(pcSlot).Any(t => t.Slot == playerSlot) ? PlayerPriority.Danger : PlayerPriority.Irrelevant;
 }
 
 public class DispelHint(BossModule module, uint statusID, Enum? action = default, bool includeTargetName = false) : CastHint(module, action, "Prepare to dispel!")
@@ -80,6 +81,8 @@ public class DoomHint(BossModule module, uint statusId, Enum? aid = null, string
 
     private IEnumerable<(int Slot, Actor Actor, DateTime Deadline)> ActiveTargets => Targets.Where(a => a.Actor.PendingHPRaw < a.Actor.HPMP.MaxHP);
 
+    public override void AddGlobalHints(GlobalHints hints) { }
+
     public override void OnStatusGain(Actor actor, in ActorStatus status)
     {
         if (status.ID == statusId && Raid.TryFindSlot(actor, out var slot))
@@ -106,6 +109,8 @@ public class DoomHint(BossModule module, uint statusId, Enum? aid = null, string
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (Active && actor.Role == Role.Healer)
+            hints.Add(Hint, false);
         if (ActiveTargets.Any() && actor.Role == Role.Healer)
             hints.Add(hint);
     }
