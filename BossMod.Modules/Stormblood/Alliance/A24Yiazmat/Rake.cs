@@ -1,5 +1,6 @@
 ﻿namespace BossMod.Stormblood.Alliance.A24Yiazmat;
 
+// TODO: there's a lot of variation on the specific angle he takes after he turns, so we should avoid a decent radius around the first aoe in a line
 class RakeLine(BossModule module) : Components.Exaflare(module, new AOEShapeCircle(10))
 {
     int TotalCastsLeft;
@@ -68,7 +69,7 @@ class RakeLine(BossModule module) : Components.Exaflare(module, new AOEShapeCirc
             var (pos, deadline, angle) = ImminentAOEs().Concat(FutureAOEs()).LastOrDefault();
             if (pos == default)
             {
-                Service.Log($"hmm, I don't know what's going on here");
+                ReportError("no active lines, but boss is turning");
                 return;
             }
             var bossDestination = pos - angle.ToDirection() * 10;
