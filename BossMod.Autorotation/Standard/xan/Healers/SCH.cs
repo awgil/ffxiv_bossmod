@@ -123,10 +123,10 @@ public sealed class SCH(RotationModuleManager manager, Actor player) : Castxan<A
             return;
         }
 
-        if (!CanFitGCD(TargetDotLeft, 1))
-            PushGCD(AID.Bio1, BestDotTarget, GCDPriority.Filler, useOnDyingTarget: false);
+        var dotExpiring = !CanFitGCD(TargetDotLeft, 1);
+        var buffsExpiring = RaidBuffsLeft > 0 && !CanFitGCD(RaidBuffsLeft, 1);
 
-        if (RaidBuffsLeft > 0 && !CanFitGCD(RaidBuffsLeft, 1))
+        if (dotExpiring || buffsExpiring)
             PushGCD(AID.Bio1, BestDotTarget, GCDPriority.Filler, useOnDyingTarget: false);
 
         // for about 8 levels starting at 46, art of war (aoe) is our best single target action

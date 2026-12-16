@@ -78,7 +78,10 @@ public sealed class AST(RotationModuleManager manager, Actor player) : Castxan<A
         if (NumAOETargets > 2)
             PushGCD(AID.Gravity, BestAOETarget);
 
-        if (!CanFitGCD(TargetDotLeft, 1))
+        var dotExpiring = !CanFitGCD(TargetDotLeft, 1);
+        var buffsExpiring = RaidBuffsLeft > 0 && !CanFitGCD(RaidBuffsLeft, 1);
+
+        if (dotExpiring || buffsExpiring)
             PushGCD(AID.Combust, BestDotTarget);
 
         PushGCD(AID.Malefic, primaryTarget);

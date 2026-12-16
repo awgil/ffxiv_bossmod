@@ -9,34 +9,15 @@ class TEAStates : StateMachineBuilder
         _module = module;
         SimplePhase(0, Phase1LivingLiquid, "P1: Living Liquid")
             .ActivateOnEnter<P1HandOfPain>()
-            .Raw.Update = () => Module.PrimaryActor.IsDeadOrDestroyed; // phase 1 ends either with wipe (everything destroyed) or success (boss dies, then is destroyed few seconds into next phase)
+            .ActivateOnEnter<PartyPositioning>()
+            .ActivateOnEnter<P1BossPositioning>()
+            .Raw.Update = () => Module.PrimaryActor.IsDead;
         SimplePhase(1, Phase2BruteJusticeCruiseChaser, "P2: BJ+CC")
-            .Raw.Update = () =>
-            {
-                var bj = _module.BruteJustice();
-                var cc = _module.CruiseChaser();
-                if (bj == null || cc == null)
-                    return true; // shouldn't happen - BJ & CC should exist from the start
-                if (Module.PrimaryActor.IsDestroyed && bj.IsDestroyed && cc.IsDestroyed)
-                    return true; // wipe in p1/p2 => all actors are destroyed; BJ/CC are not destroyed otherwise
-                // BJ/CC start untargetable, then both become targetable after intermission and stay targetable until the end
-                // when either reaches 1hp, it becomes untargetable, and the remaining one starts casting enrage
-                // some time after becoming untargetable, BJ/CC get healed to full - so the pass condition is: both untargetable and at least one at non-full hp (this prevents triggering during intermission)
-                return !bj.IsTargetable && !cc.IsTargetable && (bj.HPMP.CurHP < bj.HPMP.MaxHP || cc.HPMP.CurHP < cc.HPMP.MaxHP);
-            };
+            .Raw.Update = () => _module.BruteJustice() is { IsTargetable: false, HPRatio: < 1 } && _module.CruiseChaser() is { IsTargetable: false, HPRatio: < 1 };
         SimplePhase(2, Phase3AlexanderPrime, "P3: Alex Prime")
-            .Raw.Update = () =>
-            {
-                var alex = _module.AlexPrime();
-                if (alex == null)
-                    return true; // shouldn't happen - alex should exist from the start
-                if (Module.PrimaryActor.IsDestroyed && alex.IsDestroyed)
-                    return true; // wipe in p1/p2/p3 => all actors are destroyed; alex is not destroyed otherwise
-                // alex swaps between targetable and untargetable state; consider that state transition happens at 1hp when enrage cast is interrupted
-                return alex.HPMP.CurHP <= 1 && alex.CastInfo == null;
-            };
+            .Raw.Update = () => _module.AlexPrime() is { HPMP.CurHP: 1, CastInfo: null };
         SimplePhase(3, Phase4PerfectAlexander, "P4: Perfect Alex")
-            .Raw.Update = () => Module.PrimaryActor.IsDestroyed && (_module.PerfectAlex()?.IsDestroyed ?? true) || (_module.PerfectAlex()?.IsDead ?? false); // perfect alex should not be destroyed until either wipe or kill
+            .Raw.Update = () => _module.PerfectAlex() is { IsDead: true };
     }
 
     private void Phase1LivingLiquid(uint id)
@@ -57,7 +38,12 @@ class TEAStates : StateMachineBuilder
         ComponentCondition<P1FluidSwing>(id, delay, comp => comp.NumCasts > 0, "Cleave")
             .ActivateOnEnter<P1FluidSwing>()
             .DeactivateOnExit<P1FluidSwing>()
-            .SetHint(StateMachine.StateHint.Tankbuster);
+            .SetHint(StateMachine.StateHint.Tankbuster)
+            .ExecOnEnter<P1BossPositioning>(p =>
+            {
+                p.DesiredLiquidPosition = Module.Arena.Center;
+                p.DesiredLiquidRotation = 180.Degrees();
+            });
     }
 
     // keeps cascade component active

@@ -102,7 +102,10 @@ public sealed class SGE(RotationModuleManager manager, Actor player) : Castxan<A
         if (!Player.InCombat && Unlocked(AID.Eukrasia) && !Eukrasia)
             PushGCD(AID.Eukrasia, Player);
 
-        if (Unlocked(AID.Eukrasia) && !CanFitGCD(TargetDotLeft, 1))
+        var dotExpiring = !CanFitGCD(TargetDotLeft, 1);
+        var buffsExpiring = RaidBuffsLeft > 0 && !CanFitGCD(RaidBuffsLeft, 1);
+
+        if (Unlocked(AID.Eukrasia) && (dotExpiring || buffsExpiring))
         {
             if (!Eukrasia)
                 PushGCD(AID.Eukrasia, Player);

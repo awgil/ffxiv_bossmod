@@ -6,7 +6,7 @@ class Multibox(RotationModuleManager manager, Actor player) : RotationModule(man
 {
     public static RotationModuleDefinition Definition()
     {
-        return new RotationModuleDefinition("Auto-TEA", "Auto-food, auto-wall, prepull position", "AI", "xan", RotationModuleQuality.WIP, new(~0ul), 70, 70, RelatedBossModule: typeof(TEA));
+        return new RotationModuleDefinition("Auto-TEA", "Auto-food, auto-wall, prepull position", "AI", "xan", RotationModuleQuality.WIP, new(~0ul), 80, 80, RelatedBossModule: typeof(TEA));
     }
 
     //private readonly PartyRolesConfig partyRolesConfig = Service.Config.Get<PartyRolesConfig>();

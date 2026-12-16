@@ -248,6 +248,7 @@ public sealed class ActionDefinitions
         RegisterItem(IDClamCake, 2.1f);
         RegisterItem(IDFruitcake, 2.1f);
         RegisterItem(IDPopcorn, 2.1f);
+        RegisterItem(IDNachos, 2.1f);
 
         RegisterItem(IDMiscItemGreens, 1.1f);
 
@@ -273,8 +274,6 @@ public sealed class ActionDefinitions
         for (var i = 1u; i <= 3; i++)
             RegisterDeepDungeon(new(ActionType.Magicite, i));
 
-        // crucible items are weird because 1. the player can carry duplicates and 2. different items have different allowed targets
-        // additionally, XBMItem has no reference to the Action sheet, and since both sets of IDs are contiguous, i'm tempted to say that the correspondence is hardcoded
         for (var i = CrucibleID.G1BeastPotion; i < CrucibleID.Count; i++)
         {
             var aid = new ActionID(ActionType.Crucible, (uint)i);
