@@ -124,7 +124,6 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
         ReloadAll(ctxOld?.Assemblies ?? [], ctxNew?.Assemblies ?? []);
         ctxOld?.Unload();
 
-        Modified.Fire();
         Service.ShowNotification($"Reloaded {Path.GetFileName(fullPath)}");
     }
 
@@ -135,7 +134,6 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
             ReloadAll(ctx.Assemblies, []);
             ctx.Unload();
 
-            Modified.Fire();
             Service.ShowNotification($"Unloaded {Path.GetFileName(fullPath)}");
         }
     }
@@ -148,6 +146,7 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
         RotationModuleRegistry.Reload(oldAssemblies, newAssemblies);
         ZoneModuleRegistry.Reload(oldAssemblies, newAssemblies);
         AnalyzerRegistry.Reload(oldAssemblies, newAssemblies);
+        Modified.Fire();
     }
 
     private void InstallLibraries(FileInfo assemblyLocation)

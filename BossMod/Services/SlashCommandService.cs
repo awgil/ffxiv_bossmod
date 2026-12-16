@@ -229,26 +229,31 @@ internal sealed class SlashCommandService(
 
         var plans = rotation.Database.Plans.GetPlans(module.GetType(), player.Class);
 
-        bool PickIndex(int ix)
+        void PickIndex(int ix)
         {
             if (ix >= -1 && ix < plans.Plans.Count)
             {
                 plans.SelectedIndex = ix;
                 rotation.Database.Plans.ModifyManifest(module.GetType(), player.Class);
                 Service.ChatMessage($"Selected plan '{plans.Plans[ix].Name}' for encounter {module.GetType()}");
-                return true;
+                return;
             }
 
             Service.ChatError($"Invalid index. There are {plans.Plans.Count} plans available.");
-            return false;
         }
 
         var ix = plans.Plans.FindIndex(p => p.Name == arg);
         if (ix >= 0)
-            return PickIndex(ix);
+        {
+            PickIndex(ix);
+            return true;
+        }
 
         if (int.TryParse(arg, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var index))
-            return PickIndex(index);
+        {
+            PickIndex(index);
+            return true;
+        }
 
         Service.ChatMessage("Usage: /vbm select-plan # or /vbm select-plan <name>");
         return true;

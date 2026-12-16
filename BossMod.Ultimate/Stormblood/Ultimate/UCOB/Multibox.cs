@@ -2,7 +2,6 @@
 
 namespace BossMod.Stormblood.Ultimate.UCOB;
 
-// TODO: delete this and just put a "stand here" entry in each cdplan for countdown
 class Multibox(RotationModuleManager manager, Actor player) : RotationModule(manager, player)
 {
     public static RotationModuleDefinition Definition()

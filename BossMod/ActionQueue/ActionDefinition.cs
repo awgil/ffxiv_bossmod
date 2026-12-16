@@ -185,16 +185,19 @@ public sealed class ActionDefinitions
     public static readonly ActionID IDSprint = new(ActionType.Spell, 3);
     public static readonly ActionID IDAutoAttack = new(ActionType.Spell, 7);
     public static readonly ActionID IDAutoShot = new(ActionType.Spell, 8);
+
+    // TODO: generalize based on mainstat -> highest available (-> ilevel sync?)
     public static readonly ActionID IDPotionStr = new(ActionType.Item, 1049234); // hq grade 3 gemdraught of strength
     public static readonly ActionID IDPotionDex = new(ActionType.Item, 1049235); // hq grade 3 gemdraught of dexterity
     public static readonly ActionID IDPotionVit = new(ActionType.Item, 1049236); // hq grade 3 gemdraught of vitality
     public static readonly ActionID IDPotionInt = new(ActionType.Item, 1049237); // hq grade 3 gemdraught of intelligence
     public static readonly ActionID IDPotionMnd = new(ActionType.Item, 1049238); // hq grade 3 gemdraught of mind
 
-    // TODO: remove later, this is for the ucob project
+    // TODO: generalize based on primary stats -> highest available
     public static readonly ActionID IDClamCake = new(ActionType.Item, 1049247);
     public static readonly ActionID IDFruitcake = new(ActionType.Item, 1049242);
     public static readonly ActionID IDPopcorn = new(ActionType.Item, 1049240);
+    public static readonly ActionID IDNachos = new(ActionType.Item, 1049239);
 
     // content specific consumables
     public static readonly ActionID IDPotionSustaining = new(ActionType.Item, 20309);
