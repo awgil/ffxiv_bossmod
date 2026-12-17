@@ -45,7 +45,7 @@ public class Timeline(float minTime, float maxTime)
     public float MinTime = minTime;
     public float MaxTime = maxTime;
     public float Duration => MaxTime - MinTime;
-    public float TrackHeight => LabelSize.Y;
+    public float RowHeight => LabelSize.Y;
     public float LabelWidth => LabelSize.X;
     public Vector2 LabelSize => LabelSizeRaw * ImGuiHelpers.GlobalScale;
     public Vector2 LabelSizeRaw = new(180, 36);
@@ -127,7 +127,7 @@ public class Timeline(float minTime, float maxTime)
         var mouseTime = CoordinatesToTime(ImGui.GetMousePos());
 
         if (ClipRect.Contains(ImGui.GetMousePos()))
-            ImGui.SetTooltip($"{MinTime + mouseTime:f3}");
+            ImGui.SetTooltip($"{mouseTime:f3}");
 
         if (ImGui.IsKeyPressed(ImGuiKey.Home))
             ImGui.SetScrollX(0);
@@ -141,9 +141,8 @@ public class Timeline(float minTime, float maxTime)
         var timelineScreenLeft = ClipRect.Minimum.X + LabelWidth;
 
         var mouseXRel = Math.Max(0, pos.X - timelineScreenLeft);
-        var mouseXRelTime = mouseXRel / PixelsPerSecond;
 
-        return ImGui.GetScrollX() / PixelsPerSecond + mouseXRelTime;
+        return MinTimeVisible + mouseXRel / PixelsPerSecond;
     }
 
     void DrawAxis(Vector2 axisTopLeft)
@@ -200,11 +199,11 @@ class ActionRow(uint actionId) : TimelineRow
         var pad = ImGui.GetStyle().FramePadding;
         using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, default(Vector2)))
         {
-            var trackHeight = timeline.TrackHeight;
+            var trackHeight = timeline.RowHeight;
             var textHeight = ImGui.CalcTextSize("A").Y;
             var start = ImGui.GetCursorPos();
 
-            ImGui.Dummy(new(timeline.LabelWidth, timeline.TrackHeight));
+            ImGui.Dummy(new(timeline.LabelWidth, timeline.RowHeight));
             var isHovered = ImGui.IsItemHovered();
 
             if (Service.Texture.TryGetFromGameIcon(new(Action.Value.Icon) { HiRes = true }, out var tex))
@@ -230,20 +229,35 @@ class ActionRow(uint actionId) : TimelineRow
         }
     }
 
+    float? dragTimeStart;
+    float dragTimeEnd;
+
     public override void DrawTrack(Timeline timeline)
     {
         var indicatorHeight = 4 * ImGuiHelpers.GlobalScale;
 
+        var orig = ImGui.GetCursorScreenPos() + new Vector2(0, (timeline.RowHeight - indicatorHeight) * 0.5f);
+        ImGui.GetWindowDrawList().AddRectFilled(orig, orig + new Vector2(timeline.AxisLength + indicatorHeight, indicatorHeight), 0x80808080);
+
         var cur = ImGui.GetCursorPos();
-        ImGui.InvisibleButton("canvas", new(timeline.AxisLength + timeline.TrackHeight * 0.5f, timeline.TrackHeight));
+        var cscreen = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton("canvas", new(timeline.AxisLength + timeline.RowHeight * 0.5f, timeline.RowHeight));
         if (ImGui.IsMouseDragging(ImGuiMouseButton.Left))
         {
-            var started = ImGui.GetIO().MouseClickedPos[0];
-            Service.Log($"Dragged: {started + ImGui.GetMouseDragDelta()}");
+            if (ImGui.IsItemActive())
+            {
+                var started = ImGui.GetIO().MouseClickedPos[0];
+                dragTimeStart ??= timeline.CoordinatesToTime(started);
+
+                var delta = ImGui.GetMouseDragDelta();
+                ImGui.GetWindowDrawList().AddRect(started with { Y = cscreen.Y }, started with { X = started.X + delta.X, Y = cscreen.Y + timeline.RowHeight }, 0xFF0000FF);
+                ImGui.GetWindowDrawList().AddText(started, 0xFFFFFFFF, $"Started: {dragTimeStart}");
+            }
+        }
+        else
+        {
+            dragTimeStart = null;
         }
         ImGui.SetCursorPos(cur);
-
-        var orig = ImGui.GetCursorScreenPos() + new Vector2(0, (timeline.TrackHeight - indicatorHeight) * 0.5f);
-        ImGui.GetWindowDrawList().AddRectFilled(orig, orig + new Vector2(timeline.AxisLength + indicatorHeight, indicatorHeight), 0x80808080);
     }
 }
