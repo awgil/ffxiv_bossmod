@@ -235,11 +235,10 @@ class ActionRow(uint actionId) : TimelineRow
     {
         var indicatorHeight = 6 * ImGuiHelpers.GlobalScale;
 
-        var orig = ImGui.GetCursorScreenPos() + new Vector2(0, (timeline.RowHeight - indicatorHeight) * 0.5f);
+        var cscreen = ImGui.GetCursorScreenPos();
+        var orig = cscreen + new Vector2(0, (timeline.RowHeight - indicatorHeight) * 0.5f);
         ImGui.GetWindowDrawList().AddRectFilled(orig, orig + new Vector2(timeline.AxisLength + indicatorHeight, indicatorHeight), 0x80808080);
 
-        var cur = ImGui.GetCursorPos();
-        var cscreen = ImGui.GetCursorScreenPos();
         ImGui.InvisibleButton("canvas", new(timeline.AxisLength + timeline.RowHeight * 0.5f, timeline.RowHeight));
         if (ImGui.IsMouseDragging(ImGuiMouseButton.Left))
         {
@@ -252,20 +251,32 @@ class ActionRow(uint actionId) : TimelineRow
                 var dragTimeEnd = timeline.CoordinatesToTime(ImGui.GetMousePos());
                 var endX = timeline.TimeToX(dragTimeEnd);
 
-                Vector2 rectTL = new(startX + cscreen.X, cscreen.Y + timeline.RowHeight * 0.25f);
-                Vector2 rectBR = new(endX + cscreen.X, cscreen.Y + timeline.RowHeight * 0.75f);
+                var rectTL = cscreen + new Vector2(startX, timeline.RowHeight * 0.25f);
+                var rectBR = cscreen + new Vector2(endX, timeline.RowHeight * 0.75f);
 
                 if (rectTL.X > rectBR.X)
                     (rectTL.X, rectBR.X) = (rectBR.X, rectTL.X);
 
+                var tMin = dragTimeStart.Value;
+                var tMax = dragTimeEnd;
+                if (tMin > tMax)
+                    (tMin, tMax) = (tMax, tMin);
+
                 ImGui.GetWindowDrawList().AddRectFilled(rectTL, rectBR, 0xFF8030FF, 3);
-                ImGui.GetWindowDrawList().AddText(rectTL, 0xFFFFFFFF, $"{dragTimeStart.Value:f2} - {dragTimeEnd:f2}");
+
+                var textL = rectTL;
+                textL.X = MathF.Max(textL.X, cscreen.X + ImGui.GetScrollX());
+
+                ImGui.GetWindowDrawList().AddText(textL, 0xFFFFFFFF, $"{tMin:f2} - {tMax:f2}");
             }
         }
-        else
+        else if (dragTimeStart != null)
         {
+            var timeEnd = timeline.CoordinatesToTime(ImGui.GetMousePos());
+
+            Service.Log($"Create entry: {dragTimeStart.Value:f2} => {timeEnd:f2}");
+
             dragTimeStart = null;
         }
-        ImGui.SetCursorPos(cur);
     }
 }
