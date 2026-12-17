@@ -4,8 +4,10 @@ class P1BossPositioning(BossModule module) : BossComponent(module)
 {
     public WPos? DesiredLiquidPosition;
     public Angle? DesiredLiquidRotation;
+#pragma warning disable CS0649
     public WPos? DesiredHandPosition;
     public Angle? DesiredHandRotation;
+#pragma warning restore CS0649
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {

@@ -1,7 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Lumina.Excel;
 using Lumina.Excel.Sheets;
 
 namespace BossMod.Dev;
@@ -64,7 +63,7 @@ class FoodBrowser : TestWindow
             {
                 var (item, food) = Foods[i];
 
-                var prms = string.Join(", ", food.Params.Where(p => p.BaseParam.RowId > 0).Select(p => ParamReadable(p)));
+                var prms = string.Join(", ", food.Params.Where(p => p.BaseParam.RowId > 0).Select(ParamReadable));
 
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
