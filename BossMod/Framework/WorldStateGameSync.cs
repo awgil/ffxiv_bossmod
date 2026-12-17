@@ -216,6 +216,29 @@ sealed unsafe class WorldStateGameSync(
             ws.Execute(new WorldState.OpZoneChange((ushort)clientState.TerritoryType, GameMain.Instance()->CurrentContentFinderConditionId));
         }
 
+        WorldState.ContentFinderFlags flags = default;
+        if (ws.CurrentCFCID != 0)
+        {
+            var cf = ContentsFinder.Instance();
+            if (cf->IsUnrestrictedParty)
+                flags |= WorldState.ContentFinderFlags.Unrestricted;
+            if (cf->IsMinimalIL)
+                flags |= WorldState.ContentFinderFlags.MinLevel;
+            if (cf->IsSilenceEcho)
+                flags |= WorldState.ContentFinderFlags.SilenceEcho;
+            if (cf->IsExplorerMode)
+                flags |= WorldState.ContentFinderFlags.ExplorerMode;
+            if (cf->IsLevelSync)
+                flags |= WorldState.ContentFinderFlags.LevelSync;
+            if (cf->IsLimitedLevelingRoulette)
+                flags |= WorldState.ContentFinderFlags.LimitedLevelingRoulette;
+        }
+        else
+            flags = default;
+
+        if (flags != ws.CurrentContentFlags)
+            ws.Execute(new WorldState.OpContentFlagsChange(flags));
+
         var isPVP = GameMain.IsInPvPArea();
         if (ws.IsPvPArea != isPVP)
             ws.Execute(new WorldState.OpPvPArea(isPVP));

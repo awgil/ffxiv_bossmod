@@ -291,6 +291,7 @@ public sealed class ReplayParserLog : IDisposable
             [new("UMRK"u8)] = ParseUserMarker,
             [new("RSV "u8)] = ParseRSVData,
             [new("ZONE"u8)] = ParseZoneChange,
+            [new("CFLG"u8)] = ParseContentFlagsChange,
             [new("PVP+"u8)] = () => new WorldState.OpPvPArea(true),
             [new("PVP-"u8)] = () => new WorldState.OpPvPArea(false),
             [new("DIRU"u8)] = ParseDirectorUpdate,
@@ -485,6 +486,7 @@ public sealed class ReplayParserLog : IDisposable
     private WorldState.OpUserMarker ParseUserMarker() => new(_input.ReadString());
     private WorldState.OpRSVData ParseRSVData() => new(_input.ReadString(), _input.ReadString());
     private WorldState.OpZoneChange ParseZoneChange() => new(_input.ReadUShort(false), _version >= 13 ? _input.ReadUShort(false) : (ushort)0);
+    private WorldState.OpContentFlagsChange ParseContentFlagsChange() => new((WorldState.ContentFinderFlags)_input.ReadUInt(true));
     private WorldState.OpDirectorUpdate ParseDirectorUpdate()
         => new(_input.ReadUInt(true), _input.ReadUInt(true), _input.ReadUInt(true), _input.ReadUInt(true), _input.ReadUInt(true), _input.ReadUInt(true));
 

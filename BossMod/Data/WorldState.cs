@@ -11,6 +11,7 @@ public sealed class WorldState
     public FrameState Frame;
     public ushort CurrentZone { get; private set; }
     public ushort CurrentCFCID { get; private set; }
+    public ContentFinderFlags CurrentContentFlags { get; private set; }
     public bool IsPvPArea;
     public readonly Dictionary<string, string> RSVEntries = [];
     public readonly WaymarkState Waymarks = new();
@@ -20,6 +21,18 @@ public sealed class WorldState
     public readonly DeepDungeonState DeepDungeon = new();
     public readonly NetworkState Network = new();
     public readonly ReplayState ReplayState = new();
+
+    [Flags]
+    public enum ContentFinderFlags : uint
+    {
+        None = 0,
+        Unrestricted = 1 << 0,
+        MinLevel = 1 << 1,
+        SilenceEcho = 1 << 2,
+        ExplorerMode = 1 << 3,
+        LevelSync = 1 << 4,
+        LimitedLevelingRoulette = 1 << 5
+    }
 
     public DateTime CurrentTime => Frame.Timestamp;
     public DateTime FutureTime(float deltaSeconds) => Frame.Timestamp.AddSeconds(deltaSeconds);
@@ -135,6 +148,17 @@ public sealed class WorldState
             ws.CurrentZoneChanged.Fire(this);
         }
         public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("ZONE"u8).Emit(Zone).Emit(CFCID);
+    }
+
+    public Event<OpContentFlagsChange> ContentFlagsChanged = new();
+    public sealed record class OpContentFlagsChange(ContentFinderFlags Flags) : Operation
+    {
+        protected override void Exec(WorldState ws)
+        {
+            ws.CurrentContentFlags = Flags;
+            ws.ContentFlagsChanged.Fire(this);
+        }
+        public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("CFLG"u8).Emit((uint)Flags);
     }
 
     // global events
