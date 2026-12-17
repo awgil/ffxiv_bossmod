@@ -53,19 +53,13 @@ public class Timeline(float minTime, float maxTime)
 
     public float PixelsPerSecondRaw = 20;
     public float PixelsPerSecond => PixelsPerSecondRaw * ImGuiHelpers.GlobalScale;
-    public float AxisHeightRaw = 50;
+    public float AxisHeightRaw = 75;
     public float AxisHeight => AxisHeightRaw * ImGuiHelpers.GlobalScale;
     public float AxisLength => Duration * PixelsPerSecond;
 
     private float MinTimeVisible;
     private float MaxTimeVisible;
     private Rectangle ClipRect;
-
-    float TimeToX(float time)
-    {
-        var proportion = Math.Clamp((time - MinTime) / Duration, 0, 1);
-        return proportion * AxisLength;
-    }
 
     public void Draw()
     {
@@ -142,7 +136,13 @@ public class Timeline(float minTime, float maxTime)
 
         var mouseXRel = Math.Max(0, pos.X - timelineScreenLeft);
 
-        return MinTimeVisible + mouseXRel / PixelsPerSecond;
+        return Math.Clamp(MinTimeVisible + mouseXRel / PixelsPerSecond, MinTime, MaxTime);
+    }
+
+    public float TimeToX(float time)
+    {
+        var proportion = Math.Clamp((time - MinTime) / Duration, 0, 1);
+        return proportion * AxisLength;
     }
 
     void DrawAxis(Vector2 axisTopLeft)
@@ -230,11 +230,10 @@ class ActionRow(uint actionId) : TimelineRow
     }
 
     float? dragTimeStart;
-    float dragTimeEnd;
 
     public override void DrawTrack(Timeline timeline)
     {
-        var indicatorHeight = 4 * ImGuiHelpers.GlobalScale;
+        var indicatorHeight = 6 * ImGuiHelpers.GlobalScale;
 
         var orig = ImGui.GetCursorScreenPos() + new Vector2(0, (timeline.RowHeight - indicatorHeight) * 0.5f);
         ImGui.GetWindowDrawList().AddRectFilled(orig, orig + new Vector2(timeline.AxisLength + indicatorHeight, indicatorHeight), 0x80808080);
@@ -249,9 +248,18 @@ class ActionRow(uint actionId) : TimelineRow
                 var started = ImGui.GetIO().MouseClickedPos[0];
                 dragTimeStart ??= timeline.CoordinatesToTime(started);
 
-                var delta = ImGui.GetMouseDragDelta();
-                ImGui.GetWindowDrawList().AddRect(started with { Y = cscreen.Y }, started with { X = started.X + delta.X, Y = cscreen.Y + timeline.RowHeight }, 0xFF0000FF);
-                ImGui.GetWindowDrawList().AddText(started, 0xFFFFFFFF, $"Started: {dragTimeStart}");
+                var startX = timeline.TimeToX(dragTimeStart.Value);
+                var dragTimeEnd = timeline.CoordinatesToTime(ImGui.GetMousePos());
+                var endX = timeline.TimeToX(dragTimeEnd);
+
+                Vector2 rectTL = new(startX + cscreen.X, cscreen.Y + timeline.RowHeight * 0.25f);
+                Vector2 rectBR = new(endX + cscreen.X, cscreen.Y + timeline.RowHeight * 0.75f);
+
+                if (rectTL.X > rectBR.X)
+                    (rectTL.X, rectBR.X) = (rectBR.X, rectTL.X);
+
+                ImGui.GetWindowDrawList().AddRectFilled(rectTL, rectBR, 0xFF8030FF, 3);
+                ImGui.GetWindowDrawList().AddText(rectTL, 0xFFFFFFFF, $"{dragTimeStart.Value:f2} - {dragTimeEnd:f2}");
             }
         }
         else
