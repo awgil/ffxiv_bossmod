@@ -219,18 +219,20 @@ sealed unsafe class WorldStateGameSync(
         WorldState.ContentFinderFlags flags = default;
         if (ws.CurrentCFCID != 0)
         {
-            var cf = ContentsFinder.Instance();
-            if (cf->IsUnrestrictedParty)
+            var cd = EventFramework.Instance()->GetContentDirector();
+
+            var queue = ContentsFinder.Instance()->QueueInfo;
+            if (queue.PoppedContentIsUnrestrictedParty)
                 flags |= WorldState.ContentFinderFlags.Unrestricted;
-            if (cf->IsMinimalIL)
+            if (queue.PoppedContentIsMinimalIL)
                 flags |= WorldState.ContentFinderFlags.MinLevel;
-            if (cf->IsSilenceEcho)
+            if (queue.PoppedContentIsSilenceEcho)
                 flags |= WorldState.ContentFinderFlags.SilenceEcho;
-            if (cf->IsExplorerMode)
+            if (queue.PoppedContentIsExplorerMode)
                 flags |= WorldState.ContentFinderFlags.ExplorerMode;
-            if (cf->IsLevelSync)
+            if (queue.PoppedContentIsLevelSync)
                 flags |= WorldState.ContentFinderFlags.LevelSync;
-            if (cf->IsLimitedLevelingRoulette)
+            if (queue.PoppedContentIsLimitedLeveling)
                 flags |= WorldState.ContentFinderFlags.LimitedLevelingRoulette;
         }
         else

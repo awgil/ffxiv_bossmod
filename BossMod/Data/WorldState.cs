@@ -73,6 +73,8 @@ public sealed class WorldState
             yield return new OpFrameStart(Frame, default, Client.GaugePayload, Client.CameraAzimuth);
         if (CurrentZone != 0 || CurrentCFCID != 0)
             yield return new OpZoneChange(CurrentZone, CurrentCFCID);
+        if (CurrentContentFlags != default)
+            yield return new OpContentFlagsChange(CurrentContentFlags);
         if (IsPvPArea)
             yield return new OpPvPArea(true);
         foreach (var (k, v) in RSVEntries)
