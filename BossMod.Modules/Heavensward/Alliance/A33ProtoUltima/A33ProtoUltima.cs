@@ -63,7 +63,7 @@ class AetherochemicalFlare(BossModule module) : Components.RaidwideCast(module, 
 class Eikonizer(BossModule module) : Components.StackWithIcon(module, (uint)IconID._Gen_Icon_com_share0c, AID._Weaponskill_Eikonizer, 8, 5.7f);
 
 class AetherialPool(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_AetherialPool, new AOEShapeDonut(21.9f, 40));
-class FlareStar(BossModule module) : Components.ProximityAOEs(module, AID._Weaponskill_FlareStar, 5);
+class FlareStar(BossModule module) : Components.ProximityAOEs(module, AID._Weaponskill_FlareStar, 20);
 
 class CitadelBuster(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_CitadelBuster1, new AOEShapeRect(65, 5));
 
