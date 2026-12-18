@@ -295,11 +295,7 @@ class CrushArmor(BossModule module) : BossComponent(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var (from, to) in Tethers)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(from.Position, to.Position, 0xff000000, 2);
-            Arena.AddLine(from.Position, to.Position, ArenaColor.Danger);
-        }
+            Arena.AddLineWithShadow(from.Position, to.Position, ArenaColor.Danger);
     }
 }
 

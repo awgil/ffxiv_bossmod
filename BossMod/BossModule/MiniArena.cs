@@ -123,6 +123,13 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
         ImGui.GetWindowDrawList().AddLine(WorldPositionToScreenPosition(a), WorldPositionToScreenPosition(b), color != 0 ? color : ArenaColor.Danger, thickness);
     }
 
+    public void AddLineWithShadow(WPos a, WPos b, uint color, float thickness = 1)
+    {
+        if (Config.ShowOutlinesAndShadows)
+            AddLine(a, b, 0xFF000000, thickness + 1);
+        AddLine(a, b, color, thickness);
+    }
+
     public void AddTriangle(WPos p1, WPos p2, WPos p3, uint color, float thickness = 1)
     {
         thickness *= Config.ThicknessScale;
@@ -158,6 +165,13 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
     {
         thickness *= Config.ThicknessScale;
         ImGui.GetWindowDrawList().AddCircle(WorldPositionToScreenPosition(center), radius / Bounds.Radius * ScreenHalfSize, color != 0 ? color : ArenaColor.Danger, 0, thickness);
+    }
+
+    public void AddCircleWithShadow(WPos center, float radius, uint color, float thickness = 1)
+    {
+        if (Config.ShowOutlinesAndShadows)
+            AddCircle(center, radius, 0xFF000000, thickness + 1);
+        AddCircle(center, radius, color, thickness);
     }
 
     public void AddCircleFilled(WPos center, float radius, uint color)
@@ -292,6 +306,13 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
     public void TextWorld(WPos center, string text, uint color, float fontSize = 17)
     {
         TextScreen(WorldPositionToScreenPosition(center), text, color, fontSize);
+    }
+
+    public void TextWorldWithShadow(WPos center, string text, uint color, float fontSize = 17)
+    {
+        if (Config.ShowOutlinesAndShadows)
+            TextWorld(center, text, 0xFF000000, fontSize + 3);
+        TextWorld(center, text, color, fontSize);
     }
 
     public void IconScreen(Vector2 center, FontAwesomeIcon icon, uint color, float fontSize = 17)

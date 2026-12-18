@@ -492,11 +492,7 @@ class ForegoneFatality(BossModule module) : Components.TankbusterTether(module, 
     {
         base.DrawArenaForeground(pcSlot, pc);
         foreach (var (source, target) in _cometTethers)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(source.Position, target.Position, 0xFF000000, 2);
-            Arena.AddLine(source.Position, target.Position, ArenaColor.Danger);
-        }
+            Arena.AddLineWithShadow(source.Position, target.Position, ArenaColor.Danger);
     }
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)

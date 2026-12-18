@@ -132,9 +132,7 @@ class HandOfTime(BossModule module) : BossComponent(module)
     {
         foreach (var (from, to) in Tethers)
         {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(from.Position, to.Position, 0xFF000000, 2);
-            Arena.AddLine(from.Position, to.Position, ArenaColor.Danger);
+            Arena.AddLineWithShadow(from.Position, to.Position, ArenaColor.Danger);
 
             if (to == pc)
                 Arena.AddCircle(from.Position, StretchRadius, ArenaColor.Object);
@@ -195,11 +193,7 @@ class Gigas(BossModule module) : Components.Adds(module, (uint)OID.Gigas)
         base.DrawArenaForeground(pcSlot, pc);
 
         foreach (var (f, t) in _tethered)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(f.Position, t.Position, 0xFF000000, 2);
-            Arena.AddLine(f.Position, t.Position, ArenaColor.Danger);
-        }
+            Arena.AddLineWithShadow(f.Position, t.Position, ArenaColor.Danger);
     }
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)

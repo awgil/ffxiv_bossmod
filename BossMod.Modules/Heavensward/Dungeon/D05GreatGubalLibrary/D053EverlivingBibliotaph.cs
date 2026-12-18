@@ -115,9 +115,7 @@ class VoidCall(BossModule module) : BossComponent(module)
 
     public static void DrawTower(MiniArena arena, WPos pos, float radius, bool safe)
     {
-        if (arena.Config.ShowOutlinesAndShadows)
-            arena.AddCircle(pos, radius, 0xFF000000, 3);
-        arena.AddCircle(pos, radius, safe ? ArenaColor.Safe : ArenaColor.Danger, 2);
+        arena.AddCircleWithShadow(pos, radius, safe ? ArenaColor.Safe : ArenaColor.Danger, 2);
     }
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {

@@ -83,11 +83,7 @@ class SinBearer(BossModule module) : BossComponent(module)
         if (!HaveValidOrder)
         {
             if (Bearer is { } b)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(b.Position, 4, 0xFF000000, 2);
-                Arena.AddCircle(b.Position, 4, ArenaColor.Danger);
-            }
+                Arena.AddCircleWithShadow(b.Position, 4, ArenaColor.Danger);
 
             return;
         }
@@ -96,13 +92,10 @@ class SinBearer(BossModule module) : BossComponent(module)
         {
             if (player == Bearer)
             {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(player.Position, 4, 0xFF000000, 2);
-
                 if (IsNextPass(playerSlot, pcSlot) || playerSlot == pcSlot)
-                    Arena.AddCircle(player.Position, 4, ArenaColor.Safe);
+                    Arena.AddCircleWithShadow(player.Position, 4, ArenaColor.Safe);
                 else
-                    Arena.AddCircle(player.Position, 4, ArenaColor.Danger);
+                    Arena.AddCircleWithShadow(player.Position, 4, ArenaColor.Danger);
             }
         }
     }

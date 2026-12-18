@@ -147,9 +147,7 @@ class TwinBolt(BossModule module) : Components.CastHint(module, AID.TwinBolt, "T
         foreach (var (source, target) in _tethers)
         {
             var color = source.Role == Role.Tank && target.Role == Role.Tank ? ArenaColor.Safe : ArenaColor.Danger;
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(source.Position, target.Position, 0xFF000000, 2);
-            Arena.AddLine(source.Position, target.Position, color);
+            Arena.AddLineWithShadow(source.Position, target.Position, color);
         }
     }
 

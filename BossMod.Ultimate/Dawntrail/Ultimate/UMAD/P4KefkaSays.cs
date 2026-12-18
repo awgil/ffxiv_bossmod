@@ -110,7 +110,7 @@ class P4Debuffs(BossModule module) : BossComponent(module)
         Lightning, // spread
         Water, // stack
         Bomb, // pyretic
-        Entropy, // baited circle AOE 
+        Entropy, // baited circle AOE
         Fluid, // baited donut AOE
     }
 
@@ -368,14 +368,8 @@ class P4DelayedBait : BossComponent
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (Arena.Config.ShowOutlinesAndShadows)
-            Arena.AddCircle(pc.Position, 6, 0xFF000000, 2);
-        Arena.AddCircle(pc.Position, 6, ArenaColor.Danger);
+        Arena.AddCircleWithShadow(pc.Position, 6, ArenaColor.Danger);
         if (!IsCircle)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(pc.Position, 40, 0xFF000000, 2);
-            Arena.AddCircle(pc.Position, 40, ArenaColor.Danger);
-        }
+            Arena.AddCircleWithShadow(pc.Position, 40, ArenaColor.Danger);
     }
 }

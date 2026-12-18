@@ -48,9 +48,7 @@ class CharnelCell(BossModule module) : BossComponent(module)
         foreach (var c in Cells)
         {
             Arena.Actor(c, ArenaColor.Enemy);
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(c.Position, 4, 0xFF000000, 3);
-            Arena.AddCircle(c.Position, 4, ArenaColor.Border);
+            Arena.AddCircleWithShadow(c.Position, 4, ArenaColor.Border);
         }
     }
 

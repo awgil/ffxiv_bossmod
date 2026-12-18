@@ -91,9 +91,7 @@ public class StandardChasingAOEs(BossModule module, AOEShape shape, Enum actionF
     {
         foreach (var c in Chasers)
         {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(c.PrevPos, c.Target.Position, 0xFF000000, 2);
-            Arena.AddLine(c.PrevPos, c.Target.Position, ArenaColor.Danger);
+            Arena.AddLineWithShadow(c.PrevPos, c.Target.Position, ArenaColor.Danger);
         }
     }
 

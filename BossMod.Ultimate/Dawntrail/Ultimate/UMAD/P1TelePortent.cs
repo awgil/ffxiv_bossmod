@@ -223,9 +223,7 @@ class P1Arrow(BossModule module) : BossComponent(module)
     {
         foreach (var arr in _arrows)
         {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(arr.Position, 2, 0xFF000000, 2);
-            Arena.AddCircle(arr.Position, 2, ArenaColor.Danger);
+            Arena.AddCircleWithShadow(arr.Position, 2, ArenaColor.Danger);
             Arena.AddLine(arr.Position + new WDir(0, 1).Rotate(arr.Rotation), arr.Position + new WDir(1, 0).Rotate(arr.Rotation), ArenaColor.Danger);
             Arena.AddLine(arr.Position + new WDir(0, 1).Rotate(arr.Rotation), arr.Position + new WDir(-1, 0).Rotate(arr.Rotation), ArenaColor.Danger);
             Arena.AddLine(arr.Position + new WDir(0, 1).Rotate(arr.Rotation), arr.Position + new WDir(0, -1).Rotate(arr.Rotation), ArenaColor.Danger);

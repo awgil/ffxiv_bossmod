@@ -103,15 +103,12 @@ class SweepingEviscerationTether(BossModule module) : BossComponent(module)
     {
         if (_target is { } t)
         {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(Module.PrimaryActor.Position, t.Position, 0xFF000000, 2);
-
             var safe = IsImmune || (t.Position - Module.PrimaryActor.Position).LengthSq() >= 400;
 
             if (!IsImmune)
                 Arena.AddCircle(Module.PrimaryActor.Position, 20, ArenaColor.Object);
 
-            Arena.AddLine(Module.PrimaryActor.Position, t.Position, safe ? ArenaColor.Safe : ArenaColor.Danger);
+            Arena.AddLineWithShadow(Module.PrimaryActor.Position, t.Position, safe ? ArenaColor.Safe : ArenaColor.Danger);
         }
     }
 
@@ -256,4 +253,3 @@ class GargoylePieceStates : StateMachineBuilder
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 1091, NameID = 14608)]
 public class GargoylePiece(ModuleInit init) : BossModule(init, new(120, 0), new ArenaBoundsSquare(20));
-

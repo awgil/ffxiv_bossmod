@@ -159,15 +159,9 @@ class MetamitosisProjected(BossModule module) : BossComponent(module)
 
         var len = MathF.Abs(dir.X) > 0 ? 30 : 20;
         var dest = actor.Position + dir * len;
-        if (Arena.Config.ShowOutlinesAndShadows)
-            Arena.AddCircle(dest, 3, 0xFF000000, 2);
-        Arena.AddCircle(dest, 3, color);
+        Arena.AddCircleWithShadow(dest, 3, color);
         if (drawLine)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(actor.Position, dest, 0xFF000000, 2);
-            Arena.AddLine(actor.Position, dest, color);
-        }
+            Arena.AddLineWithShadow(actor.Position, dest, color);
     }
 }
 

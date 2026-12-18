@@ -50,9 +50,7 @@ public abstract class Knockback(BossModule module, Enum? aid = default, bool ign
         if (from != to)
         {
             arena.ActorProjected(from, to, rot, ArenaColor.Danger);
-            if (arena.Config.ShowOutlinesAndShadows)
-                arena.AddLine(from, to, 0xFF000000, 2);
-            arena.AddLine(from, to, ArenaColor.Danger);
+            arena.AddLineWithShadow(from, to, ArenaColor.Danger);
         }
     }
     public static void DrawKnockback(Actor actor, WPos adjPos, MiniArena arena) => DrawKnockback(actor.Position, adjPos, actor.Rotation, arena);

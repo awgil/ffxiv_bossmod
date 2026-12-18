@@ -5,6 +5,7 @@ public enum OID : uint
 {
     Boss = 0x194F, // R5.000, x1
     _Gen_Connla = 0x19A, // R0.500, x14 (spawn during fight), mixed types
+    _Gen_ShadowLimb = 0x1950, // R2.000, x0 (spawn during fight)
     _Gen_Connla1 = 0x1952, // R2.700, x0 (spawn during fight)
     _Gen_ShadowcourtJester = 0x1953, // R0.600, x0 (spawn during fight)
     _Gen_ChimeraPoppet = 0x1954, // R2.250, x0 (spawn during fight)
@@ -37,6 +38,7 @@ public enum AID : uint
     _Ability_Nox = 7458, // 19A->location, 5.0s cast, range 10 circle
     _Ability_Nox1 = 7457, // 19A->location, no cast, range 10 circle
     _Weaponskill_Shadethrust = 7459, // Boss->location, 3.0s cast, range 40+R width 5 rect
+    _Weaponskill_Shred = 7460, // 1950->player, no cast, single-target
     _Spell_Blizzard = 7777, // 1953->player, 1.0s cast, single-target
     _AutoAttack_Attack2 = 870, // 1954/1955->player, no cast, single-target
     _Weaponskill_Snuggle = 7630, // 1954->player, no cast, single-target
@@ -63,6 +65,12 @@ public enum IconID : uint
 {
     _Gen_Icon_tracking_lockon01i = 197, // player->self
     _Gen_Icon_com_share0c = 62, // player->self
+}
+
+public enum TetherID : uint
+{
+    _Gen_Tether_chn_dark001f = 1, // _Gen_ShadowLimb->player
+    _Gen_Tether_chn_light01f = 2, // _Gen_ShadowLimb->player
 }
 
 class ThirtyThornsRect(BossModule module) : Components.GenericAOEs(module)
@@ -175,6 +183,27 @@ class Nox(BossModule module) : Components.StandardChasingAOEs(module, new AOESha
 
 class Shadethrust(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_Shadethrust, new AOEShapeRect(45, 2.5f));
 
+class ShadowLimb(BossModule module) : Components.Adds(module, (uint)OID._Gen_ShadowLimb, 1, true);
+class ShadowLimbTether(BossModule module) : BossComponent(module)
+{
+    readonly List<(Actor Hand, Actor Player)> Tethers = [];
+
+    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    {
+        if ((TetherID)tether.ID == TetherID._Gen_Tether_chn_dark001f)
+        {
+            Tethers.RemoveAll(t => t.Hand == source);
+            Tethers.Add((source, WorldState.Actors.Find(tether.Target)!));
+        }
+    }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        foreach (var (from, to) in Tethers)
+            Arena.AddLine(from.Position, to.Position, ArenaColor.Danger);
+    }
+}
+
 class ShadowcourtJester(BossModule module) : Components.Adds(module, (uint)OID._Gen_ShadowcourtJester, forbidDots: true);
 class ChimeraPoppet(BossModule module) : Components.Adds(module, (uint)OID._Gen_ChimeraPoppet, forbidDots: true);
 class ShadowcourtHound(BossModule module) : Components.Adds(module, (uint)OID._Gen_ShadowcourtHound, forbidDots: true);
@@ -221,6 +250,8 @@ class A34ScathachStates : StateMachineBuilder
             .ActivateOnEnter<Connla>()
             .ActivateOnEnter<Nox>()
             .ActivateOnEnter<Shadethrust>()
+            .ActivateOnEnter<ShadowLimb>()
+            .ActivateOnEnter<ShadowLimbTether>()
             .ActivateOnEnter<ShadowcourtJester>()
             .ActivateOnEnter<ChimeraPoppet>()
             .ActivateOnEnter<ShadowcourtHound>()
@@ -232,4 +263,3 @@ class A34ScathachStates : StateMachineBuilder
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 220, NameID = 5515)]
 public class A34Scathach(ModuleInit init) : BossModule(init, new(0, -50), new ArenaBoundsCircle(29.5f));
-

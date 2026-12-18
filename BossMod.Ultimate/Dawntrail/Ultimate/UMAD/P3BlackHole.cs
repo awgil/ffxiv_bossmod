@@ -268,9 +268,7 @@ class P3Nothingness : Components.BaitAwayTethers
                 if (bh.DesiredNextTarget == _order[pcSlot] && bh.SwapImminent)
                     width = 2;
 
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(bait.Source.Position, bait.Target.Position, 0xFF000000, width + 1);
-                Arena.AddLine(bait.Source.Position, bait.Target.Position, color, width);
+                Arena.AddLineWithShadow(bait.Source.Position, bait.Target.Position, color, width);
             }
             else if (bh.Predicted && bh.DesiredTarget == _order[pcSlot])
                 Arena.AddCircle(bh.Hole.Position, 1, ArenaColor.Danger, 2);

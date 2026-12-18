@@ -62,9 +62,7 @@ class P1MistralSongAdds(BossModule module) : Components.CastCounter(module, AID.
             Arena.Actor(sister, ArenaColor.Object, true);
             if (Raid.WithoutSlot().Closest(sister.Position) is { } target)
             {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(sister.Position, target.Position, 0xFF000000, 2);
-                Arena.AddLine(sister.Position, target.Position, ArenaColor.Danger);
+                Arena.AddLineWithShadow(sister.Position, target.Position, ArenaColor.Danger);
             }
         }
     }
@@ -132,9 +130,7 @@ class P4MistralSong(BossModule module) : Components.CastCounter(module, AID.Mist
             Arena.Actor(p, ArenaColor.Object, true);
             if (t != null)
             {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(p.Position, t.Position, 0xFF000000, 2);
-                Arena.AddLine(p.Position, t.Position, ArenaColor.Danger);
+                Arena.AddLineWithShadow(p.Position, t.Position, ArenaColor.Danger);
             }
         }
     }

@@ -87,6 +87,7 @@ class MucusSpray(BossModule module) : Components.GenericAOEs(module, AID._Abilit
     }
 }
 
+// TODO: hints for break
 class Seized(BossModule module) : BossComponent(module)
 {
     readonly List<(Actor From, Actor To)> Tethers = [];
@@ -109,11 +110,7 @@ class Seized(BossModule module) : BossComponent(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var (from, to) in Tethers)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(from.Position, to.Position, 0xFF000000, 2);
-            Arena.AddLine(from.Position, to.Position, ArenaColor.Danger);
-        }
+            Arena.AddLineWithShadow(from.Position, to.Position, ArenaColor.Danger);
     }
 }
 
@@ -166,4 +163,3 @@ public class A12Sawtooth(ModuleInit init) : BossModule(init, new(0, 130), Custom
                 Arena.ActorInsideBounds(en.Position, en.Rotation, ArenaColor.Enemy);
     }
 }
-

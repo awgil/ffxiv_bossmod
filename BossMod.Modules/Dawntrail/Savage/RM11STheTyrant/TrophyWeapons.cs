@@ -13,11 +13,7 @@ class VoidStardustBait(BossModule module) : BossComponent(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         if (Enabled)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(pc.Position, 6, 0xFF000000, 2);
-            Arena.AddCircle(pc.Position, 6, ArenaColor.Danger);
-        }
+            Arena.AddCircleWithShadow(pc.Position, 6, ArenaColor.Danger);
     }
 }
 

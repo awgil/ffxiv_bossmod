@@ -25,9 +25,7 @@ class ComputationMode(BossModule module) : BossComponent(module)
         foreach (var (i, p) in Towers)
         {
             var color = Ok(pcSlot, pc, i) && !Ok(pcSlot, pc, 0) ? ArenaColor.Safe : ArenaColor.Border;
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(p, 5, 0xFF000000, 2);
-            Arena.AddCircle(p, 5, color);
+            Arena.AddCircleWithShadow(p, 5, color);
         }
     }
 

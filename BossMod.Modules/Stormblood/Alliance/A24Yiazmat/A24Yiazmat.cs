@@ -176,11 +176,7 @@ class Archaeodemon(BossModule module) : Components.Adds(module, (uint)OID.Archae
         base.DrawArenaForeground(pcSlot, pc);
 
         foreach (var (f, t) in _tethered)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(f.Position, t.Position, 0xFF000000, 2);
-            Arena.AddLine(f.Position, t.Position, ArenaColor.Danger);
-        }
+            Arena.AddLineWithShadow(f.Position, t.Position, ArenaColor.Danger);
     }
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
@@ -231,4 +227,3 @@ class A24YiazmatStates : StateMachineBuilder
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 550, NameID = 7070)]
 public class A24Yiazmat(ModuleInit init) : BossModule(init, new(800, -400), new ArenaBoundsCircle(29.5f));
-

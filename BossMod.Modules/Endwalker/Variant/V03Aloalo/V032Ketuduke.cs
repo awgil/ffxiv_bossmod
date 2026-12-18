@@ -172,12 +172,7 @@ class WaterIII(BossModule module) : Components.GenericAOEs(module, AID.WaterIII)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var t in _tethers)
-        {
-            var color = t.Stretched ? ArenaColor.Safe : ArenaColor.Danger;
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(t.Apa.Position, t.Target.Position, 0xFF000000, 2);
-            Arena.AddLine(t.Apa.Position, t.Target.Position, color);
-        }
+            Arena.AddLineWithShadow(t.Apa.Position, t.Target.Position, t.Stretched ? ArenaColor.Safe : ArenaColor.Danger);
     }
 }
 

@@ -62,10 +62,6 @@ class TasteOfThunder(BossModule module) : Components.GenericTowers(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var t in Towers)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(t.Position, t.Radius, 0xFF000000, 3);
-            Arena.AddCircle(t.Position, t.Radius, ArenaColor.Safe, Risky ? 2 : 1);
-        }
+            Arena.AddCircleWithShadow(t.Position, t.Radius, ArenaColor.Safe, Risky ? 2 : 1);
     }
 }

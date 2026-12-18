@@ -118,10 +118,6 @@ class WindsOfDecayTether(BossModule module) : Components.CastCounter(module, AID
     {
         foreach (var (from, to) in Tethers)
             if (to.Target == pc.InstanceID)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(from.Position, pc.Position, 0xFF000000, 2);
-                Arena.AddLine(from.Position, pc.Position, to.Stretched ? ArenaColor.Safe : ArenaColor.Danger);
-            }
+                Arena.AddLineWithShadow(from.Position, pc.Position, to.Stretched ? ArenaColor.Safe : ArenaColor.Danger);
     }
 }

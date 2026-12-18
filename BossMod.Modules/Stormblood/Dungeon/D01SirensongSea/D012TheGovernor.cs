@@ -46,14 +46,8 @@ class Tether(BossModule module) : BaitAwayTethers(module, new AOEShapeCone(0, 0.
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         if (DrawTethers && target == pc.InstanceID && CurrentBaits.Count > 0)
-        {
             foreach (var b in ActiveBaits)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(b.Source.Position, b.Target.Position, 0xFF000000, 2);
-                Arena.AddLine(b.Source.Position, b.Target.Position, ArenaColor.Danger);
-            }
-        }
+                Arena.AddLineWithShadow(b.Source.Position, b.Target.Position, ArenaColor.Danger);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

@@ -143,12 +143,9 @@ class Burst(BossModule module) : Components.CastCounterMulti(module, [AID.Burst,
     {
         foreach (var b in Balls)
         {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(b.Actor.Position, b.Radius, 0xFF000000, _clockOrderPerPlayer[pcSlot] == b.ClockOrder ? 3 : 2);
-
             var forbidden = _clockOrderPerPlayer[pcSlot] >= 0 && b.ClockOrder != _clockOrderPerPlayer[pcSlot] || !b.Imminent || _vuln[pcSlot] >= WorldState.CurrentTime;
 
-            Arena.AddCircle(b.Actor.Position, b.Radius, forbidden ? ArenaColor.Danger : ArenaColor.Safe, _clockOrderPerPlayer[pcSlot] == b.ClockOrder ? 2 : 1);
+            Arena.AddCircleWithShadow(b.Actor.Position, b.Radius, forbidden ? ArenaColor.Danger : ArenaColor.Safe, _clockOrderPerPlayer[pcSlot] == b.ClockOrder ? 2 : 1);
         }
     }
 
@@ -484,17 +481,13 @@ class EndlessChase(BossModule module) : Components.GenericChasingAOEs(module, AI
     {
         foreach (var c in Chasers)
         {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(c.PrevPos, c.Target.Position, 0xFF000000, 2);
-            Arena.AddLine(c.PrevPos, c.Target.Position, ArenaColor.Danger);
+            Arena.AddLineWithShadow(c.PrevPos, c.Target.Position, ArenaColor.Danger);
 
             var ix = pass.FindIndex(p => p.From == c.Target);
             if (ix >= 0)
             {
                 var c2 = c.PredictedPosition();
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(c2, pass[ix].To.Position, 0xFF000000, 2);
-                Arena.AddLine(c2, pass[ix].To.Position, ArenaColor.Danger);
+                Arena.AddLineWithShadow(c2, pass[ix].To.Position, ArenaColor.Danger);
             }
         }
     }

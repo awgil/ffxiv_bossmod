@@ -61,11 +61,7 @@ class P3Gaols(BossModule module) : Components.GenericAOEs(module)
 
         if (CurState == State.TargetSelection)
             foreach (var (_, target) in Raid.WithSlot().IncludedInMask(_targets))
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(target.Position, 6, 0xFF000000, 2);
-                Arena.AddCircle(target.Position, 6, ArenaColor.Danger);
-            }
+                Arena.AddCircleWithShadow(target.Position, 6, ArenaColor.Danger);
     }
 
     public override void OnStatusGain(Actor actor, in ActorStatus status)

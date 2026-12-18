@@ -113,11 +113,7 @@ class Hydrobomb(BossModule module) : Components.GenericAOEs(module, AID._Weapons
             Arena.Actor(Module.PrimaryActor, ArenaColor.Object, true);
 
             foreach (var (t, _) in CalculatePositions().Take(4))
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(t, 10, 0xFF000000, 2);
-                Arena.AddCircle(t, 10, ArenaColor.Danger);
-            }
+                Arena.AddCircleWithShadow(t, 10, ArenaColor.Danger);
         }
     }
 
@@ -193,4 +189,3 @@ class A11CetusStates : StateMachineBuilder
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 120, NameID = 4613)]
 public class A11Cetus(ModuleInit init) : BossModule(init, new(-288, 0), new ArenaBoundsCircle(29.5f));
-

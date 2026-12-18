@@ -17,11 +17,7 @@ class SlimeExplosion(BossModule module) : Components.GenericStackSpread(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         if (!Module.PrimaryActor.IsDead)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(Module.PrimaryActor.Position, 7.6f, 0xFF000000, 2);
-            Arena.AddCircle(Module.PrimaryActor.Position, 7.6f, ArenaColor.Danger);
-        }
+            Arena.AddCircleWithShadow(Module.PrimaryActor.Position, 7.6f, ArenaColor.Danger);
     }
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {

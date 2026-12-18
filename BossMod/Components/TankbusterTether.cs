@@ -48,12 +48,8 @@ public class TankbusterTether(BossModule module, Enum aid, uint tetherID, float 
         // show tethered targets with circles
         foreach (var side in Tethers)
         {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(side.Enemy.Position, side.Player.Position, 0xFF000000, 2);
-            Arena.AddLine(side.Enemy.Position, side.Player.Position, side.Player.Role == Role.Tank ? ArenaColor.Safe : ArenaColor.Danger);
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(side.Player.Position, Radius, 0xFF000000, 2);
-            Arena.AddCircle(side.Player.Position, Radius, ArenaColor.Danger);
+            Arena.AddLineWithShadow(side.Enemy.Position, side.Player.Position, side.Player.Role == Role.Tank ? ArenaColor.Safe : ArenaColor.Danger);
+            Arena.AddCircleWithShadow(side.Player.Position, Radius, ArenaColor.Danger);
         }
     }
 

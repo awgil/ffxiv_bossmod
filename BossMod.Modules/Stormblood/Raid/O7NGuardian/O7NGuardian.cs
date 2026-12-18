@@ -227,11 +227,7 @@ class DemonPads(BossModule module) : BossComponent(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var t in _towers)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(t.Position, t.Radius, 0xFF000000, 3);
-            Arena.AddCircle(t.Position, t.Radius, t.ForbiddenSoakers[pcSlot] ? ArenaColor.Danger : ArenaColor.Safe, 2);
-        }
+            Arena.AddCircleWithShadow(t.Position, t.Radius, t.ForbiddenSoakers[pcSlot] ? ArenaColor.Danger : ArenaColor.Safe, 2);
     }
 }
 

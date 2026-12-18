@@ -26,17 +26,9 @@ class Selfdetonations(BossModule module) : BossComponent(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var p in Module.Enemies(OID.Bomb).Where(x => !x.IsDead))
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(p.Position, 10, 0xFF000000, 2);
-            Arena.AddCircle(p.Position, 10, ArenaColor.Danger);
-        }
+            Arena.AddCircleWithShadow(p.Position, 10, ArenaColor.Danger);
         foreach (var p in Module.Enemies(OID.Snoll).Where(x => !x.IsDead))
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(p.Position, 6, 0xFF000000, 2);
-            Arena.AddCircle(p.Position, 6, ArenaColor.Danger);
-        }
+            Arena.AddCircleWithShadow(p.Position, 6, ArenaColor.Danger);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

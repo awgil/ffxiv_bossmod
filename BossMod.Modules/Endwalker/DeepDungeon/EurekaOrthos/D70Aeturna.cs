@@ -51,14 +51,8 @@ class FerocityGood(BossModule module) : Components.BaitAwayTethers(module, new A
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         if (DrawTethers && target == pc.InstanceID && CurrentBaits.Count > 0)
-        {
             foreach (var b in ActiveBaits)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(b.Source.Position, b.Target.Position, 0xFF000000, 2);
-                Arena.AddLine(b.Source.Position, b.Target.Position, ArenaColor.Safe);
-            }
-        }
+                Arena.AddLineWithShadow(b.Source.Position, b.Target.Position, ArenaColor.Safe);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
@@ -89,14 +83,8 @@ class FerocityBad(BossModule module) : Components.BaitAwayTethers(module, new AO
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         if (DrawTethers && target == pc.InstanceID && CurrentBaits.Count > 0)
-        {
             foreach (var b in ActiveBaits)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(b.Source.Position, b.Target.Position, 0xFF000000, 2);
-                Arena.AddLine(b.Source.Position, b.Target.Position, ArenaColor.Danger);
-            }
-        }
+                Arena.AddLineWithShadow(b.Source.Position, b.Target.Position, ArenaColor.Danger);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

@@ -31,6 +31,7 @@ public class Analyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor RuleNoCompareLessThanGCD = Register("Misbehaving comparison", "Testing if a value is strictly less than the GCD timer may result in false positives when the GCD is at zero. Use \"> GCD\" or \"<= GCD\".");
     public static readonly DiagnosticDescriptor RuleUseModuleInitializer = Register("Obsolete constructor", "Use ModuleInitializer constructor instead of passing arguments separately", DiagnosticSeverity.Error);
     public static readonly DiagnosticDescriptor RuleNoVectorMinmax = Register("Invalid IEnumerable usage", "This code will throw an exception at runtime. Instead, use ShapeDistance.Union (Min) or Intersection (Max) as appropriate.", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor RuleArenaOutlineHelpers = Register("Use helper", "Use Arena.{method}WithShadow instead of checking the config value directly.", DiagnosticSeverity.Error);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -47,6 +48,7 @@ public class Analyzer : DiagnosticAnalyzer
         //context.RegisterSyntaxNodeAction(AnalyzeOptionInternalNames, SyntaxKind.Block);
         context.RegisterSyntaxNodeAction(AnalyzeModuleConstructor, SyntaxKind.ClassDeclaration);
         context.RegisterSyntaxNodeAction(AnalyzeVectorMinmax, SyntaxKind.Block);
+        context.RegisterSyntaxNodeAction(AnalyzeArenaConfigOutline, SyntaxKind.Block);
     }
 
     private static void AnalyzeNoMutableStatics(SymbolAnalysisContext context)
@@ -193,6 +195,7 @@ public class Analyzer : DiagnosticAnalyzer
         }
     }
 
+#pragma warning disable IDE0051 // Remove unused private members
     private static void AnalyzeOptionInternalNames(SyntaxNodeAnalysisContext context)
     {
         foreach (var node in context.Node.DescendantNodes().OfType<InvocationExpressionSyntax>())
@@ -215,6 +218,7 @@ public class Analyzer : DiagnosticAnalyzer
             }
         }
     }
+#pragma warning restore IDE0051 // Remove unused private members
 
     private static bool IsHintZoneFn(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax node, bool checkAll = true)
     {
@@ -295,6 +299,18 @@ public class Analyzer : DiagnosticAnalyzer
 
                 if (receiver.ConstructedFrom?.Equals(ienum, SymbolEqualityComparer.Default) == true && ret.ConstructedFrom?.Equals(vec, SymbolEqualityComparer.Default) == true)
                     context.ReportDiagnostic(Diagnostic.Create(RuleNoVectorMinmax, node.GetLocation()));
+            }
+        }
+    }
+
+    private static void AnalyzeArenaConfigOutline(SyntaxNodeAnalysisContext context)
+    {
+        if (context.ContainingSymbol?.ContainingType is { } ty && IsSameOrDerivedFrom(ty, "BossComponent", "BossModule"))
+        {
+            foreach (var node in context.Node.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+            {
+                if (node.Name.ToString() == "ShowOutlinesAndShadows")
+                    context.ReportDiagnostic(Diagnostic.Create(RuleArenaOutlineHelpers, node.GetLocation()));
             }
         }
     }

@@ -86,7 +86,7 @@ class P1Friction(BossModule module) : Components.StackWithCastTargets(module, AI
     }
 }
 
-// in at least 1 pull, bubble lasts 23 seconds 
+// in at least 1 pull, bubble lasts 23 seconds
 // TODO: rewrite to use status gain/lose event, we can occasionally cleanse too early here
 class P1SpinyShield : BossComponent
 {
@@ -124,9 +124,7 @@ class P1SpinyShield : BossComponent
         if (Forbidden[pcSlot])
             return;
 
-        if (Arena.Config.ShowOutlinesAndShadows)
-            Arena.AddCircle(e, 6, 0xFF000000, 2);
-        Arena.AddCircle(e, 6, ArenaColor.Safe);
+        Arena.AddCircleWithShadow(e, 6, ArenaColor.Safe);
     }
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)

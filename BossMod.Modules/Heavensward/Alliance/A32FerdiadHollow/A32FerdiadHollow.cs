@@ -54,6 +54,7 @@ public enum SID : uint
 {
     _Gen_VulnerabilityUp = 202, // 192B/192C/192D->player, extra=0x1/0x2/0x3
     _Gen_FireResistanceDownII = 1137, // Boss->player, extra=0x0
+    _Gen_WaterResistanceDownII = 1157, // Boss->player, extra=0x0
     _Gen_Petrification = 610, // 192D->player, extra=0x0
     _Gen_AreaOfInfluenceUp = 618, // none->192E/Boss, extra=0x1/0x2/0x3/0x4/0x5/0x6
     _Gen_FleshWound = 264, // 194E->player, extra=0x0
@@ -128,11 +129,6 @@ class AtomosSphere(BossModule module) : Components.GenericAOEs(module)
 class JestersReap(BossModule module) : Components.StandardAOEs(module, AID._Weaponskill_JestersReap, new AOEShapeCone(13.4f, 60.Degrees()));
 class JongleursX(BossModule module) : Components.SingleTargetCast(module, AID._Weaponskill_JongleursX);
 
-// 0010/0020 = spawned as worter
-// 0040/0080 = spawned as fire
-// 0100/0200 = switch to fire
-// 0400/0800 = switch to water
-// 0004/???? = despawn
 class Debilitator(BossModule module) : Components.GenericTowers(module, damageType: AIHints.PredictedDamageType.None)
 {
     enum Element
@@ -153,6 +149,10 @@ class Debilitator(BossModule module) : Components.GenericTowers(module, damageTy
         {
             case SID._Gen_FireResistanceDownII:
                 SafeElement = Element.Water;
+                Activation = WorldState.FutureTime(17.6f);
+                break;
+            case SID._Gen_WaterResistanceDownII:
+                SafeElement = Element.Fire;
                 Activation = WorldState.FutureTime(17.6f);
                 break;
         }
@@ -242,4 +242,3 @@ class A32FerdiadHollowStates : StateMachineBuilder
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 220, NameID = 5509)]
 public class A32FerdiadHollow(ModuleInit init) : BossModule(init, new(-350, 225), new ArenaBoundsCircle(29.5f));
-

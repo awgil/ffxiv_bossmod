@@ -136,11 +136,7 @@ class ArcanePursuit(BossModule module) : Components.GenericAOEs(module)
         {
             var target = WorldState.Actors.Find(c.TargetID);
             if (target != null)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(c.Position, target.Position, 0xFF000000, 2);
-                Arena.AddLine(c.Position, target.Position, target == pc ? ArenaColor.Danger : ArenaColor.PlayerGeneric);
-            }
+                Arena.AddLineWithShadow(c.Position, target.Position, target == pc ? ArenaColor.Danger : ArenaColor.PlayerGeneric);
         }
     }
 

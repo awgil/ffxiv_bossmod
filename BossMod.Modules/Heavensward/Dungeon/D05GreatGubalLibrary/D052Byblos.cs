@@ -40,14 +40,8 @@ class Bibliocide(BossModule module) : Components.BaitAwayTethers(module, new AOE
     {
         base.DrawArenaForeground(pcSlot, pc);
         if (DrawTethers)
-        {
             foreach (var b in ActiveBaits)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddLine(b.Source.Position, b.Target.Position, 0xFF000000, 2);
-                Arena.AddLine(b.Source.Position, b.Target.Position, ArenaColor.Danger);
-            }
-        }
+                Arena.AddLineWithShadow(b.Source.Position, b.Target.Position, ArenaColor.Danger);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

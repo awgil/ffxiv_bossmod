@@ -180,11 +180,7 @@ class Comet(BossModule module) : BossComponent(module)
         {
             Arena.Actor(enemy, ArenaColor.Object, true);
             if (DrawTrigger)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(enemy.Position, TriggerRadius, 0xFF000000, 2);
-                Arena.AddCircle(enemy.Position, TriggerRadius, ArenaColor.Object);
-            }
+                Arena.AddCircleWithShadow(enemy.Position, TriggerRadius, ArenaColor.Object);
         }
     }
 }

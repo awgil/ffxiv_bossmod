@@ -180,17 +180,10 @@ public class GenericStackSpread(BossModule module, bool alwaysShowSpreads = fals
         {
             // draw spread and stack circles
             foreach (var s in ActiveStacks)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(s.Target.Position, s.Radius, 0xFF000000, 2);
-                Arena.AddCircle(s.Target.Position, s.Radius, s.ForbiddenPlayers[pcSlot] ? ArenaColor.Danger : ArenaColor.Safe);
-            }
+                Arena.AddCircleWithShadow(s.Target.Position, s.Radius, s.ForbiddenPlayers[pcSlot] ? ArenaColor.Danger : ArenaColor.Safe);
+
             foreach (var s in ActiveSpreads)
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(s.Target.Position, s.Radius, 0xFF000000, 2);
-                Arena.AddCircle(s.Target.Position, s.Radius, ArenaColor.Danger);
-            }
+                Arena.AddCircleWithShadow(s.Target.Position, s.Radius, ArenaColor.Danger);
         }
     }
 }

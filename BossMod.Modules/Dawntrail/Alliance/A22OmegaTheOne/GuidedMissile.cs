@@ -81,11 +81,7 @@ class GuidedMissileBait(BossModule module) : Components.CastCounter(module, AID.
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var b in _baits)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddCircle(b.Target.Position + b.Offset, 6, 0xFF000000, 2);
-            Arena.AddCircle(b.Target.Position + b.Offset, 6, ArenaColor.Danger);
-        }
+            Arena.AddCircleWithShadow(b.Target.Position + b.Offset, 6, ArenaColor.Danger);
     }
 
     public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => _targetsMask[playerSlot] ? PlayerPriority.Danger : base.CalcPriority(pcSlot, pc, playerSlot, player, ref customColor);

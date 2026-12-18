@@ -69,11 +69,7 @@ class BubbleBurst(BossModule module) : Components.GenericAOEs(module, AID.Bubble
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         foreach (var (from, to, _) in _sources)
-        {
-            if (Arena.Config.ShowOutlinesAndShadows)
-                Arena.AddLine(from.Position, to.Position, 0xFF000000, 2);
-            Arena.AddLine(from.Position, to.Position, ArenaColor.Danger);
-        }
+            Arena.AddLineWithShadow(from.Position, to.Position, ArenaColor.Danger);
     }
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)

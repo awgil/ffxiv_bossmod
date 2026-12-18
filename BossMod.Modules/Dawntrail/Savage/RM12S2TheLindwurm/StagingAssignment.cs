@@ -128,9 +128,7 @@ abstract class StagingAssignment<TRole>(BossModule module, int playerGroupSize, 
 
     void DrawTether(Actor a, Actor b, uint color, float thickness)
     {
-        if (Arena.Config.ShowOutlinesAndShadows)
-            Arena.AddLine(a.Position, b.Position, 0xFF000000, thickness + 1);
-        Arena.AddLine(a.Position, b.Position, color, thickness);
+        Arena.AddLineWithShadow(a.Position, b.Position, color, thickness);
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)

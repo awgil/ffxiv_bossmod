@@ -284,11 +284,7 @@ class Air2Baits : AirBaits
 
         foreach (var (slot, player) in Raid.WithSlot())
             if (_stackTargets[slot])
-            {
-                if (Arena.Config.ShowOutlinesAndShadows)
-                    Arena.AddCircle(player.Position, 15, 0xFF000000, 2);
-                Arena.AddCircle(player.Position, 15, ArenaColor.Safe);
-            }
+                Arena.AddCircleWithShadow(player.Position, 15, ArenaColor.Safe);
 
         if (!_assignments.HaveOrder)
             return;
