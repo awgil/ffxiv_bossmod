@@ -43,6 +43,20 @@ class ForwardGuard(BossModule module) : Components.DirectionalParry(module, (uin
         {
             if (targetState != 0 && hints.FindEnemy(WorldState.Actors.Find(id)) is { } e && e.Actor.TargetID == actor.InstanceID)
                 e.PreferShirking = true;
+
+            // guarded side is forbidden so auto target never picks it; once the bishop dies mid guard you end up standing in front of the knight until the buff times out, so go around it regardless
+            var guarded = (Side)(targetState & 0xF | targetState >> 4 & 0xF);
+            if (guarded != Side.None && actor.TargetID != id && WorldState.Actors.Find(id) is { IsDead: false } knight)
+            {
+                var orig = knight.Position;
+                foreach (var (side, offset) in new[] { (Side.Front, 0f), (Side.Left, 90f), (Side.Back, 180f), (Side.Right, 270f) })
+                {
+                    if (guarded.HasFlag(side))
+                        continue;
+                    var dir = knight.Rotation + offset.Degrees();
+                    hints.GoalZones.AddSimple(p => p.InCone(orig, dir, 45.Degrees()), 1);
+                }
+            }
         }
     }
 }
@@ -76,5 +90,12 @@ public class BoneKnight(ModuleInit init) : BossModule(init, new(120, -420), new 
     protected override void UpdateModule()
     {
         BoneBishop ??= Enemies(OID.BoneBishop).FirstOrDefault();
+    }
+
+    protected override void CalculateModuleAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        // bishop has less health and does more damage so kill it first
+        if (BoneBishop is { IsDead: false } bishop)
+            hints.SetPriority(bishop, 1);
     }
 }
