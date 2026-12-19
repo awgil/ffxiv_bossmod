@@ -37,6 +37,13 @@ class HitMapAnalysis
     private bool _autoRadius = true;
     private float _radius = 30;
 
+    // local points and summary, rebuilt only when center or facing change (recomputing every frame stalls with many logs)
+    private (Origin, Facing)? _builtFor;
+    private List<(Point P, Vector2 Local)> _hits = [];
+    private List<(Point P, Vector2 Local)> _misses = [];
+    private float _farthestHit;
+    private float _nearestMiss;
+
     public HitMapAnalysis(List<AbilityInfo.Instance> infos)
     {
         foreach (var i in infos)
@@ -71,6 +78,19 @@ class HitMapAnalysis
             }
         }
 
+        if (_builtFor != (_origin, _facing))
+            Rebuild();
+        var hits = _hits;
+        var misses = _misses;
+        var farthestHit = _farthestHit;
+        var nearestMiss = _nearestMiss;
+        ImGui.TextUnformatted($"{_casts.Count} casts, {hits.Count} hits, {misses.Count} misses; farthest hit {farthestHit:f1}y, nearest miss {(float.IsNaN(nearestMiss) ? "none" : $"{nearestMiss:f1}y")}");
+        DrawMap(hits, misses, farthestHit);
+    }
+
+    private void Rebuild()
+    {
+        _builtFor = (_origin, _facing);
         // local coordinates: x = to the right of 'up', y = along 'up'
         List<(Point P, Vector2 Local)> pts = [];
         foreach (var c in _casts)
@@ -91,11 +111,14 @@ class HitMapAnalysis
             }
         }
 
-        var hits = pts.Where(p => p.P.Hit).ToList();
-        var misses = pts.Where(p => !p.P.Hit).ToList();
-        var farthestHit = hits.Count > 0 ? hits.Max(p => p.Local.Length()) : 0;
-        var nearestMiss = misses.Count > 0 ? misses.Min(p => p.Local.Length()) : float.NaN;
-        ImGui.TextUnformatted($"{_casts.Count} casts, {hits.Count} hits, {misses.Count} misses; farthest hit {farthestHit:f1}y, nearest miss {(float.IsNaN(nearestMiss) ? "none" : $"{nearestMiss:f1}y")}");
+        _hits = [.. pts.Where(p => p.P.Hit)];
+        _misses = [.. pts.Where(p => !p.P.Hit)];
+        _farthestHit = _hits.Count > 0 ? _hits.Max(p => p.Local.Length()) : 0;
+        _nearestMiss = _misses.Count > 0 ? _misses.Min(p => p.Local.Length()) : float.NaN;
+    }
+
+    private void DrawMap(List<(Point P, Vector2 Local)> hits, List<(Point P, Vector2 Local)> misses, float farthestHit)
+    {
 
         var radius = _autoRadius ? Math.Clamp(MathF.Ceiling(farthestHit * 1.25f / 5) * 5, 5, 80) : _radius;
         var size = 420 * ImGuiHelpers.GlobalScale;
@@ -120,10 +143,12 @@ class HitMapAnalysis
         dl.AddLine(new(center.X, origin2.Y), new(center.X, origin2.Y + size), 0x30ffffff);
 
         // misses under hits, so a stray miss inside the shape still shows
-        foreach (var (_, l) in misses)
-            dl.AddCircleFilled(S(l), 2.5f, 0xa040ff40);
-        foreach (var (_, l) in hits)
-            dl.AddCircleFilled(S(l), 2.5f, 0xc03030ff);
+        // past ~20k dots per kind (autoattacks over many logs) draw every n-th one, the shape still reads and the frame stays smooth
+        const int maxDots = 20000;
+        for (var i = 0; i < misses.Count; i += Math.Max(1, misses.Count / maxDots))
+            dl.AddCircleFilled(S(misses[i].Local), 2.5f, 0xa040ff40);
+        for (var i = 0; i < hits.Count; i += Math.Max(1, hits.Count / maxDots))
+            dl.AddCircleFilled(S(hits[i].Local), 2.5f, 0xc03030ff);
 
         // origin marker: an arrow for 'up' unless the map is world aligned
         if (_facing == Facing.World)
@@ -134,7 +159,7 @@ class HitMapAnalysis
         if (ImGui.IsItemHovered())
         {
             var mouse = ImGui.GetMousePos();
-            var near = pts.Where(p => (S(p.Local) - mouse).LengthSquared() < 25).Take(5).ToList();
+            var near = hits.Concat(misses).Where(p => (S(p.Local) - mouse).LengthSquared() < 25).Take(5).ToList();
             if (near.Count > 0)
                 ImGui.SetTooltip(string.Join("\n", near.Select(p => $"{(p.P.Hit ? "hit" : "miss")} {p.P.Target.NameAt(p.P.Inst.Action.Timestamp).name}, {p.Local.Length():f1}y, {p.P.Inst.TimestampString()}")));
             else
