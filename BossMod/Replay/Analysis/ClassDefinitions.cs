@@ -1,5 +1,6 @@
 ﻿using BossMod.Data;
 using Dalamud.Bindings.ImGui;
+using System.Globalization;
 using System.Text;
 
 namespace BossMod.ReplayAnalysis;
@@ -381,6 +382,11 @@ class ClassDefinitions
             writer.Group("Misc", _actionData.Values.Where(a => !a.IsRoleAction && a.LimitBreakLevel == 0 && a.OwningClasses.NumSetBits() > 1));
             ImGui.SetClipboardText(writer.Result());
         }
+
+        if (ImGui.MenuItem("Generate application delays"))
+        {
+            ImGui.SetClipboardText(GenerateApplicationDelays(ns, _actionData.Values.Where(a => a.OwningClasses.NumSetBits() > 1 || a.IsRoleAction || a.LimitBreakLevel > 0)));
+        }
     }
 
     private void CtxMenuClass(ClassData cd)
@@ -413,6 +419,11 @@ class ClassDefinitions
         if (ImGui.MenuItem("Generate definitions constructor"))
         {
             ImGui.SetClipboardText(GenerateClassRegistration(cd));
+        }
+
+        if (ImGui.MenuItem("Generate application delays"))
+        {
+            ImGui.SetClipboardText(GenerateApplicationDelays(cd.ID.ToString(), cd.Actions.Where(a => a.OwningClasses.NumSetBits() == 1)));
         }
     }
 
@@ -473,6 +484,36 @@ class ClassDefinitions
         foreach (var a in cd.Actions.Where(a => a.OwningClasses.NumSetBits() == 1))
             writer.Add(a);
         return writer.Result();
+    }
+
+    // Register(...) lines for ApplicationDelay.cs: median delay from the action event to the first effect confirmation on a target, fastest first
+    // the median ignores the odd lagged sample; actions with few samples are flagged, actions never seen are listed at the end
+    private string GenerateApplicationDelays(string ns, IEnumerable<ActionData> actions)
+    {
+        var sb = new StringBuilder();
+        List<string> unseen = [];
+        foreach (var (a, values) in actions.Where(a => a.ID.Type == ActionType.Spell).Select(a => (a, _appDelay.GetValueOrDefault(a.ID)?.Values ?? [])).OrderBy(e => e.Item2.Count > 0 ? Median(e.Item2) : double.MaxValue).ThenBy(e => e.a.ID.ID))
+        {
+            var name = ActionIDName(ns, a.ID);
+            if (values.Count == 0)
+            {
+                unseen.Add(name);
+                continue;
+            }
+            var median = Median(values);
+            var note = values.Count < 10 ? $" // only {values.Count} sample{(values.Count == 1 ? "" : "s")}" : "";
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        Register({ns}.AID.{name}, {median:f2}f);{note}");
+        }
+        if (unseen.Count > 0)
+            sb.AppendLine($"        // no samples: {string.Join(", ", unseen)}");
+        return sb.ToString();
+    }
+
+    private static double Median(List<double> values)
+    {
+        var sorted = values.Order().ToList();
+        var mid = sorted.Count / 2;
+        return sorted.Count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) * 0.5;
     }
 
     private record class EnumWriter(string Name)
