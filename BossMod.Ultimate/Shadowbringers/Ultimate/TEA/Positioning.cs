@@ -2,12 +2,8 @@
 
 class P1BossPositioning(BossModule module) : BossComponent(module)
 {
-    public WPos? DesiredLiquidPosition;
-    public Angle? DesiredLiquidRotation;
-#pragma warning disable CS0649
-    public WPos? DesiredHandPosition;
-    public Angle? DesiredHandRotation;
-#pragma warning restore CS0649
+    public (WPos? Position, Angle? Angle) DesiredLiquid = (module.Arena.Center, 180.Degrees());
+    public (WPos? Position, Angle? Angle) DesiredHand;
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
@@ -15,14 +11,14 @@ class P1BossPositioning(BossModule module) : BossComponent(module)
 
         if (hints.FindEnemy(module.BossP1()) is { } ll)
         {
-            ll.DesiredPosition = DesiredLiquidPosition;
-            ll.DesiredRotation = DesiredLiquidRotation;
+            ll.DesiredPosition = DesiredLiquid.Position;
+            ll.DesiredRotation = DesiredLiquid.Angle;
         }
 
         if (hints.FindEnemy(module.LiquidHand()) is { } lh)
         {
-            lh.DesiredPosition = DesiredHandPosition;
-            lh.DesiredRotation = DesiredHandRotation;
+            lh.DesiredPosition = DesiredHand.Position;
+            lh.DesiredRotation = DesiredHand.Angle;
         }
     }
 }
@@ -31,7 +27,7 @@ class PartyPositioning : BossComponent
 {
     public PartyPositioning(BossModule module) : base(module)
     {
-        Boss = Module.PrimaryActor;
+        // Boss = Module.PrimaryActor;
         KeepOnPhaseChange = true;
     }
 

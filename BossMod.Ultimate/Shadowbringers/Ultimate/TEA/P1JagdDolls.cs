@@ -1,5 +1,6 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
+// first exhaust: 5.1s
 class P1JagdDolls(BossModule module) : BossComponent(module)
 {
     public int NumExhausts { get; private set; }
@@ -7,11 +8,13 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
     private readonly HashSet<ulong> _exhaustsDone = [];
 
     private readonly Actor?[] _dollsByAssignment = new Actor?[8];
-    private bool _haveDollAssignments;
+    private bool _assignmentsValid;
+    private readonly int[] _feedOrder = Utils.MakeArray(PartyState.MaxPartySize, -1);
 
-    private readonly GroupAssignmentFourUnique _assignment = Service.Config.Get<TEAConfig>().P1DollAssignments;
     private readonly bool _forbidDolls = Service.Config.Get<TEAConfig>().P1DollPullSafety;
 
+    DateTime NextExhaust;
+    public int NumFeeds { get; private set; }
     private const float _exhaustRadius = 8.8f;
 
     private IEnumerable<Actor> ActiveDolls => _dolls.Where(d => d.IsTargetable && !d.IsDead);
@@ -20,8 +23,16 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         if (NumExhausts < 2 && ActiveDolls.InRadius(actor.Position, _exhaustRadius).Count() > 1)
+            hints.Add("GTFO from exhaust!");
+
+        if (_assignmentsValid && _dollsByAssignment[slot] is { IsTargetable: true } doll)
         {
-            hints.Add("GTFO from exhaust intersection");
+            var actual = doll.HPRatio * 100;
+            var pending = doll.PendingHPRatio * 100;
+            var hint = $"Doll HP: {actual:f0}%";
+            if (pending != actual)
+                hint += $" (pending: {pending:f0}%)";
+            hints.Add(hint, false);
         }
     }
 
@@ -29,23 +40,49 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
     {
         foreach (var t in _dolls)
         {
+            var isMine = _assignmentsValid && _dollsByAssignment[slot] == t;
+
             if (hints.FindEnemy(t) is { } enemy)
             {
                 enemy.ForbidDOTs = true;
+
+                // m1 should pull to m2 spot immediately after exhaust so that the tanks can go to mid without worrying
+                if (isMine && _feedOrder[slot] == 0 && NumExhausts > 0 && Module.FindComponent<P1LiquidRage>() is { RelativeSouth: var s })
+                    enemy.DesiredPosition = Arena.Center + (s + 40.Degrees()).ToDirection() * 9;
+
                 if (enemy.Actor.PendingHPRatio < 0.25f)
                 {
                     enemy.Priority = AIHints.Enemy.PriorityForbidden;
+
+                    // feed
+                    if (isMine && enemy.Actor.HPRatio < 0.25f && NumFeeds + 1 >= _feedOrder[slot])
+                    {
+                        var feedTarget = Module.PrimaryActor;
+                        if (((TEA)Module).LiquidHand() is { } hand && actor.DistanceToHitbox(hand) < actor.DistanceToHitbox(feedTarget))
+                            feedTarget = hand;
+
+                        enemy.DesiredPosition = feedTarget.Position;
+                    }
                     continue;
                 }
 
-                if (_haveDollAssignments)
+                if (isMine)
                 {
-                    if (_dollsByAssignment[slot] == t)
-                        enemy.Priority = 1;
-                    else if (_forbidDolls)
-                        enemy.Priority = AIHints.Enemy.PriorityForbidden;
+                    enemy.Priority = 1;
+                    enemy.ShouldBeTargeted = true;
                 }
+                else if (_forbidDolls && _assignmentsValid)
+                    enemy.Priority = AIHints.Enemy.PriorityForbidden;
             }
+        }
+
+        if (NextExhaust < WorldState.FutureTime(2))
+        {
+            var exhausts = _dolls.Where(d => d.IsTargetable).Select(d => ShapeDistance.Circle(d.Position, _exhaustRadius)).ToList();
+            if (exhausts.Count < 2)
+                return;
+
+            hints.AddForbiddenZone(Sdf.Discrete(ShapeDistance.CountMoreThan(exhausts, 1)), NextExhaust);
         }
     }
 
@@ -53,7 +90,7 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
     {
         foreach (var doll in ActiveDolls)
         {
-            var isMine = _haveDollAssignments && _dollsByAssignment[pcSlot] == doll;
+            var isMine = _assignmentsValid && _dollsByAssignment[pcSlot] == doll;
 
             Arena.Actor(doll, isMine ? ArenaColor.Enemy : ArenaColor.Object);
 
@@ -75,6 +112,7 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
             if (!_exhaustsDone.Contains(caster.InstanceID))
             {
                 NumExhausts = 1;
+                NextExhaust = WorldState.FutureTime(10.7f);
                 _exhaustsDone.Add(caster.InstanceID);
             }
             else
@@ -82,6 +120,9 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
                 NumExhausts = 2;
             }
         }
+
+        if ((AID)spell.Action.ID == AID.ReducibleComplexity)
+            NumFeeds++;
     }
 
     public override void OnTargetable(Actor actor)
@@ -90,26 +131,20 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
         {
             _dolls.Add(actor);
             if (_dolls.Count == 4)
+            {
                 AssignDolls();
+                NextExhaust = WorldState.FutureTime(5.1f);
+            }
         }
     }
 
     private void AssignDolls()
     {
-        if (!_assignment.Validate())
+        if (Module.FindComponent<P1LiquidRage>()?.RelativeSouth is not { } relSouth)
+        {
+            ReportError("Dolls present but not enough puddles here, giving up");
             return;
-
-        var pairs = _assignment.Resolve(Raid).ToList();
-        if (pairs.Count == 0)
-            return;
-
-        var rages = Module.Enemies(OID.LiquidRage).ToList();
-        var ragesPos = rages.Select(r => r.Position).Aggregate((a, b) => new WPos(a.X + b.X, a.Z + b.Z));
-        var average = new WPos(ragesPos.X / 3f, ragesPos.Z / 3f);
-        var south = rages.MinBy(r => r.DistanceToPoint(average));
-        var relSouth = (south!.Position - Arena.Center).ToAngle();
-
-        _haveDollAssignments = true;
+        }
 
         var dolls = new Actor[4];
         foreach (var doll in _dolls)
@@ -125,10 +160,13 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
             dolls[dollOrder] = doll;
         }
 
-        foreach (var (slot, ass) in pairs)
+        foreach (var (slot, groupd) in Service.Config.Get<TEAConfig>().P1DollAssignments.Resolve(Raid))
         {
-            if (ass is >= 0 and < 4)
-                _dollsByAssignment[slot] = dolls[ass];
+            _assignmentsValid = true;
+            _dollsByAssignment[slot] = dolls.BoundSafeAt(groupd);
         }
+
+        foreach (var (slot, groupi) in Service.Config.Get<TEAConfig>().P1DollFeedOrder.Resolve(Raid))
+            _feedOrder[slot] = groupi < 4 ? groupi : -1;
     }
 }

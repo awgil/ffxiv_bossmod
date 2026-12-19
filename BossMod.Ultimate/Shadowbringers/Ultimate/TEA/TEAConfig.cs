@@ -63,4 +63,21 @@ public class TEAConfig() : ConfigNode()
     [GroupPreset("Melee together", [0, 1, 2, 3, 0, 1, 2, 3])]
     [GroupPreset("DD CCW", [0, 2, 1, 3, 1, 0, 2, 3])]
     public GroupAssignmentDDSupportPairs P2NisiPairs = GroupAssignmentDDSupportPairs.DefaultMeleeTogether();
+
+    static GroupAssignmentFourUnique DefaultFeeds()
+    {
+        var r = new GroupAssignmentFourUnique();
+        r[PartyRolesConfig.Assignment.M1] = 0;
+        r[PartyRolesConfig.Assignment.M2] = 1;
+        r[PartyRolesConfig.Assignment.R1] = 2;
+        r[PartyRolesConfig.Assignment.R2] = 3;
+        r[PartyRolesConfig.Assignment.MT] = r[PartyRolesConfig.Assignment.OT] = r[PartyRolesConfig.Assignment.H1] = r[PartyRolesConfig.Assignment.H2] = 4;
+        return r;
+    }
+
+    [SectionStart("AI-only settings")]
+    [PropertyDisplay("P1: Jagd Doll feed order")]
+    [GroupDetails(["1", "2", "3", "4", "-"])]
+    [GroupPreset("NA standard (melee -> ranged)", [4, 4, 4, 4, 0, 1, 2, 3])]
+    public GroupAssignmentFourUnique P1DollFeedOrder = DefaultFeeds();
 }

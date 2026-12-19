@@ -24,6 +24,8 @@ class P1ProteanWaveLiquidInvisBaited(BossModule module) : Components.GenericBait
 
     private static readonly AOEShapeCone _shape = new(40, 15.Degrees());
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
+
     public override void Update()
     {
         CurrentBaits.Clear();

@@ -6,10 +6,23 @@ class P1ProteanWaveTornado : Components.GenericBaitAway
 
     private static readonly AOEShapeCone _shape = new(40, 15.Degrees());
 
+    readonly BitMask AllowedBaiters;
+
     public P1ProteanWaveTornado(BossModule module, bool enableHints) : base(module, AID.ProteanWaveTornadoInvis)
     {
         _liquidRage = module.Enemies(OID.LiquidRage);
         EnableHints = enableHints;
+        AllowedBaiters = Module.FindComponent<P1AIHelper>()?.ProteanBaiters ?? default;
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (EnableHints)
+            base.AddAIHints(slot, actor, assignment, hints);
+
+        if (!AllowedBaiters[slot])
+            foreach (var d in _liquidRage)
+                hints.AddForbiddenZone(ShapeDistance.Circle(d.Position, 9.5f), DateTime.MaxValue);
     }
 
     public override void Update()

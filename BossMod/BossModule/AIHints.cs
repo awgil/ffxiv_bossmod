@@ -124,6 +124,7 @@ public sealed class AIHints
     public Actor? ForcedFocusTarget;
     public bool WantClearTarget;
     public bool WantClearFocusTarget;
+    public bool WantDisableAutos;
 
     // low-level forced movement - if set, character will move in specified direction (ignoring casts, uptime, forbidden zones, etc), or stay in place if set to default
     public Vector3? ForcedMovement;
@@ -265,6 +266,7 @@ public sealed class AIHints
         WantCancelStatus.Clear();
         WantClearTarget = false;
         WantClearFocusTarget = false;
+        WantDisableAutos = false;
         ScriptedDeath = false;
         WantJump = false;
         WantDismount = false;

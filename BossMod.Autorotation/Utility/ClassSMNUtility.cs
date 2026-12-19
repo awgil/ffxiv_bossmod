@@ -14,7 +14,8 @@ public sealed class ClassSMNUtility(RotationModuleManager manager, Actor player)
 
         res.Define(Track.RadiantAegis).As<AegisStrategy>("Radiant Aegis", "Aegis", 20)
             .AddOption(AegisStrategy.None, "No use")
-            .AddOption(AegisStrategy.Use, "Use Radiant Aegis", 60, 30, ActionTargets.Self, 2);
+            .AddOption(AegisStrategy.Use, "Use Radiant Aegis", 60, 30, ActionTargets.Self, 2)
+            .AddAssociatedActions(SMN.AID.RadiantAegis);
 
         //TODO: Rekindle here or inside own module?
 

@@ -12,4 +12,18 @@ class P1HandOfPain(BossModule module) : Components.CastCounter(module, AID.HandO
             hints.Add($"Hand HP: {(diff > 0 ? "+" : "")}{diff:f1}%");
         }
     }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (actor.Role is not (Role.Melee or Role.Tank))
+        {
+            var boss = Module.PrimaryActor;
+            if (Module.Enemies(OID.LiquidHand).FirstOrDefault() is not { } hand)
+                return;
+
+            var prio = boss.HPRatio > hand.HPRatio ? boss : hand;
+
+            hints.FindEnemy(prio)?.ShouldBeTargeted = true;
+        }
+    }
 }
