@@ -65,9 +65,13 @@ class Shockwave(BossModule module) : Components.KnockbackFromCastTarget(module, 
 {
     public override PointTest DestinationUnsafe(int slot, Actor actor)
     {
-        var nearBosses = ShapeDistance.Union([.. Module.Enemies(OID.Boss).Select(b => ShapeDistance.Circle(b.Position, A35Atomos.PlatformRadius))]);
-        return nearBosses.Inverted().Discretize();
+        if (Platforms.OurAtomos(Module, actor) is not { } atomos)
+            return PointTest.Never;
+        var center = atomos.Position;
+        return p => ~p.InCircle(center, A35Atomos.PlatformRadius);
     }
+
+    public override PointTest DestinationOutOfBounds(int slot, Actor actor) => PointTest.Never;
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
