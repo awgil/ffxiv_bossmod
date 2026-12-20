@@ -52,7 +52,15 @@ public class Timeline(float minTime, float maxTime)
     public bool HighlightRows = true;
 
     public float PixelsPerSecondRaw = 20;
-    public float PixelsPerSecond => PixelsPerSecondRaw * ImGuiHelpers.GlobalScale;
+    public float PixelsPerSecond => _fitPixelsPerSecond ?? PixelsPerSecondRaw * ImGuiHelpers.GlobalScale;
+
+    // container size, as for ImGui.BeginChild (default fills the rest of the window)
+    public Vector2 Size = new(-1, -1);
+    // squeeze the whole time range into the container's width instead of scrolling (PixelsPerSecondRaw is ignored)
+    public bool FitToWidth;
+    // show the time under the mouse as a tooltip; turn off if the rows draw their own
+    public bool HoverTooltip = true;
+    public Func<float, string> FormatTime = t => t.ToString("f1");
     public float AxisHeightRaw = 75;
     public float AxisHeight => AxisHeightRaw * ImGuiHelpers.GlobalScale;
     public float AxisLength => Duration * PixelsPerSecond;
@@ -60,10 +68,12 @@ public class Timeline(float minTime, float maxTime)
     private float MinTimeVisible;
     private float MaxTimeVisible;
     private Rectangle ClipRect;
+    private float? _fitPixelsPerSecond;
 
     public void Draw()
     {
-        using var container = ImRaii.Child("timeline_container", new(-1, -1), false, ImGuiWindowFlags.HorizontalScrollbar);
+        var flags = FitToWidth ? ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse : ImGuiWindowFlags.HorizontalScrollbar;
+        using var container = ImRaii.Child("timeline_container", Size, false, flags);
         if (!container)
             return;
 
@@ -72,6 +82,7 @@ public class Timeline(float minTime, float maxTime)
 
         var dl = ImGui.GetWindowDrawList();
         ClipRect = new Rectangle(ImGui.GetWindowPos(), dl.GetClipRectMax());
+        _fitPixelsPerSecond = FitToWidth && Duration > 0 ? MathF.Max(0.001f, (ClipRect.Width - LabelWidth) / Duration) : null;
         MinTimeVisible = MinTime + scrollX / PixelsPerSecond;
         MaxTimeVisible = MinTimeVisible + ClipRect.Width / PixelsPerSecond;
 
@@ -120,8 +131,8 @@ public class Timeline(float minTime, float maxTime)
 
         var mouseTime = CoordinatesToTime(ImGui.GetMousePos());
 
-        if (ClipRect.Contains(ImGui.GetMousePos()))
-            ImGui.SetTooltip($"{mouseTime:f3}");
+        if (HoverTooltip && ClipRect.Contains(ImGui.GetMousePos()))
+            ImGui.SetTooltip(FormatTime(mouseTime));
 
         if (ImGui.IsKeyPressed(ImGuiKey.Home))
             ImGui.SetScrollX(0);
@@ -147,11 +158,15 @@ public class Timeline(float minTime, float maxTime)
 
     void DrawAxis(Vector2 axisTopLeft)
     {
-        var i = MinTime;
+        // pick the smallest step that keeps labels apart (5s at the default zoom)
+        float[] steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+        var minSpacing = 50 * ImGuiHelpers.GlobalScale;
+        var step = steps.FirstOrDefault(s => s * PixelsPerSecond >= minSpacing, 7200);
+        var i = MathF.Ceiling(MinTime / step) * step;
         while (i <= MaxTime)
         {
             DrawTick(axisTopLeft, i);
-            i += 5;
+            i += step;
         }
     }
 
@@ -162,7 +177,7 @@ public class Timeline(float minTime, float maxTime)
         if (time > MaxTimeVisible)
             return;
 
-        var label = time.ToString("f1");
+        var label = FormatTime(time);
         var size = ImGui.CalcTextSize(label);
 
         var timeX = TimeToX(time);
