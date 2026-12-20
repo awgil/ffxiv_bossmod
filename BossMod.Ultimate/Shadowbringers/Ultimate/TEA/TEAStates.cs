@@ -9,6 +9,7 @@ class TEAStates : StateMachineBuilder
         _module = module;
         SimplePhase(0, Phase1LivingLiquid, "P1: Living Liquid")
             .ActivateOnEnter<P1HandOfPain>()
+            .ActivateOnEnter<P1Cascade>()
             .ActivateOnEnter<PartyPositioning>()
             .ActivateOnEnter<P1BossPositioning>()
             .Raw.Update = () => Module.PrimaryActor.IsDead;
@@ -144,8 +145,7 @@ class TEAStates : StateMachineBuilder
     private void P1Throttle(uint id, float delay)
     {
         ComponentCondition<P1Throttle>(id, delay, comp => comp.Applied, "Debuffs")
-            .ActivateOnEnter<P1Throttle>()
-            .DeactivateOnExit<P1Throttle>();
+            .ActivateOnEnter<P1Throttle>();
     }
 
     private void P1ProteansBoth(uint id, float delay)
@@ -178,7 +178,8 @@ class TEAStates : StateMachineBuilder
         Condition(id + 0x40, 3.9f, () => (_module.LiquidHand()?.ModelState.ModelState ?? 0) != 0, "Hand of parting/prayer bait");
         ComponentCondition<P1HandOfPartingPrayer>(id + 0x41, 5.1f, comp => comp.Resolved, "Resolve")
             .ActivateOnEnter<P1HandOfPartingPrayer>()
-            .DeactivateOnExit<P1HandOfPartingPrayer>();
+            .DeactivateOnExit<P1HandOfPartingPrayer>()
+            .DeactivateOnExit<P1Throttle>();
     }
 
     private void P1PainSplashCleaves(uint id, float delay)

@@ -13,7 +13,8 @@ class P1ProteanWaveLiquidInvisFixed(BossModule module) : Components.GenericAOEs(
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         if (_source != null)
-            yield return new(_shape, _source.Position, _source.Rotation);
+            // max activation so it doesn't interfere with fixed protean bait spots
+            yield return new(_shape, _source.Position, _source.Rotation, DateTime.MaxValue);
     }
 }
 

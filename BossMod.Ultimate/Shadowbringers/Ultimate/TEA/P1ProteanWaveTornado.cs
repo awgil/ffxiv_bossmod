@@ -17,8 +17,8 @@ class P1ProteanWaveTornado : Components.GenericBaitAway
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (EnableHints)
-            base.AddAIHints(slot, actor, assignment, hints);
+        // if (EnableHints)
+        //     base.AddAIHints(slot, actor, assignment, hints);
 
         if (!AllowedBaiters[slot])
             foreach (var d in _liquidRage)
