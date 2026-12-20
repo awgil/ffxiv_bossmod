@@ -52,14 +52,10 @@ public class PartyRolesConfig : ConfigNode
         var res = new Role[PartyState.MaxPartySize];
         for (var i = 0; i < PartyState.MaxPartySize; ++i)
         {
-            res[i] = this[party.Members[i].ContentId] switch
-            {
-                Assignment.MT or Assignment.OT => Role.Tank,
-                Assignment.H1 or Assignment.H2 => Role.Healer,
-                Assignment.M1 or Assignment.M2 => Role.Melee,
-                Assignment.R1 or Assignment.R2 => Role.Ranged,
-                _ => party[i]?.Role ?? Role.None
-            };
+            var assigned = this[party.Members[i].ContentId].GetRole();
+            if (assigned == Role.None && party[i] is { Role: var r })
+                assigned = r;
+            res[i] = assigned;
         }
         return res;
     }
@@ -157,4 +153,19 @@ public class PartyRolesConfig : ConfigNode
 
         _ => 10
     };
+}
+
+public static class AssignmentExtensions
+{
+    extension(PartyRolesConfig.Assignment assignment)
+    {
+        public Role GetRole() => assignment switch
+        {
+            PartyRolesConfig.Assignment.MT or PartyRolesConfig.Assignment.OT => Role.Tank,
+            PartyRolesConfig.Assignment.H1 or PartyRolesConfig.Assignment.H2 => Role.Healer,
+            PartyRolesConfig.Assignment.M1 or PartyRolesConfig.Assignment.M2 => Role.Melee,
+            PartyRolesConfig.Assignment.R1 or PartyRolesConfig.Assignment.R2 => Role.Ranged,
+            _ => Role.None
+        };
+    }
 }

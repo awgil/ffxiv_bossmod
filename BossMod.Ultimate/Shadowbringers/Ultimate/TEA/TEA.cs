@@ -4,7 +4,6 @@ class P1FluidSwing(BossModule module) : Components.Cleave(module, AID.FluidSwing
 class P1FluidStrike(BossModule module) : Components.Cleave(module, AID.FluidSwing, new AOEShapeCone(11.6f, 45.Degrees()), (uint)OID.LiquidHand);
 class P1Sluice(BossModule module) : Components.StandardAOEs(module, AID.Sluice, 5);
 class P1Splash(BossModule module) : Components.CastCounter(module, AID.Splash);
-class P1Drainage(BossModule module) : Components.TankbusterTether(module, AID.DrainageP1, (uint)TetherID.Drainage, 6);
 class P2JKick(BossModule module) : Components.CastCounter(module, AID.JKick);
 class P2EyeOfTheChakram(BossModule module) : Components.StandardAOEs(module, AID.EyeOfTheChakram, new AOEShapeRect(73, 3));
 class P2HawkBlasterOpticalSight(BossModule module) : Components.StandardAOEs(module, AID.HawkBlasterP2, 10);

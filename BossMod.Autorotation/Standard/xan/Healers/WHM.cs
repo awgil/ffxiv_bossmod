@@ -15,7 +15,7 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
         [Track(Action = AID.Assize)]
         public Track<AssizeStrategy> Assize;
 
-        [Track(InternalName = "Afflatus Misery")]
+        [Track(InternalName = "Afflatus Misery", Action = AID.AfflatusMisery)]
         public Track<MiseryStrategy> Misery;
 
         readonly Targeting IStrategyCommon.Targeting => Targeting.Value;
@@ -37,6 +37,8 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
         ASAP,
         [Option("Only use during raid buffs", Targets = ActionTargets.Hostile)]
         BuffedOnly,
+        [Option("Use to hit multiple targets", Targets = ActionTargets.Hostile)]
+        Multi,
         [Option("Don't use")]
         Delay
     }
@@ -50,7 +52,10 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
     public enum GCDPriority
     {
         None = 0,
-        Filler = 2
+        Standard = 100,
+        Burst = 200,
+        DotRefresh = 250,
+        LilyOvercap = 260,
     }
 
     public uint Lily;
@@ -87,7 +92,7 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
         if (CountdownRemaining > 0)
         {
             if (CountdownRemaining < GetCastTime(AID.Stone) + ApplicationDelay.Get(AID.GlareIV))
-                PushGCD(AID.Stone, primaryTarget);
+                PushGCD(AID.Stone, primaryTarget, GCDPriority.Standard);
 
             return;
         }
@@ -104,33 +109,37 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
         var buffsExpiring = RaidBuffsLeft > 0 && !CanFitGCD(RaidBuffsLeft, 1);
 
         if (dotExpiring || buffsExpiring)
-            PushGCD(AID.Aero, BestDotTarget, GCDPriority.Filler, useOnDyingTarget: false);
+            PushGCD(AID.Aero, BestDotTarget, GCDPriority.DotRefresh, useOnDyingTarget: false);
 
-        if (BloodLily == 3 && NumRangedAOETargets > 0)
+        if (BloodLily == 3)
         {
-            switch (strategy.Misery.Value)
+            var canMisery = strategy.Misery.Value switch
             {
-                case MiseryStrategy.ASAP:
-                    PushGCD(AID.AfflatusMisery, ResolveEnemy(strategy.Misery) ?? BestRangedAOETarget);
-                    break;
-                case MiseryStrategy.BuffedOnly:
-                    if (RaidBuffsLeft > GCD)
-                        PushGCD(AID.AfflatusMisery, ResolveEnemy(strategy.Misery) ?? BestRangedAOETarget);
-                    break;
-            }
+                MiseryStrategy.ASAP => true,
+                MiseryStrategy.BuffedOnly => RaidBuffsLeft > GCD,
+                MiseryStrategy.Multi => NumRangedAOETargets > 1,
+                _ => false
+            };
+
+            if (canMisery)
+                PushGCD(AID.AfflatusMisery, ResolveEnemy(strategy.Misery) ?? BestRangedAOETarget, GCDPriority.Burst);
         }
 
+        // player spawns with full lilies as of 7.whatever
+        if (CombatTimer < 30 && Unlocked(AID.AfflatusMisery) && Lily > 0 && BloodLily + Lily == 3)
+            PushGCD(AID.AfflatusSolace, Player, GCDPriority.Burst);
+
         if (SacredSight > 0)
-            PushGCD(AID.GlareIV, BestRangedAOETarget);
+            PushGCD(AID.GlareIV, BestRangedAOETarget, GCDPriority.Standard);
 
         if (NumHolyTargets >= minHolyTargets)
-            PushGCD(AID.Holy, Player);
+            PushGCD(AID.Holy, Player, GCDPriority.Standard);
 
         // TODO make a track for this
-        if (Unlocked(AID.AfflatusMisery) && Lily == 3)
-            PushGCD(AID.AfflatusSolace, Player);
+        if (Unlocked(AID.AfflatusMisery) && Lily == 3 && BloodLily < 3)
+            PushGCD(AID.AfflatusSolace, Player, GCDPriority.LilyOvercap);
 
-        PushGCD(AID.Stone, primaryTarget, GCDPriority.Filler, useOnDyingTarget: false);
+        PushGCD(AID.Stone, primaryTarget, GCDPriority.Standard, useOnDyingTarget: false);
 
         if (!Player.InCombat)
             return;

@@ -4,6 +4,7 @@ class P1LiquidRage(BossModule module) : Components.Voidzone(module, 7.6f, OID.Li
 {
     // angle from center to middle puddle, pf convention
     public Angle RelativeSouth { get; private set; }
+    public bool Spawned;
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
@@ -15,6 +16,9 @@ class P1LiquidRage(BossModule module) : Components.Voidzone(module, 7.6f, OID.Li
         base.OnActorCreated(actor);
 
         if (Sources.Count == 3 && (OID)actor.OID == OID.LiquidRage)
+        {
+            Spawned = true;
             RelativeSouth = (SourceActors.PositionCentroid() - Arena.Center).ToAngle();
+        }
     }
 }
