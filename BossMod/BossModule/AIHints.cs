@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 namespace BossMod;
 
@@ -148,6 +148,30 @@ public sealed class AIHints
     // other parts of the code can return small (e.g. 0.01) values to slightly (de)prioritize some positions, or large (e.g. 1000) values to effectively soft-override target position (but still utilize pathfinding)
     public GoalList GoalZones = [];
 
+    // optional (replay viewer): who added each forbidden/goal zone, kept parallel to the lists while non-null
+    public List<string>? ForbiddenZoneSources;
+    public List<string>? GoalZoneSources;
+
+    // labels every zone added since the previous call
+    public void TagZoneSources(string source)
+    {
+        // a component removing zones would shift the labels; trim so they at least never overrun the list
+        if (ForbiddenZoneSources is { } forbidden)
+        {
+            if (forbidden.Count > ForbiddenZones.Count)
+                forbidden.RemoveRange(ForbiddenZones.Count, forbidden.Count - ForbiddenZones.Count);
+            while (forbidden.Count < ForbiddenZones.Count)
+                forbidden.Add(source);
+        }
+        if (GoalZoneSources is { } goals)
+        {
+            if (goals.Count > GoalZones.Count)
+                goals.RemoveRange(GoalZones.Count, goals.Count - GoalZones.Count);
+            while (goals.Count < GoalZones.Count)
+                goals.Add(source);
+        }
+    }
+
     public class GoalList : List<(GoalFn, string[])>
     {
         public void AddSimple(PointTest fun, float value) => AddSimple(fun.Call, value);
@@ -255,6 +279,8 @@ public sealed class AIHints
         InteractWithTarget = null;
         ForbiddenZones.Clear();
         GoalZones.Clear();
+        ForbiddenZoneSources?.Clear();
+        GoalZoneSources?.Clear();
         Voidzones.Clear();
         TemporaryObstacles.Clear();
         Portals.Clear();
@@ -347,7 +373,22 @@ public sealed class AIHints
     {
         PotentialTargets.SortByReverse(x => x.Priority);
         HighestPotentialTargetPriority = Math.Max(0, PotentialTargets.FirstOrDefault()?.Priority ?? 0);
-        ForbiddenZones.SortBy(e => e.activation);
+        TagZoneSources("other (auto hints, zone module)");
+        if (ForbiddenZoneSources is { } sources)
+        {
+            // sort zones and their sources together
+            var order = Enumerable.Range(0, ForbiddenZones.Count).OrderBy(i => ForbiddenZones[i].activation).ToArray();
+            var zones = order.Select(i => ForbiddenZones[i]).ToArray();
+            var names = order.Select(i => sources[i]).ToArray();
+            ForbiddenZones.Clear();
+            ForbiddenZones.AddRange(zones);
+            sources.Clear();
+            sources.AddRange(names);
+        }
+        else
+        {
+            ForbiddenZones.SortBy(e => e.activation);
+        }
         ForbiddenDirections.SortBy(e => e.activation);
         PredictedDamage.SortBy(e => e.Activation);
     }

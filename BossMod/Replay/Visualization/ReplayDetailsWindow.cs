@@ -1,5 +1,6 @@
 ﻿using Autofac;
 using BossMod.Autorotation;
+using HTimeline = BossMod.Dev.Timeline;
 using BossMod.Services;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -23,6 +24,7 @@ class ReplayDetailsWindow : UIWindow
     private RotationDatabase RotationDB => _playerScope.Resolve<RotationDatabase>();
     private readonly DateTime _first;
     private readonly DateTime _last;
+    private readonly HTimeline _scrub;
     private DateTime _curTime; // note that is could fall between frames
     private DateTime _prevFrame;
     private float _playSpeed;
@@ -30,14 +32,23 @@ class ReplayDetailsWindow : UIWindow
     private bool _azimuthOverride = true;
     private int _povSlot = PartyState.PlayerSlot;
     private readonly PartyRolesConfig _roles = Service.Config.Get<PartyRolesConfig>();
-    private bool _showConfig;
     private bool _showDebug = true;
+    private TimeSpan _lastDrawTime;
     private readonly EventList _events;
     private readonly ReplayAnalysis.AnalysisManager _analysis;
+    private readonly ReplayCastLog _castLog;
+    private readonly ReplayTrail _trail;
+    private readonly ReplayZoneOverlay _zoneOverlay;
     private BossModule.DebugOptions _moduleDebug = new();
     private UIWindow? _modulePopout;
     private GenericDrawModule? _debugModule;
     private readonly EventSubscriptions _subscriptions;
+    private readonly ReplayViewerConfig _viewerConfig;
+    private readonly List<(DateTime Time, ulong InstanceID, string Name)> _deaths;
+    private bool _rulerOn;
+    private float _arenaColumnWidth;
+    private WPos? _rulerA;
+    private WPos? _rulerB;
     bool _drawPaused;
 
     private readonly UITree _pfTree = new();
@@ -60,9 +71,22 @@ class ReplayDetailsWindow : UIWindow
         _first = data.Ops[0].Timestamp;
         _last = data.Ops[^1].Timestamp;
         _curTime = initialTime ?? _first;
+        _scrub = new(0, MathF.Max(1, (float)(_last - _first).TotalSeconds)) { FitToWidth = true, HoverTooltip = false, HighlightRows = false, FormatTime = FormatReplayTime };
+        _scrub.Rows.Add(new ScrubRow(this));
         Player.AdvanceTo(_curTime, UpdateWorld);
         _events = new(data, MoveTo, _parentScope.Resolve<RotationDatabase>().Plans, this);
+        _viewerConfig = _parentScope.Resolve<ConfigRoot>().Get<ReplayViewerConfig>();
+        _deaths = CollectDeaths(data);
         _analysis = new([data]);
+        _castLog = new(data, _viewerConfig, MoveTo);
+        _trail = new(data, _viewerConfig);
+        _zoneOverlay = new(_viewerConfig);
+        _moduleDebug.DrawArenaBackground = arena =>
+        {
+            _zoneOverlay.DrawOverlay(arena);
+            _castLog.DrawOverlay(arena, _curTime);
+            _trail.DrawOverlay(arena, Player.WorldState, _povSlot, _curTime);
+        };
         _subscriptions = new(
             _parentScope.Resolve<ModulePackService>().BeforeModified.Subscribe(() => _drawPaused = true),
             _parentScope.Resolve<ModulePackService>().Modified.Subscribe(() =>
@@ -98,11 +122,65 @@ class ReplayDetailsWindow : UIWindow
             MoveTo(_curTime + (curFrame - _prevFrame) * _playSpeed);
         _prevFrame = curFrame;
 
-        var resetPF = false;
-
         DrawControlRow();
         DrawTimelineRow();
-        ImGui.TextUnformatted($"Num loaded modules: {Bmm.LoadedModules.Count}, num active modules: {Bmm.LoadedModules.Count(m => m.StateMachine.ActiveState != null)}, active module: {Bmm.DrawnModule?.GetType()}, zone module: {Zmm.ActiveModule?.GetType()}");
+
+        _zoneOverlay.PrepareHints(Hints);
+        HintsBuilder.Update(Hints, _povSlot, false);
+        Rmm.PlayerSlot = _povSlot;
+        Rmm.Update(0, false, false);
+        _zoneOverlay.Update(Hints, _curTime); // after rotation modules, which can add goal zones too
+
+        var module = Bmm.DrawnModule ?? _debugModule;
+        var pov = Bmm.WorldState.Party[_povSlot];
+        var resetPF = false;
+        module?.Arena.ScaleOverride = _viewerConfig.ArenaScale;
+        module?.DebugOpts = _moduleDebug;
+
+        using (var layout = ImRaii.Table("layout", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))
+        {
+            if (layout)
+            {
+                var arenaWidth = ArenaColumnWidth(module);
+                ImGui.TableSetupColumn("Arena", ImGuiTableColumnFlags.WidthFixed, arenaWidth);
+                ImGui.TableSetupColumn("Details", ImGuiTableColumnFlags.WidthStretch);
+                // follow the arena when its size changes (scale slider); a manually dragged divider is kept otherwise
+                if (_arenaColumnWidth != 0 && _arenaColumnWidth != arenaWidth)
+                    ImGuiP.TableSetColumnWidth(0, arenaWidth);
+                _arenaColumnWidth = arenaWidth;
+                ImGui.TableNextRow();
+
+                ImGui.TableNextColumn();
+                using (ImRaii.Child("arena"))
+                    DrawArenaColumn(module, pov);
+
+                ImGui.TableNextColumn();
+                using (ImRaii.Child("details", default, false, ImGuiWindowFlags.HorizontalScrollbar))
+                    resetPF |= DrawDetailsColumn(module, pov);
+            }
+        }
+
+        if (resetPF)
+            ResetPF();
+    }
+
+    private static float ArenaColumnWidth(BossModule? module)
+    {
+        if (module == null)
+            return 400 * ImGuiHelpers.GlobalScale;
+        var arena = module.Arena;
+        return 2 * (arena.ScreenMarginSize + (arena.Config.AddSlackForRotations ? 1.5f : 1.0f) * arena.ScreenHalfSize) + 2 * ImGui.GetStyle().WindowPadding.X;
+    }
+
+    private void DrawArenaColumn(BossModule? module, Actor? pov)
+    {
+        // above the arena, so resizing the arena doesn't move the slider while it is being dragged
+        ImGui.SetNextItemWidth(150);
+        if (ImGui.SliderFloat("Arena scale", ref _viewerConfig.ArenaScale, 0.25f, 4, "%.2f", ImGuiSliderFlags.Logarithmic))
+            _viewerConfig.Modified.Fire();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Replay viewer only, your radar window keeps its own scale. Ctrl+click to type a value.");
+
         if (Zmm.ActiveModule is { } zm)
         {
             if (zm.WantDrawHints())
@@ -121,101 +199,260 @@ class ReplayDetailsWindow : UIWindow
                 _modulePopout = null;
             }
         }
+
+        DrawActiveModule(module);
+        if (module != null && _rulerOn)
+            UpdateRuler(module);
+
+        if (module != null && ImGui.Checkbox("Draw all actors", ref _moduleDebug.DrawAllActors))
+            module.DebugOpts = _moduleDebug;
+        ImGui.SameLine();
+        ImGui.Checkbox("Show debug", ref _showDebug);
+        ImGui.SameLine();
+        if (ImGui.Checkbox("Ruler", ref _rulerOn))
+            _rulerA = _rulerB = null;
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Left click two points on the arena to measure between them; snaps to actors and the arena center (white ring), hold Alt to place a point freely. Right click clears.");
+        if (_rulerOn)
+            DrawRulerReadout(module);
+        _trail.DrawControls(Player.WorldState, _povSlot);
+        _zoneOverlay.DrawControls();
+
         if (!_azimuthOverride)
             _azimuth = Bmm.WorldState.Client.CameraAzimuth.Deg;
         ImGui.SetNextItemWidth(150);
         ImGui.DragFloat("Camera azimuth", ref _azimuth, 1, -180, 180);
         ImGui.SameLine();
         ImGui.Checkbox("Override", ref _azimuthOverride);
-        HintsBuilder.Update(Hints, _povSlot, false);
-        Rmm.PlayerSlot = _povSlot;
-        Rmm.Update(0, false, false);
 
-        var pov = Bmm.WorldState.Party[_povSlot];
-
-        DrawActiveModule(Bmm.DrawnModule ?? _debugModule, pov);
-
-        if (ImGui.CollapsingHeader("Plan execution"))
-        {
-            resetPF |= UIRotationWindow.DrawRotationSelector(Rmm);
-
-            if (Bmm.DrawnModule != null && ImGui.Button("Timeline"))
-            {
-                _ = new StateMachineWindow(Bmm.DrawnModule);
-            }
-
-            if (Bmm.DrawnModule?.Info?.PlanLevel > 0)
-            {
-                ImGui.SameLine();
-                var plans = RotationDB.Plans.GetPlans(Bmm.DrawnModule.GetType(), pov?.Class ?? Class.None);
-                var newSel = UIPlanDatabaseEditor.DrawPlanCombo(plans, plans.SelectedIndex, "Plan");
-                if (newSel != plans.SelectedIndex)
-                {
-                    plans.SelectedIndex = newSel;
-                    RotationDB.Plans.ModifyManifest(Bmm.DrawnModule.GetType(), pov?.Class ?? Class.None);
-                    resetPF = true;
-                }
-
-                ImGui.SameLine();
-                if (ImGui.Button(plans.SelectedIndex >= 0 ? "Edit" : "New"))
-                {
-                    if (plans.SelectedIndex < 0)
-                    {
-                        var plan = new Plan($"New {plans.Plans.Count + 1}", Bmm.DrawnModule.GetType()) { Guid = Guid.NewGuid().ToString(), Class = pov?.Class ?? Class.None, Level = Bmm.DrawnModule.Info.PlanLevel };
-                        plans.SelectedIndex = plans.Plans.Count;
-                        RotationDB.Plans.ModifyPlan(null, plan);
-                    }
-
-                    var enc = Player.Replay.Encounters.FirstOrDefault(e => e.InstanceID == Bmm.DrawnModule.PrimaryActor.InstanceID);
-                    if (enc != null)
-                    {
-                        _ = new ReplayTimelineWindow(Player.Replay, enc, BitMask.Build(_povSlot), RotationDB.Plans, this);
-                    }
-                }
-            }
-
-            // TODO: more fancy action history/queue...
-            ImGui.TextUnformatted($"Modules: {Rmm}");
-            ImGui.TextUnformatted($"GCD={Bmm.WorldState.Client.Cooldowns[ActionDefinitions.GCDGroup].Remaining:f3}, AnimLock={Bmm.WorldState.Client.AnimationLock:f3}, Combo={Bmm.WorldState.Client.ComboState.Remaining:f3}, RBIn={Bmm.RaidCooldowns.NextDamageBuffIn():f3}");
-            if (pov != null)
-            {
-                var best = Hints.ActionsToExecute.FindBest(Bmm.WorldState, pov, Bmm.WorldState.Client.Cooldowns, Bmm.WorldState.Client.AnimationLock, Hints, 0.02f, false);
-                ImGui.TextUnformatted($"! {best.Action} ({best.Priority:f2}) in {best.Delay:f3} @ {best.Target}");
-            }
-            foreach (var a in Hints.ActionsToExecute.Entries)
-            {
-                ImGui.TextUnformatted($"> {a.Action} ({a.Priority:f2}) in {a.Delay:f3} @ {a.Target}");
-            }
-        }
-
-        resetPF |= DrawPartyTable();
-        DrawEnemyTables();
-        DrawAllActorsTable();
-        DrawAI();
-
-        if (ImGui.CollapsingHeader($"Events (version: {Player.Replay.GameVersion})"))
-            _events.Draw();
-        if (ImGui.CollapsingHeader("Analysis"))
-            _analysis.Draw();
-
-        if (resetPF)
-            ResetPF();
+        DrawGauge();
     }
 
-    private bool DrawGauge(bool inline)
+    private void UpdateRuler(BossModule module)
     {
-        if (_showDebug && _povSlot == 0 && Bmm.WorldState.Party[0] is { } player)
+        var arena = module.Arena;
+        var halfSize = arena.ScreenMarginSize + (arena.Config.AddSlackForRotations ? 1.5f : 1.0f) * arena.ScreenHalfSize;
+        var mouse = ImGui.GetMousePos();
+        var overArena = ImGui.IsWindowHovered() && Math.Abs(mouse.X - arena.ScreenCenter.X) <= halfSize && Math.Abs(mouse.Y - arena.ScreenCenter.Y) <= halfSize;
+        // hold alt to place a point exactly under the mouse, without snapping
+        var snapped = false;
+        var cursorPos = overArena ? RulerSnap(module, mouse, !ImGui.GetIO().KeyAlt, out snapped) : (WPos?)null;
+
+        if (cursorPos != null && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
         {
-            var cursor = ImGui.GetCursorPos();
-            if (inline)
-                ImGui.SameLine();
-            Service.GaugeVisualizer.Draw(player, Bmm.WorldState.Client);
-            if (inline)
-                ImGui.SetCursorPos(cursor);
-            return true;
+            if (_rulerA == null || _rulerB != null)
+            {
+                _rulerA = cursorPos;
+                _rulerB = null;
+            }
+            else
+            {
+                _rulerB = cursorPos;
+            }
+        }
+        if (overArena && ImGui.IsMouseClicked(ImGuiMouseButton.Right))
+            _rulerA = _rulerB = null;
+
+        // everything is drawn with a dark outline, so it stays readable over bright AOEs
+        const uint color = 0xff00ffff;
+        const uint outline = 0xff000000;
+        if (snapped && cursorPos is { } snap)
+            RulerCircle(arena, snap, 0.6f, 0xffffffff);
+        if (_rulerA is { } a)
+        {
+            RulerCircle(arena, a, 0.3f, color);
+            if ((_rulerB ?? cursorPos) is { } b)
+            {
+                arena.AddLine(a, b, outline, 5);
+                arena.AddLine(a, b, color, 2);
+                RulerCircle(arena, b, 0.3f, color);
+                RulerLabel(arena, b, $"{(b - a).Length():f2}", color);
+            }
+        }
+    }
+
+    private static void RulerCircle(MiniArena arena, WPos center, float radius, uint color)
+    {
+        arena.AddCircle(center, radius, 0xff000000, 4);
+        arena.AddCircle(center, radius, color, 2);
+    }
+
+    private static void RulerLabel(MiniArena arena, WPos anchor, string text, uint color)
+    {
+        var size = ImGui.CalcTextSize(text);
+        var pos = arena.WorldPositionToScreenPosition(anchor) + new Vector2(8, -size.Y - 6);
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(pos - new Vector2(3, 1), pos + size + new Vector2(3, 1), 0xd0000000, 3);
+        dl.AddText(pos, color, text);
+    }
+
+    // snaps to an actor or the arena center if one is within a few pixels of the mouse
+    private WPos RulerSnap(BossModule module, Vector2 mouse, bool allowSnap, out bool snapped)
+    {
+        var arena = module.Arena;
+        const float snapPixels = 8;
+        snapped = allowSnap;
+        if (allowSnap)
+        {
+            if ((arena.WorldPositionToScreenPosition(module.Center) - mouse).Length() <= snapPixels)
+                return module.Center;
+            foreach (var actor in Player.WorldState.Actors)
+                if ((actor.IsTargetable || actor.Type == ActorType.Player) && (arena.WorldPositionToScreenPosition(actor.Position) - mouse).Length() <= snapPixels)
+                    return actor.Position;
+        }
+        snapped = false;
+        return arena.ScreenPositionToWorldPosition(mouse);
+    }
+
+    private void DrawRulerReadout(BossModule? module)
+    {
+        if (_rulerA is not { } a)
+        {
+            ImGui.TextUnformatted("Ruler: click the first point");
+            return;
+        }
+        if (_rulerB is not { } b)
+        {
+            ImGui.TextUnformatted($"Ruler: from {a}, click the second point");
+            return;
+        }
+        var d = b - a;
+        ImGui.TextUnformatted($"Ruler: {a} -> {b}");
+        ImGui.TextUnformatted($"Offset: dx={d.X:f2}, dz={d.Z:f2}, distance {d.Length():f2}, angle {Angle.FromDirection(d).Deg:f1} deg");
+        if (module != null)
+            ImGui.TextUnformatted($"From center: {a - module.Center} -> {b - module.Center}");
+    }
+
+    private bool DrawDetailsColumn(BossModule? module, Actor? pov)
+    {
+        var resetPF = false;
+        using var tabs = ImRaii.TabBar("details_tabs");
+        if (!tabs)
+            return false;
+
+        using (var tab = ImRaii.TabItem("Actors"))
+        {
+            if (tab)
+            {
+                resetPF |= DrawPartyTable();
+                DrawEnemyTables();
+                DrawAllActorsTable();
+            }
         }
 
-        return false;
+        using (var tab = ImRaii.TabItem("Casts"))
+            if (tab)
+                _castLog.Draw(_curTime);
+
+        using (var tab = ImRaii.TabItem("Plan execution"))
+            if (tab)
+                resetPF |= DrawPlanExecution(pov);
+
+        using (var tab = ImRaii.TabItem("AI hints"))
+            if (tab)
+                DrawAI();
+
+        using (var tab = ImRaii.TabItem("Events"))
+        {
+            if (tab)
+            {
+                ImGui.TextUnformatted($"Game version: {Player.Replay.GameVersion}");
+                _events.Draw();
+            }
+        }
+
+        using (var tab = ImRaii.TabItem("Analysis"))
+            if (tab)
+                _analysis.Draw();
+
+        using (var tab = ImRaii.TabItem("Module"))
+            if (tab)
+                DrawModuleInfo(module, pov);
+
+        using (var tab = ImRaii.TabItem("Config"))
+            if (tab)
+                _playerScope.Resolve<ConfigUI>().Draw();
+
+        return resetPF;
+    }
+
+    private bool DrawPlanExecution(Actor? pov)
+    {
+        var resetPF = UIRotationWindow.DrawRotationSelector(Rmm);
+
+        if (Bmm.DrawnModule != null && ImGui.Button("Timeline"))
+        {
+            _ = new StateMachineWindow(Bmm.DrawnModule);
+        }
+
+        if (Bmm.DrawnModule?.Info?.PlanLevel > 0)
+        {
+            ImGui.SameLine();
+            var plans = RotationDB.Plans.GetPlans(Bmm.DrawnModule.GetType(), pov?.Class ?? Class.None);
+            var newSel = UIPlanDatabaseEditor.DrawPlanCombo(plans, plans.SelectedIndex, "Plan");
+            if (newSel != plans.SelectedIndex)
+            {
+                plans.SelectedIndex = newSel;
+                RotationDB.Plans.ModifyManifest(Bmm.DrawnModule.GetType(), pov?.Class ?? Class.None);
+                resetPF = true;
+            }
+
+            ImGui.SameLine();
+            if (ImGui.Button(plans.SelectedIndex >= 0 ? "Edit" : "New"))
+            {
+                if (plans.SelectedIndex < 0)
+                {
+                    var plan = new Plan($"New {plans.Plans.Count + 1}", Bmm.DrawnModule.GetType()) { Guid = Guid.NewGuid().ToString(), Class = pov?.Class ?? Class.None, Level = Bmm.DrawnModule.Info.PlanLevel };
+                    plans.SelectedIndex = plans.Plans.Count;
+                    RotationDB.Plans.ModifyPlan(null, plan);
+                }
+
+                var enc = Player.Replay.Encounters.FirstOrDefault(e => e.InstanceID == Bmm.DrawnModule.PrimaryActor.InstanceID);
+                if (enc != null)
+                {
+                    _ = new ReplayTimelineWindow(Player.Replay, enc, BitMask.Build(_povSlot), RotationDB.Plans, this);
+                }
+            }
+        }
+
+        // TODO: more fancy action history/queue...
+        ImGui.TextUnformatted($"Modules: {Rmm}");
+        ImGui.TextUnformatted($"GCD={Bmm.WorldState.Client.Cooldowns[ActionDefinitions.GCDGroup].Remaining:f3}, AnimLock={Bmm.WorldState.Client.AnimationLock:f3}, Combo={Bmm.WorldState.Client.ComboState.Remaining:f3}, RBIn={Bmm.RaidCooldowns.NextDamageBuffIn():f3}");
+        if (pov != null)
+        {
+            var best = Hints.ActionsToExecute.FindBest(Bmm.WorldState, pov, Bmm.WorldState.Client.Cooldowns, Bmm.WorldState.Client.AnimationLock, Hints, 0.02f, false);
+            ImGui.TextUnformatted($"! {best.Action} ({best.Priority:f2}) in {best.Delay:f3} @ {best.Target}");
+        }
+        foreach (var a in Hints.ActionsToExecute.Entries)
+        {
+            ImGui.TextUnformatted($"> {a.Action} ({a.Priority:f2}) in {a.Delay:f3} @ {a.Target}");
+        }
+        return resetPF;
+    }
+
+    private void DrawModuleInfo(BossModule? module, Actor? pov)
+    {
+        ImGui.TextUnformatted($"Loaded modules: {Bmm.LoadedModules.Count}, active: {Bmm.LoadedModules.Count(m => m.StateMachine.ActiveState != null)}");
+        ImGui.TextUnformatted($"Drawn module: {Bmm.DrawnModule?.GetType()}");
+        ImGui.TextUnformatted($"Zone module: {Zmm.ActiveModule?.GetType()}");
+        if (module == null)
+            return;
+
+        ImGui.Separator();
+        ImGui.TextUnformatted($"Current state: {module.StateMachine.ActiveState?.ID:X}, time since pull: {module.StateMachine.TimeSinceActivation:f3}");
+        ImGui.TextUnformatted($"Draw time: {_lastDrawTime.TotalMilliseconds:f3}ms, draw cache: {module.Arena.DrawCacheStats()}");
+        if (pov != null)
+        {
+            var povOffset = pov.Position - module.Center;
+            ImGui.TextUnformatted($"Player offset: {povOffset} [R={povOffset.Length():f3}, dir={Angle.FromDirection(povOffset)}]");
+        }
+        ImGui.TextWrapped($"Components: {string.Join(", ", module.Components.Select(c => c.GetType().Name))}");
+    }
+
+    private void DrawGauge()
+    {
+        if (_showDebug && _povSlot == 0 && Bmm.WorldState.Party[0] is { } player)
+            Service.GaugeVisualizer.Draw(player, Bmm.WorldState.Client);
     }
 
     private void DrawControlRow()
@@ -254,72 +491,158 @@ class ReplayDetailsWindow : UIWindow
             _playSpeed = 10;
 
         ImGui.SameLine();
-        ImGui.Checkbox("Show config", ref _showConfig);
-        ImGui.SameLine();
-        ImGui.Checkbox("Show debug", ref _showDebug);
-        ImGui.SameLine();
         if (ImGui.Button("Split"))
             SplitLog();
         ImGui.SameLine();
         if (ImGui.Button("Split (encounter)"))
             IsolateEncounter();
-
-        if (_showConfig)
-            _playerScope.Resolve<ConfigUI>().Draw();
+        ImGui.SameLine();
+        if (ImGui.Checkbox("Deaths on timeline", ref _viewerConfig.ShowDeaths))
+            _viewerConfig.Modified.Fire();
+        if (_viewerConfig.ShowDeaths)
+        {
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(110);
+            if (UICombo.Enum("###deathfilter", ref _viewerConfig.ShowDeathsOf))
+                _viewerConfig.Modified.Fire();
+        }
     }
 
     private void DrawTimelineRow()
     {
-        var dl = ImGui.GetWindowDrawList();
-        var cursor = ImGui.GetCursorScreenPos();
-        var w = ImGui.GetWindowWidth() - 2 * ImGui.GetCursorPosX() - 15;
-        cursor.Y += 4;
-        dl.AddLine(cursor, cursor + new Vector2(w, 0), 0xff00ffff);
+        _scrub.LabelSizeRaw = new(0, 24);
+        _scrub.AxisHeightRaw = 20;
+        _scrub.Size = new(0, _scrub.AxisHeight + _scrub.RowHeight);
+        _scrub.Draw();
+    }
 
-        var curp = cursor + new Vector2(w * (float)((_curTime - _first) / (_last - _first)), 0);
-        dl.AddTriangleFilled(curp, curp + new Vector2(3, 5), curp + new Vector2(-3, 5), 0xff00ffff);
-        foreach (var e in Player.Replay.Encounters)
-        {
-            var label = BossModuleRegistry.FindByOID(e.OID)?.ModuleType?.Name?.ToString() ?? "<unknown>";
+    private static string FormatReplayTime(float seconds) => $"{(int)(seconds / 60)}:{(int)(seconds % 60):d2}";
 
-            DrawCheckpoint(e.Time.Start, 0xff00ff00, cursor, w, $"{label} start");
-            DrawCheckpoint(e.Time.End, 0xff0000ff, cursor, w, $"{label} end");
-        }
-        foreach (var m in Player.Replay.UserMarkers)
+    // the scrub bar, a single row on the horizontal timeline: pull spans, user markers, deaths and the playback cursor; click or drag and release to seek
+    private sealed class ScrubRow(ReplayDetailsWindow w) : BossMod.Dev.TimelineRow
+    {
+        private readonly record struct Marker(float X, string Label, DateTime? Death);
+
+        public override void DrawLabel(HTimeline timeline) { }
+
+        public override void DrawTrack(HTimeline timeline)
         {
-            DrawCheckpoint(m.Key, 0xffff0000, cursor, w, $"User marker: {m.Value}");
-        }
-        if (ImGui.IsWindowFocused() && (ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)))
-        {
-            var pos = ImGui.GetMousePos();
-            if (Math.Abs(pos.Y - cursor.Y) <= 3 && pos.X >= cursor.X && pos.X <= cursor.X + w)
+            var dl = ImGui.GetWindowDrawList();
+            var origin = ImGui.GetCursorScreenPos();
+            var h = timeline.RowHeight;
+            var len = timeline.AxisLength;
+            float X(DateTime t) => origin.X + timeline.TimeToX((float)(t - w._first).TotalSeconds);
+
+            dl.AddRectFilled(origin, origin + new Vector2(len, h), ImGui.GetColorU32(ImGuiCol.FrameBg));
+
+            List<Marker> markers = [];
+            foreach (var e in w.Player.Replay.Encounters)
             {
-                var t = _first + (pos.X - cursor.X) / w * (_last - _first);
-                var margin = (_last - _first).TotalSeconds * 3 / w;
-                var enc = Player.Replay.Encounters.Find(e => Math.Abs((t - e.Time.Start).TotalSeconds) <= margin);
-                MoveTo(enc?.Time.Start ?? t);
+                var name = BossModuleRegistry.FindByOID(e.OID)?.ModuleType?.Name ?? "<unknown>";
+                var x0 = X(e.Time.Start);
+                var x1 = MathF.Max(X(e.Time.End), x0 + 2);
+                dl.AddRectFilled(new(x0, origin.Y), new(x1, origin.Y + h), 0x5030a030);
+                dl.AddLine(new(x0, origin.Y), new(x0, origin.Y + h), 0xff00ff00, 2);
+                dl.AddLine(new(x1, origin.Y), new(x1, origin.Y + h), 0xff0000ff, 2);
+                var textSize = ImGui.CalcTextSize(name);
+                if (textSize.X + 8 < x1 - x0)
+                    dl.AddText(new(x0 + 4, origin.Y + (h - textSize.Y) * 0.5f), 0xc0ffffff, name);
+                markers.Add(new(x0, $"{name} start", null));
+                markers.Add(new(x1, $"{name} end ({(e.Time.End - e.Time.Start).TotalSeconds:f0}s)", null));
+            }
+            foreach (var m in w.Player.Replay.UserMarkers)
+            {
+                var x = X(m.Key);
+                dl.AddLine(new(x, origin.Y), new(x, origin.Y + h), 0xffff8000, 2);
+                markers.Add(new(x, $"User marker: {m.Value}", null));
+            }
+            if (w._viewerConfig.ShowDeaths)
+            {
+                var y = origin.Y + h * 0.5f;
+                foreach (var (time, instanceID, name) in w._deaths)
+                {
+                    if (!w.DeathVisible(instanceID))
+                        continue;
+                    var x = X(time);
+                    dl.AddLine(new(x - 4, y - 4), new(x + 4, y + 4), 0xff000000, 4);
+                    dl.AddLine(new(x - 4, y + 4), new(x + 4, y - 4), 0xff000000, 4);
+                    dl.AddLine(new(x - 4, y - 4), new(x + 4, y + 4), 0xff3050ff, 2);
+                    dl.AddLine(new(x - 4, y + 4), new(x + 4, y - 4), 0xff3050ff, 2);
+                    markers.Add(new(x, $"{name} died {w.TimeLabel(time)}", time));
+                }
+            }
+
+            // playback cursor
+            var cx = X(w._curTime);
+            dl.AddLine(new(cx, origin.Y), new(cx, origin.Y + h), 0xff00ffff, 2);
+            dl.AddTriangleFilled(new(cx - 5, origin.Y), new(cx + 5, origin.Y), new(cx, origin.Y + 6), 0xff00ffff);
+
+            ImGui.InvisibleButton("scrub", new(MathF.Max(1, len), h));
+            var mouse = ImGui.GetMousePos();
+            var near = markers.Where(m => Math.Abs(m.X - mouse.X) <= 5 * ImGuiHelpers.GlobalScale).ToList();
+            var mouseTime = w._first + TimeSpan.FromSeconds(timeline.CoordinatesToTime(mouse));
+
+            if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
+            {
+                // preview where the release will land; seeking backwards replays from the start, so it only happens on release
+                var mx = Math.Clamp(mouse.X, origin.X, origin.X + len);
+                dl.AddLine(new(mx, origin.Y), new(mx, origin.Y + h), 0xc0ffffff, 1);
+                ImGui.SetTooltip(w.TimeLabel(mouseTime));
+            }
+            else if (ImGui.IsItemHovered())
+            {
+                var lines = new List<string> { $"{FormatReplayTime((float)(mouseTime - w._first).TotalSeconds)}, {w.TimeLabel(mouseTime)}" };
+                lines.AddRange(near.Select(m => m.Label));
+                if (near.Any(m => m.Death != null))
+                    lines.Add("Click to jump to 3s before the death");
+                ImGui.SetTooltip(string.Join("\n", lines));
+            }
+
+            if (ImGui.IsItemDeactivated())
+            {
+                var death = near.Select(m => m.Death).FirstOrDefault(d => d != null);
+                var start = near.FirstOrDefault(m => m.Label.EndsWith(" start", StringComparison.Ordinal));
+                DateTime target;
+                if (death != null)
+                    target = death.Value.AddSeconds(-3); // a bit before, so the mechanic that caused it is visible
+                else if (start != default)
+                    target = w.Player.Replay.Encounters.MinBy(e => Math.Abs(X(e.Time.Start) - mouse.X))!.Time.Start;
+                else
+                    target = mouseTime;
+                w.MoveTo(target < w._first ? w._first : target > w._last ? w._last : target);
             }
         }
-        ImGui.Dummy(new(w, 8));
     }
 
-    private void DrawCheckpoint(DateTime timestamp, uint color, Vector2 cursor, float w, string label)
+    // party membership comes from the world state at the current replay time, the replay itself doesn't keep party history
+    private bool DeathVisible(ulong instanceID) => _viewerConfig.ShowDeathsOf switch
     {
-        var off = (float)((timestamp - _first) / (_last - _first));
-        var center = cursor + new Vector2(w * off, 0);
-        ImGui.GetWindowDrawList().AddCircleFilled(center, 3, color);
-        var mp = ImGui.GetMousePos();
-        if ((mp - center).Length() < 10)
-            ImGui.SetTooltip(label);
+        ReplayViewerConfig.DeathFilter.Party => Player.WorldState.Party.FindSlot(instanceID) is >= 0 and < PartyState.MaxPartySize,
+        ReplayViewerConfig.DeathFilter.Me => Player.WorldState.Party.FindSlot(instanceID) == PartyState.PlayerSlot,
+        _ => true,
+    };
+
+    private string TimeLabel(DateTime t)
+    {
+        var enc = Player.Replay.Encounters.Find(e => e.Time.Start <= t && e.Time.End >= t);
+        return enc != null ? $"{(t - enc.Time.Start).TotalSeconds:f1}s into the pull" : $"at {t:HH:mm:ss}";
     }
 
-    private void DrawActiveModule(BossModule? module, Actor? pov)
+    private static List<(DateTime Time, ulong InstanceID, string Name)> CollectDeaths(Replay data)
+    {
+        List<(DateTime Time, ulong InstanceID, string Name)> deaths = [];
+        foreach (var p in data.Participants.Where(p => p.Type == ActorType.Player))
+            foreach (var (time, dead) in p.DeadHistory)
+                if (dead)
+                    deaths.Add((time, p.InstanceID, p.NameAt(time).name ?? $"{p.InstanceID:X}"));
+        deaths.SortBy(d => d.Time);
+        return deaths;
+    }
+
+    private void DrawActiveModule(BossModule? module)
     {
         if (module == null)
             return;
-
-        if (ImGui.Checkbox("Draw all actors", ref _moduleDebug.DrawAllActors))
-            module.DebugOpts = _moduleDebug;
 
         ImGui.Text($"{module.WorldState.Network.LastRTT * 1000:f1}ms {1 / module.WorldState.Frame.DurationRaw:f1}fps");
 
@@ -331,7 +654,7 @@ class ReplayDetailsWindow : UIWindow
 
         var drawTimerPre = DateTime.Now;
         module.Draw(_azimuthOverride ? _azimuth.Degrees() : module.WorldState.Client.CameraAzimuth, _povSlot, true, true, Hints);
-        var drawTimerPost = DateTime.Now;
+        _lastDrawTime = DateTime.Now - drawTimerPre;
 
         if (_showDebug && module.Raid[_povSlot] is var pc && pc != null)
         {
@@ -349,17 +672,6 @@ class ReplayDetailsWindow : UIWindow
                 module.Arena.AddCircle(to, 0.5f, (col & 0xffffff) | 0x80000000);
             }
         }
-
-        DrawGauge(true);
-
-        var compList = string.Join(", ", module.Components.Select(c => c.GetType().Name));
-        var povOffsetString = "";
-        if (pov != null)
-        {
-            var povOffset = pov.Position - module.Center;
-            povOffsetString = $"{povOffset} [R={povOffset.Length():f3}, dir={Angle.FromDirection(povOffset)}]";
-        }
-        ImGui.TextUnformatted($"Current state: {module.StateMachine.ActiveState?.ID:X}, Time since pull: {module.StateMachine.TimeSinceActivation:f3}, Draw time: {(drawTimerPost - drawTimerPre).TotalMilliseconds:f3}ms, Components: {compList}, Player offset: {povOffsetString}, Draw cache: {module.Arena.DrawCacheStats()}");
     }
 
     // x, z, rot, hp, name, target, cast, statuses
@@ -445,13 +757,16 @@ class ReplayDetailsWindow : UIWindow
         }
     }
 
+    // actor tables keep at least this width; the details column scrolls sideways when it is narrower
+    private static float TableWidth(float minWidth) => MathF.Max(ImGui.GetContentRegionAvail().X, minWidth);
+
     private bool DrawPartyTable()
     {
-        if (!ImGui.CollapsingHeader("Party"))
+        if (!ImGui.CollapsingHeader("Party", ImGuiTreeNodeFlags.DefaultOpen))
             return false;
 
         var resetPF = false;
-        ImGui.BeginTable("party", 12, ImGuiTableFlags.Resizable);
+        ImGui.BeginTable("party", 12, ImGuiTableFlags.Resizable, new(TableWidth(1425), 0));
         ImGui.TableSetupColumn("POV", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 25);
         ImGui.TableSetupColumn("Class", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 30);
         ImGui.TableSetupColumn("Assign", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 50);
@@ -459,10 +774,10 @@ class ReplayDetailsWindow : UIWindow
         ImGui.TableSetupColumn("Z", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
         ImGui.TableSetupColumn("Rot", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
         ImGui.TableSetupColumn("HP", ImGuiTableColumnFlags.WidthFixed, 200);
-        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 100);
-        ImGui.TableSetupColumn("Target", ImGuiTableColumnFlags.WidthFixed, 100);
-        ImGui.TableSetupColumn("Cast", ImGuiTableColumnFlags.WidthFixed, 100);
-        ImGui.TableSetupColumn("Statuses", ImGuiTableColumnFlags.WidthFixed, 100);
+        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 150);
+        ImGui.TableSetupColumn("Target", ImGuiTableColumnFlags.WidthFixed, 150);
+        ImGui.TableSetupColumn("Cast", ImGuiTableColumnFlags.WidthFixed, 150);
+        ImGui.TableSetupColumn("Statuses", ImGuiTableColumnFlags.WidthFixed, 150);
         ImGui.TableSetupColumn("Hints", ImGuiTableColumnFlags.WidthFixed, 250);
         ImGui.TableHeadersRow();
         foreach ((var slot, var player) in Player.WorldState.Party.WithSlot(true))
@@ -530,7 +845,7 @@ class ReplayDetailsWindow : UIWindow
         if (!ImGui.CollapsingHeader($"Enemy {oid:X} {oidName ?? ""}") || actors.Count == 0)
             return;
 
-        ImGui.BeginTable($"enemy_{oid}", 8, ImGuiTableFlags.Resizable);
+        ImGui.BeginTable($"enemy_{oid}", 8, ImGuiTableFlags.Resizable, new(TableWidth(1100), 0));
         ImGui.TableSetupColumn("X", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
         ImGui.TableSetupColumn("Z", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
         ImGui.TableSetupColumn("Rot", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
@@ -555,7 +870,7 @@ class ReplayDetailsWindow : UIWindow
         if (!ImGui.CollapsingHeader("All actors"))
             return;
 
-        ImGui.BeginTable($"actors", 8, ImGuiTableFlags.Resizable);
+        ImGui.BeginTable($"actors", 8, ImGuiTableFlags.Resizable, new(TableWidth(1100), 0));
         ImGui.TableSetupColumn("X", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
         ImGui.TableSetupColumn("Z", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
         ImGui.TableSetupColumn("Rot", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);

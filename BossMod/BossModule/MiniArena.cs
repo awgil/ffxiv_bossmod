@@ -1,5 +1,6 @@
 ﻿using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility;
 
 namespace BossMod;
 
@@ -40,8 +41,12 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
         }
     } = bounds;
 
-    public float ScreenHalfSize => 150 * Config.EffectiveArenaScale;
-    public float ScreenMarginSize => 20 * Config.EffectiveArenaScale;
+    // replaces the configured radar scale, e.g. for the replay viewer's own arena scale
+    public float? ScaleOverride;
+    public float EffectiveScale => ScaleOverride is { } scale ? ImGuiHelpers.GlobalScale * scale : Config.EffectiveArenaScale;
+
+    public float ScreenHalfSize => 150 * EffectiveScale;
+    public float ScreenMarginSize => 20 * EffectiveScale;
 
     // these are set at the beginning of each draw
     public Vector2 ScreenCenter { get; private set; }
@@ -101,6 +106,15 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
         //var viewPos = SharpDX.Vector3.Transform(new SharpDX.Vector3(worldOffset.X, 0, worldOffset.Z), CameraView);
         //return ScreenHalfSize * new Vector2(viewPos.X / viewPos.Z, viewPos.Y / viewPos.Z);
         //return ScreenHalfSize * new Vector2(viewPos.X, viewPos.Y) / WorldHalfSize;
+    }
+
+    // inverse of WorldPositionToScreenPosition, e.g. for picking a point on the arena with the mouse
+    public WPos ScreenPositionToWorldPosition(Vector2 p)
+    {
+        var off = (p - ScreenCenter) * Bounds.Radius / ScreenHalfSize;
+        var x = off.X * _cameraCosAzimuth + off.Y * _cameraSinAzimuth;
+        var z = off.Y * _cameraCosAzimuth - off.X * _cameraSinAzimuth;
+        return Center + new WDir(x, z);
     }
 
     // this is useful for drawing on margins (TODO better api)

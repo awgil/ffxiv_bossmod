@@ -218,6 +218,7 @@ public abstract class BossModule : IDisposable
         DrawArenaBackground(pcSlot, pc);
         foreach (var comp in _components)
             comp.DrawArenaBackground(pcSlot, pc);
+        DebugOpts.DrawArenaBackground?.Invoke(Arena);
 
         // draw borders
         if (WindowConfig.ShowBorder)
@@ -291,9 +292,14 @@ public abstract class BossModule : IDisposable
             }
         }
 
+        hints.TagZoneSources("other (auto hints)");
         foreach (var comp in _components)
+        {
             comp.AddAIHints(slot, actor, assignment, hints);
+            hints.TagZoneSources(comp.GetType().Name);
+        }
         CalculateModuleAIHints(slot, actor, assignment, hints);
+        hints.TagZoneSources(GetType().Name);
 
         if (!WindowConfig.AllowAutomaticActions)
             hints.ActionsToExecute.Clear();
@@ -484,7 +490,7 @@ public abstract class BossModule : IDisposable
             {
                 var wrap = tex.GetWrapOrEmpty();
                 var pos = Arena.WorldPositionToScreenPosition(actor.Position);
-                var scale = WindowConfig.EffectiveArenaScale * 24;
+                var scale = Arena.EffectiveScale * 24;
 
                 ImGui.GetWindowDrawList().AddImage(wrap.Handle, pos - new Vector2(scale), pos);
             }
@@ -707,6 +713,7 @@ public abstract class BossModule : IDisposable
     public struct DebugOptions()
     {
         public bool DrawAllActors = false;
+        public Action<MiniArena>? DrawArenaBackground = null; // extra background drawing, e.g. the replay viewer's cast overlay
     }
 
     internal DebugOptions DebugOpts;
