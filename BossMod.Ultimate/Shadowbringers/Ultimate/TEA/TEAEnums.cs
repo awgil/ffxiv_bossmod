@@ -87,7 +87,7 @@ public enum AID : uint
     HawkBlasterP2 = 18481, // Helper->location, 5.0s cast, range 10 circle aoe
     Photon = 18486, // CruiseChaser->self, 3.0s cast, single-target, visual
     PhotonAOE = 18487, // Helper->player, no cast, single-target, set hp to 1 for each player
-    SpinCrusher = 19058, // CruiseChaser->self, 3.0s cast, range 5+R 90-degree cone
+    SpinCrusher = 19058, // CruiseChaser->self, 3.0s cast, range 5+R 120?-degree cone
     CrashingWave = 18496, // Helper->self, no cast, range 8 circle 3+-person stack (water)
     CrashingThunder = 18497, // Helper->self, no cast, range 8 circle 2-person stack (lighting)
     DrainageP2 = 18500, // LiquidRage->players, no cast, range 6 circle knockback 10 on players standing too near to tornado

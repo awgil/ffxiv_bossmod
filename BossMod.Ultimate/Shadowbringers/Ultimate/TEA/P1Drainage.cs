@@ -6,7 +6,7 @@ class P1Drainage(BossModule module) : Components.TankbusterTether(module, AID.Dr
     {
         if (TetheredPlayers[slot])
         {
-            var relSouth = Module.FindComponent<P1AIHelper>()?.RelativeSouth ?? default;
+            var relSouth = Module.FindComponent<P1LivingLiquidAI>()?.RelativeSouth ?? default;
 
             var (safeAngle, distance) = assignment switch
             {

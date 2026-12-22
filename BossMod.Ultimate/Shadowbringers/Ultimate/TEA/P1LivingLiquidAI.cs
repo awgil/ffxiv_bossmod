@@ -2,9 +2,9 @@ using static BossMod.PartyRolesConfig;
 
 namespace BossMod.Shadowbringers.Ultimate.TEA;
 
-class P1AIHelper(BossModule module) : BossComponent(module)
+class P1LivingLiquidAI(BossModule module) : Components.StateMachineComponent<P1LivingLiquidAI.State>(module)
 {
-    enum Stage
+    public enum State
     {
         Idle,
         HandSpawn,
@@ -24,31 +24,18 @@ class P1AIHelper(BossModule module) : BossComponent(module)
     }
 
     private DateTime NextDeadline;
-    Stage CurrentStage
-    {
-        get;
-        set
-        {
-            field = value;
-            OnStateChange();
-        }
-    }
     private DateTime TransitionPause;
     public Angle RelativeSouth { get; private set; }
     WPos MtStandHere;
 
     public BitMask ProteanBaiters;
     private int NumTornadoSpawns;
-
+    private int NumHPChecks;
     private readonly P1BossPositioning BossPosition = module.FindComponent<P1BossPositioning>()!;
-
-#if DEBUG
-    public override void AddGlobalHints(GlobalHints hints) => hints.Add(CurrentStage.ToString());
-#endif
 
     public override void AddAIHints(int slot, Actor actor, Assignment assignment, AIHints hints)
     {
-        if (CurrentStage is >= Stage.HandSpawn and < Stage.DoubleBuster)
+        if (CurrentState is >= State.HandSpawn and < State.DoubleBuster)
         {
             switch (assignment)
             {
@@ -67,7 +54,7 @@ class P1AIHelper(BossModule module) : BossComponent(module)
             }
         }
 
-        if (CurrentStage is Stage.DoubleBuster or Stage.Proteans2Bait)
+        if (CurrentState is State.DoubleBuster or State.Proteans2Bait)
         {
             if (assignment is not (Assignment.MT or Assignment.OT))
                 hints.GoalZones.AddSimple(ShapeDistance.Circle(Arena.Center - RelativeSouth.ToDirection() * 3, 1).Discretize(), 0.5f);
@@ -75,7 +62,7 @@ class P1AIHelper(BossModule module) : BossComponent(module)
 
         // note that for this set and the next set, M1/R1 are paired with T2/H2
         // i don't know if this is standard or if it matters that much, but it does follow the naur raidplan
-        if (CurrentStage == Stage.Proteans2Set1)
+        if (CurrentState == State.Proteans2Set1)
         {
             Angle? relativeBaitDir = assignment switch
             {
@@ -95,7 +82,7 @@ class P1AIHelper(BossModule module) : BossComponent(module)
             }
         }
 
-        if (CurrentStage == Stage.Proteans2Set2)
+        if (CurrentState == State.Proteans2Set2)
         {
             Angle? relativeBaitDir = assignment switch
             {
@@ -116,19 +103,19 @@ class P1AIHelper(BossModule module) : BossComponent(module)
             }
         }
 
-        if (CurrentStage == Stage.Drainage && assignment is not (Assignment.MT or Assignment.OT))
+        if (CurrentState == State.Drainage && assignment is not (Assignment.MT or Assignment.OT))
         {
             // move to relative north to not steal tether
             hints.AddForbiddenZone(ShapeDistance.InvertedCone(Arena.Center, 100, RelativeSouth + 180.Degrees(), 45.Degrees()), DateTime.MaxValue);
         }
 
-        if (CurrentStage is Stage.Proteans3Bait)
+        if (CurrentState is State.Proteans3Bait)
         {
             var standAt = assignment is Assignment.M1 or Assignment.M2 or Assignment.H2 or Assignment.R1 ? default : 180.Degrees();
             hints.GoalZones.AddSimple(ShapeDistance.Circle(Arena.Center + (RelativeSouth + standAt).ToDirection() * 3, 1).Discretize(), 0.5f);
         }
 
-        if (CurrentStage == Stage.Proteans3Set1)
+        if (CurrentState == State.Proteans3Set1)
         {
             switch (assignment)
             {
@@ -157,7 +144,7 @@ class P1AIHelper(BossModule module) : BossComponent(module)
             }
         }
 
-        if (CurrentStage == Stage.Proteans3Set2)
+        if (CurrentState == State.Proteans3Set2)
         {
             void addPreposition(Angle dir) => hints.GoalZones.AddSimple(ShapeDistance.Circle(Arena.Center + (RelativeSouth + dir).ToDirection() * 5, 2).Discretize(), 0.5f);
 
@@ -191,7 +178,7 @@ class P1AIHelper(BossModule module) : BossComponent(module)
             }
         }
 
-        if (CurrentStage == Stage.Proteans3Set3)
+        if (CurrentState == State.Proteans3Set3)
         {
             switch (assignment)
             {
@@ -208,7 +195,7 @@ class P1AIHelper(BossModule module) : BossComponent(module)
         }
 
         // TODO: make this more configurable
-        if (CurrentStage >= Stage.Parting2Bait)
+        if (NumHPChecks >= 4)
             hints.SetPriority(((TEA)Module).LiquidHand(), -1);
     }
 
@@ -226,26 +213,26 @@ class P1AIHelper(BossModule module) : BossComponent(module)
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if (CurrentStage is Stage.Proteans2Bait or Stage.Proteans3Bait && (AID)spell.Action.ID == AID.ProteanWaveLiquidVisHelper)
+        if (CurrentState is State.Proteans2Bait or State.Proteans3Bait && (AID)spell.Action.ID == AID.ProteanWaveLiquidVisHelper)
         {
             NextDeadline = WorldState.FutureTime(5.1f);
-            CurrentStage++;
+            CurrentState++;
         }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID == AID.Exhaust && CurrentStage == Stage.Exhaust1)
+        if ((AID)spell.Action.ID == AID.Exhaust && CurrentState == State.Exhaust1)
         {
-            CurrentStage = Stage.DoubleBuster;
+            CurrentState = State.DoubleBuster;
 
             BossPosition.DesiredHand = (Arena.Center, RelativeSouth - 45.Degrees());
             BossPosition.DesiredLiquid = (Arena.Center, RelativeSouth + 45.Degrees());
         }
 
-        if (CurrentStage == Stage.DoubleBuster && (AID)spell.Action.ID == AID.FluidSwing)
+        if (CurrentState == State.DoubleBuster && (AID)spell.Action.ID == AID.FluidSwing)
         {
-            CurrentStage = Stage.Proteans2Bait;
+            CurrentState = State.Proteans2Bait;
 
             BossPosition.DesiredHand.Angle = RelativeSouth;
             BossPosition.DesiredLiquid.Angle = RelativeSouth;
@@ -253,23 +240,26 @@ class P1AIHelper(BossModule module) : BossComponent(module)
 
         if ((AID)spell.Action.ID == AID.ProteanWaveLiquidInvisHelper)
         {
-            if (CurrentStage is Stage.Proteans2Set1 or Stage.Proteans3Set1)
+            if (CurrentState is State.Proteans2Set1 or State.Proteans3Set1)
             {
-                CurrentStage++;
+                CurrentState++;
                 TransitionPause = WorldState.FutureTime(0.5f);
                 NextDeadline = WorldState.FutureTime(3);
             }
 
-            if (CurrentStage is Stage.Proteans2Set2 or Stage.Proteans3Set2 && WorldState.CurrentTime > TransitionPause)
+            if (CurrentState is State.Proteans2Set2 or State.Proteans3Set2 && WorldState.CurrentTime > TransitionPause)
             {
-                CurrentStage++;
+                CurrentState++;
                 TransitionPause = WorldState.FutureTime(0.5f);
                 NextDeadline = WorldState.FutureTime(3);
             }
         }
 
-        if ((AID)spell.Action.ID == AID.ProteanWaveTornadoInvis && CurrentStage == Stage.Proteans3Set3 && WorldState.CurrentTime > TransitionPause)
-            CurrentStage++;
+        if ((AID)spell.Action.ID == AID.ProteanWaveTornadoInvis && CurrentState == State.Proteans3Set3 && WorldState.CurrentTime > TransitionPause)
+            CurrentState++;
+
+        if ((AID)spell.Action.ID == AID.HandOfPain)
+            NumHPChecks++;
     }
 
     public override void OnActorCreated(Actor actor)
@@ -281,26 +271,25 @@ class P1AIHelper(BossModule module) : BossComponent(module)
             if (NumTornadoSpawns % 3 == 0)
             {
                 RelativeSouth = (Module.Enemies(OID.LiquidRage).PositionCentroid() - Arena.Center).ToAngle();
-                CurrentStage++;
+                CurrentState++;
             }
         }
     }
 
     public override void Update()
     {
-        if (CurrentStage == Stage.HandSpawn && ((TEA)Module).LiquidHand() is { ModelState.ModelState: > 0 })
-            CurrentStage = Stage.Exhaust1;
+        if (CurrentState == State.HandSpawn && ((TEA)Module).LiquidHand() is { ModelState.ModelState: > 0 })
+            CurrentState = State.Exhaust1;
 
-        if (CurrentStage == Stage.Parting2Bait && ((TEA)Module).LiquidHand() is { ModelState.ModelState: > 0 })
-            CurrentStage = Stage.Parting2Resolve;
+        if (CurrentState == State.Parting2Bait && ((TEA)Module).LiquidHand() is { ModelState.ModelState: > 0 })
+            CurrentState = State.Parting2Resolve;
     }
 
-    // TODO: StateMachine might be useful for this if it wasn't coupled to BossModule
-    void OnStateChange()
+    protected override void OnStateChange(State prevState)
     {
-        switch (CurrentStage)
+        switch (CurrentState)
         {
-            case Stage.HandSpawn:
+            case State.HandSpawn:
                 var mtBaitOffset = new WDir(-8.05f, 17.095f).Rotate(RelativeSouth);
 
                 MtStandHere = Arena.Center + mtBaitOffset;
@@ -317,20 +306,20 @@ class P1AIHelper(BossModule module) : BossComponent(module)
                 NextDeadline = DateTime.MaxValue;
                 break;
 
-            case Stage.Exhaust1:
+            case State.Exhaust1:
                 BossPosition.DesiredHand = default;
                 break;
 
-            case Stage.Proteans3Bait:
+            case State.Proteans3Bait:
                 BossPosition.DesiredHand.Angle = RelativeSouth + 180.Degrees();
                 BossPosition.DesiredLiquid.Angle = RelativeSouth + 180.Degrees();
                 break;
 
-            case Stage.Proteans3Set1:
+            case State.Proteans3Set1:
                 BossPosition.DesiredHand.Angle = default;
                 break;
 
-            case Stage.Proteans3Set3:
+            case State.Proteans3Set3:
                 var r = RelativeSouth + 135.Degrees();
                 BossPosition.DesiredLiquid.Angle = r;
                 BossPosition.DesiredLiquid.Position = Arena.Center + r.ToDirection() * 13;
@@ -338,7 +327,7 @@ class P1AIHelper(BossModule module) : BossComponent(module)
                 BossPosition.DesiredHand.Position = Arena.Center - r.ToDirection() * 5;
                 break;
 
-            case Stage.Parting2Resolve:
+            case State.Parting2Resolve:
                 BossPosition.DesiredHand = BossPosition.DesiredLiquid;
                 break;
         }

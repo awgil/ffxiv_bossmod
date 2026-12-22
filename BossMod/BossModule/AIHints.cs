@@ -109,6 +109,8 @@ public sealed class AIHints
     public WPos PathfindMapCenter;
     public ArenaBounds PathfindMapBounds = DefaultBounds;
     public Bitmap.Region PathfindMapObstacles;
+    private float PathfindMapResolution;
+    private WDir PathfindMapOrientation;
 
     // list of potential targets
     public readonly Enemy?[] Enemies = new Enemy?[100];
@@ -242,6 +244,8 @@ public sealed class AIHints
         PathfindMapCenter = default;
         PathfindMapBounds = DefaultBounds;
         PathfindMapObstacles = default;
+        PathfindMapResolution = 0.5f;
+        PathfindMapOrientation = new(0, 1);
         Array.Fill(Enemies, null);
         PotentialTargets.Clear();
         ForcedTarget = null;
@@ -310,6 +314,15 @@ public sealed class AIHints
     public void AddForbiddenZone(Sdf sdf, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((sdf, activation, source));
     public void AddForbiddenZone(AOEShape shape, WPos origin, Angle rot = new(), DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((shape.GetSdf(origin, rot), activation, source));
 
+    public void AddDestinationForced(WPos destination, WPos starting, DateTime activation = new(), float tolerance = 0.1f) => ForbiddenZones.Add((Sdf.Continuous(ShapeDistance.PrecisePosition(destination, PathfindMapOrientation, PathfindMapResolution, starting, tolerance)), activation, 0));
+    public void AddDestinationGoal(WPos destination, WPos starting, float gValue, float tolerance = 0.1f)
+    {
+        var sh = ShapeDistance.PrecisePosition(destination, PathfindMapOrientation, PathfindMapResolution, starting, tolerance);
+        var gv = VV.Create(gValue);
+
+        GoalZones.Add(p => VV.ConditionalSelect(sh.Call(p) >= VFloat.Zero, gv, VFloat.Zero));
+    }
+
     public void AddPredictedDamage(BitMask players, DateTime activation, PredictedDamageType type = PredictedDamageType.Raidwide, int hits = 1, DateTime lastHit = default) => PredictedDamage.Add(new(players, activation, type, hits, lastHit));
 
     public void AddSpecialMode(SpecialMode mode, DateTime activation)
@@ -341,6 +354,8 @@ public sealed class AIHints
 
     public void InitPathfindMap(Pathfinding.Map map)
     {
+        PathfindMapResolution = map.Resolution;
+        PathfindMapOrientation = map.Rotation.ToDirection();
         PathfindMapBounds.PathfindMap(map, PathfindMapCenter);
 
         Pathfinding.NavigationDecision.RasterizeRaw(map, [.. TemporaryObstacles.Select(o => (o, -1000f))], 0);

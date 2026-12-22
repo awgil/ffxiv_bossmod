@@ -243,7 +243,7 @@ public sealed class DRG(RotationModuleManager manager, Actor player) : Attackxan
         if (StrategyOk(strategy.LanceCharge.Cast<OffensiveStrategy>(), primaryTarget))
             PushOGCD(AID.LanceCharge, Player);
 
-        if (StrategyOk(strategy.Buffs, primaryTarget, extraCondition: LanceCharge > AnimLock))
+        if (StrategyOk(strategy.Buffs, primaryTarget, extraCondition: LanceCharge > AnimLock && DowntimeIn > AnimLock + 20))
             PushOGCD(AID.BattleLitany, Player);
 
         if (NastrondReady == 0 && LanceCharge > AnimLock)

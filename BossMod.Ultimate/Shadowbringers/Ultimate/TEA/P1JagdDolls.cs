@@ -47,7 +47,7 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
                 enemy.ForbidDOTs = true;
 
                 // m1 should pull to m2 spot immediately after exhaust so that the tanks can go to mid without worrying
-                if (isMine && _feedOrder[slot] == 0 && NumExhausts > 0 && Module.FindComponent<P1AIHelper>() is { RelativeSouth: var s })
+                if (isMine && _feedOrder[slot] == 0 && NumExhausts > 0 && Module.FindComponent<P1LivingLiquidAI>() is { RelativeSouth: var s })
                     enemy.DesiredPosition = Arena.Center + (s + 40.Degrees()).ToDirection() * 9;
 
                 if (enemy.Actor.PendingHPRatio < 0.25f)
@@ -76,7 +76,7 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
             }
         }
 
-        if (NextExhaust < WorldState.FutureTime(2))
+        if (NextExhaust < WorldState.FutureTime(2) && NumExhausts < 2)
         {
             var exhausts = _dolls.Where(d => d.IsTargetable).Select(d => ShapeDistance.Circle(d.Position, _exhaustRadius)).ToList();
             if (exhausts.Count < 2)
@@ -140,7 +140,7 @@ class P1JagdDolls(BossModule module) : BossComponent(module)
 
     private void AssignDolls()
     {
-        if (Module.FindComponent<P1AIHelper>()?.RelativeSouth is not { } relSouth)
+        if (Module.FindComponent<P1LivingLiquidAI>()?.RelativeSouth is not { } relSouth)
         {
             ReportError("Dolls present but not enough puddles here, giving up");
             return;

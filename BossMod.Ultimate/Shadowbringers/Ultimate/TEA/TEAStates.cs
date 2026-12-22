@@ -14,6 +14,8 @@ class TEAStates : StateMachineBuilder
             .ActivateOnEnter<P1BossPositioning>()
             .Raw.Update = () => Module.PrimaryActor.IsDead;
         SimplePhase(1, Phase2BruteJusticeCruiseChaser, "P2: BJ+CC")
+            .ActivateOnEnter<P2BossPositioning>()
+            .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () =>
             {
                 var bj = _module.BruteJustice();
@@ -26,6 +28,7 @@ class TEAStates : StateMachineBuilder
                 return !bj.IsTargetable && !cc.IsTargetable && (bj.HPRatio < 1 || cc.HPRatio < 1);
             };
         SimplePhase(2, Phase3AlexanderPrime, "P3: Alex Prime")
+            .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () => _module.AlexPrime() is { HPMP.CurHP: 1, CastInfo: null };
         SimplePhase(3, Phase4PerfectAlexander, "P4: Perfect Alex")
             .Raw.Update = () => _module.PerfectAlex() is { IsDead: true };
@@ -58,7 +61,7 @@ class TEAStates : StateMachineBuilder
     {
         ActorCast(id, _module.BossP1, AID.Cascade, delay, 4, true, "Raidwide")
             .ActivateOnEnter<P1LiquidRage>()
-            .ActivateOnEnter<P1AIHelper>()
+            .ActivateOnEnter<P1LivingLiquidAI>()
             .SetHint(StateMachine.StateHint.Raidwide);
     }
 
@@ -217,22 +220,27 @@ class TEAStates : StateMachineBuilder
 
     private void P2Intermission(uint id, float delay)
     {
-        Timeout(id, delay)
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+        Timeout(id, delay);
         ComponentCondition<P2IntermissionHawkBlaster>(id + 0x10, 5.2f, comp => comp.NumCasts > 0, "First aoe")
             .ActivateOnEnter<P2IntermissionLimitCut>()
-            .ActivateOnEnter<P2IntermissionHawkBlaster>();
+            .ActivateOnEnter<P2IntermissionHawkBlaster>()
+            .ActivateOnEnter<P2IntermissionAI>()
+            .ExecOnEnter<P2IntermissionHawkBlaster>(p => p.NextExpected = Module.WorldState.FutureTime(5.2f));
         ComponentCondition<P2IntermissionLimitCut>(id + 0x20, 7.4f, comp => comp.NumCasts >= 1, "Hit 1");
         ComponentCondition<P2IntermissionLimitCut>(id + 0x30, 4.6f, comp => comp.NumCasts >= 3, "Hit 3");
         ComponentCondition<P2IntermissionLimitCut>(id + 0x40, 4.6f, comp => comp.NumCasts >= 5, "Hit 5");
-        ComponentCondition<P2IntermissionLimitCut>(id + 0x50, 4.6f, comp => comp.NumCasts >= 7, "Hit 7");
+        ComponentCondition<P2IntermissionLimitCut>(id + 0x50, 4.6f, comp => comp.NumCasts >= 7, "Hit 7")
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 4));
         ComponentCondition<P2JKick>(id + 0x100, 4.6f, comp => comp.NumCasts > 0)
             .ActivateOnEnter<P2JKick>()
             .DeactivateOnExit<P2IntermissionHawkBlaster>()
             .DeactivateOnExit<P2IntermissionLimitCut>()
+            .DeactivateOnExit<P2IntermissionAI>()
             .DeactivateOnExit<P2JKick>()
             .SetHint(StateMachine.StateHint.Raidwide);
         ActorTargetable(id + 0x101, _module.BruteJustice, true, 3, "Intermission end")
+            .ActivateOnEnter<P2BJCCAI>()
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null)
             .SetHint(StateMachine.StateHint.DowntimeEnd);
     }
 
@@ -260,12 +268,12 @@ class TEAStates : StateMachineBuilder
         ActorCastStart(id + 0x10, _module.CruiseChaser, AID.Photon, 3.3f);
         ComponentCondition<P2HawkBlasterOpticalSight>(id + 0x11, 1.1f, comp => comp.NumCasts > 0, "Puddles")
             .DeactivateOnExit<P2HawkBlasterOpticalSight>();
-        ActorCastEnd(id + 0x12, _module.CruiseChaser, 1.9f)
-            .ExecOnEnter<P2Nisi>(comp => comp.ShowPassHint = 1) // first nisi pass should happen around photon cast end
-            .ExecOnExit<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true); // should start moving to debuff stacks after nisi pass
+        ActorCastEnd(id + 0x12, _module.CruiseChaser, 1.9f);
         ComponentCondition<P2Photon>(id + 0x13, 0.3f, comp => comp.NumCasts > 0, "Photon")
             .ActivateOnEnter<P2Photon>()
             .DeactivateOnExit<P2Photon>()
+            .ExecOnExit<P2Nisi>(comp => comp.ShowPassHint = 1)
+            .ExecOnExit<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true) // should start moving to debuff stacks after nisi pass
             .SetHint(StateMachine.StateHint.Raidwide);
     }
 

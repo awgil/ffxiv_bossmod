@@ -37,6 +37,24 @@ class P2Nisi : BossComponent
         }
     }
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        var partnerSlot = PassPartnerSlot(slot);
+
+        foreach (var (pSlot, pActor) in Raid.WithSlot().Exclude(actor))
+        {
+            if (_current[slot] == _current[pSlot])
+                continue;
+
+            if (pSlot != partnerSlot)
+                hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, 1.5f));
+            else if (actor.Class.IsDD())
+                hints.AddForbiddenZone(ShapeDistance.PrecisePosition(pActor.Position, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f));
+            else
+                hints.ForcedMovement = new(0);
+        }
+    }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         var partner = Raid[PassPartnerSlot(pcSlot)];

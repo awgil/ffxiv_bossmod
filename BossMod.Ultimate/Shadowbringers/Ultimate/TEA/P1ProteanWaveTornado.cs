@@ -12,7 +12,7 @@ class P1ProteanWaveTornado : Components.GenericBaitAway
     {
         _liquidRage = module.Enemies(OID.LiquidRage);
         EnableHints = enableHints;
-        AllowedBaiters = Module.FindComponent<P1AIHelper>()?.ProteanBaiters ?? default;
+        AllowedBaiters = Module.FindComponent<P1LivingLiquidAI>()?.ProteanBaiters ?? default;
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)

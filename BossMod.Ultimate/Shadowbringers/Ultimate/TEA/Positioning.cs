@@ -23,6 +23,29 @@ class P1BossPositioning(BossModule module) : BossComponent(module)
     }
 }
 
+class P2BossPositioning(BossModule module) : BossComponent(module)
+{
+    public (WPos? Position, Angle? Angle) DesiredBJ = (module.Arena.Center, 180.Degrees());
+    public (WPos? Position, Angle? Angle) DesiredCC = (module.Arena.Center, 0.Degrees());
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        var module = (TEA)Module;
+
+        if (hints.FindEnemy(module.BruteJustice()) is { } bj)
+        {
+            bj.DesiredPosition = DesiredBJ.Position;
+            bj.DesiredRotation = DesiredBJ.Angle;
+        }
+
+        if (hints.FindEnemy(module.CruiseChaser()) is { } cc)
+        {
+            cc.DesiredPosition = DesiredCC.Position;
+            cc.DesiredRotation = DesiredCC.Angle;
+        }
+    }
+}
+
 class PartyPositioning : BossComponent
 {
     public PartyPositioning(BossModule module) : base(module)
