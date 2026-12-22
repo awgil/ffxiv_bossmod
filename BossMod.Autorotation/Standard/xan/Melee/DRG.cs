@@ -240,7 +240,7 @@ public sealed class DRG(RotationModuleManager manager, Actor player) : Attackxan
     {
         var moveOk = MoveOk(strategy);
 
-        if (StrategyOk(strategy.LanceCharge.Cast<OffensiveStrategy>(), primaryTarget))
+        if (StrategyOk(strategy.LanceCharge.Cast<OffensiveStrategy>(), primaryTarget, extraCondition: DowntimeIn > AnimLock + 20))
             PushOGCD(AID.LanceCharge, Player);
 
         if (StrategyOk(strategy.Buffs, primaryTarget, extraCondition: LanceCharge > AnimLock && DowntimeIn > AnimLock + 20))
