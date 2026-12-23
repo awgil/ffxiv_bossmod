@@ -7,11 +7,17 @@
 public abstract class StrictStackSpread : GenericStackSpread
 {
     protected readonly PartyRolesConfig.Assignment[] AssignmentsPerSlot;
+    protected readonly int[] SlotsPerAssignment;
+    protected PartyRolesConfig.Assignment AssignmentForActor(Actor target) => AssignmentsPerSlot.BoundSafeAt(Raid.FindSlot(target.InstanceID), PartyRolesConfig.Assignment.Unassigned);
 
     protected StrictStackSpread(BossModule module, bool alwaysShowSpreads = false, bool raidwideOnResolve = true, bool includeDeadTargets = false) : base(module, alwaysShowSpreads, raidwideOnResolve, includeDeadTargets)
     {
         _selfId = (ulong)GetHashCode();
         AssignmentsPerSlot = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(Raid).OrUnassigned();
+        SlotsPerAssignment = Utils.MakeArray(PartyState.MaxPartySize, -1);
+        for (var slot = 0; slot < AssignmentsPerSlot.Length; slot++)
+            if (AssignmentsPerSlot[slot] < PartyRolesConfig.Assignment.Unassigned)
+                SlotsPerAssignment[(int)AssignmentsPerSlot[slot]] = slot;
     }
 
     private readonly ulong _selfId;

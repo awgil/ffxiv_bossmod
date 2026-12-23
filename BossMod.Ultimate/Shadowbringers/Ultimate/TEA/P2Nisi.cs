@@ -8,11 +8,12 @@ class P2Nisi : BossComponent
     public int NumActiveNisi { get; private set; }
     private int _numNisiApplications;
     private readonly int[] _partners = Utils.MakeArray(PartyState.MaxPartySize, -1);
-    private readonly Nisi[] _current = new Nisi[PartyState.MaxPartySize];
+    public readonly int[] PairNumber = Utils.MakeArray(PartyState.MaxPartySize, -1);
+    public readonly Nisi[] Current = new Nisi[PartyState.MaxPartySize];
     private readonly Nisi[] _judgments = new Nisi[PartyState.MaxPartySize];
-    private readonly DateTime[] _expires = new DateTime[PartyState.MaxPartySize];
+    public readonly DateTime[] Expiration = new DateTime[PartyState.MaxPartySize];
 
-    public DateTime? PassDeadline;
+    public bool PassRequired(int slot) => PassPartnerSlot(slot) >= 0;
 
     public P2Nisi(BossModule module) : base(module)
     {
@@ -28,6 +29,7 @@ class P2Nisi : BossComponent
             {
                 _partners[p.slot] = partner;
                 _partners[partner] = p.slot;
+                PairNumber[p.slot] = PairNumber[partner] = p.group;
             }
         }
     }
@@ -38,33 +40,10 @@ class P2Nisi : BossComponent
         {
             hints.Add("Pass nisi!");
         }
-    }
 
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        var partnerSlot = PassPartnerSlot(slot);
-
-        foreach (var (pSlot, pActor) in Raid.WithSlot().Exclude(actor))
-        {
-            if (_current[slot] == _current[pSlot])
-                continue;
-
-            if (PassDeadline is not { } passDeadline)
-            {
-                passDeadline = DateTime.MaxValue;
-                if (_expires[slot] is var e && e != default && e < passDeadline)
-                    passDeadline = e;
-                if (_expires[pSlot] is var e2 && e2 != default && e2 < passDeadline)
-                    passDeadline = e2;
-            }
-
-            if (pSlot != partnerSlot)
-                hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, 1.5f));
-            else if (actor.Class.IsDD())
-                hints.AddForbiddenZone(ShapeDistance.PrecisePosition(pActor.Position, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), passDeadline);
-            else if (ShowPassHint == 1)
-                hints.ForcedMovement = new(0);
-        }
+#if DEBUG
+        hints.Add($"Pair #{PairNumber[slot]}: {_partners[slot]}", false);
+#endif
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
@@ -81,12 +60,12 @@ class P2Nisi : BossComponent
         var nisi = NisiForSID((SID)status.ID);
         if (nisi != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var slot))
         {
-            if (_current[slot] != nisi) // sometimes same nisi is reapplied, which is weird...
+            if (Current[slot] != nisi) // sometimes same nisi is reapplied, which is weird...
                 ++_numNisiApplications;
-            if (_current[slot] == Nisi.None) // sometimes same nisi is reapplied, which is weird... - also i guess nisi could change in a single frame...
+            if (Current[slot] == Nisi.None) // sometimes same nisi is reapplied, which is weird... - also i guess nisi could change in a single frame...
                 ++NumActiveNisi;
-            _current[slot] = nisi;
-            _expires[slot] = status.ExpireAt;
+            Current[slot] = nisi;
+            Expiration[slot] = status.ExpireAt;
         }
 
         var judgment = (SID)status.ID switch
@@ -106,10 +85,10 @@ class P2Nisi : BossComponent
     public override void OnStatusLose(Actor actor, in ActorStatus status)
     {
         var nisi = NisiForSID((SID)status.ID);
-        if (nisi != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var slot) && nisi == _current[slot])
+        if (nisi != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var slot) && nisi == Current[slot])
         {
-            _current[slot] = Nisi.None;
-            _expires[slot] = default;
+            Current[slot] = Nisi.None;
+            Expiration[slot] = default;
             --NumActiveNisi;
         }
     }
@@ -123,7 +102,7 @@ class P2Nisi : BossComponent
         _ => Nisi.None
     };
 
-    private int PassPartnerSlot(int slot)
+    public int PassPartnerSlot(int slot)
     {
         if (_numNisiApplications < 4)
             return -1; // initial nisi not applied yet
@@ -133,23 +112,23 @@ class P2Nisi : BossComponent
         var partner = _partners[slot]; // by default use assigned partner (first two passes before judgments)
         if (_judgments[slot] != Nisi.None)
         {
-            if (_current[slot] == Nisi.None)
+            if (Current[slot] == Nisi.None)
             {
                 // we need to grab correct nisi to match our judgment
-                partner = Array.IndexOf(_current, _judgments[slot]);
+                partner = Array.IndexOf(Current, _judgments[slot]);
             }
             else
             {
                 // we need to pass nisi to whoever has correct judgment and no nisi
-                partner = Array.IndexOf(_judgments, _current[slot]);
-                if (partner >= 0 && _current[partner] != Nisi.None && partner < _judgments.Length - 1)
-                    partner = Array.IndexOf(_judgments, _current[slot], partner + 1);
+                partner = Array.IndexOf(_judgments, Current[slot]);
+                if (partner >= 0 && Current[partner] != Nisi.None && partner < _judgments.Length - 1)
+                    partner = Array.IndexOf(_judgments, Current[slot], partner + 1);
             }
         }
 
         if (partner < 0)
             return -1; // partner not assigned correctly
-        if (_current[slot] != Nisi.None && _current[partner] != Nisi.None)
+        if (Current[slot] != Nisi.None && Current[partner] != Nisi.None)
             return -1; // both partners have nisi already
         return partner;
     }

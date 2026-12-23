@@ -11,9 +11,22 @@ class P2EarthMissileIce(BossModule module) : Components.VoidzoneAtCastTarget(mod
     {
         foreach (var (src, spawn) in _sources)
         {
-            hints.AddForbiddenZone(ShapeDistance.Circle(src.Position, 6), spawn.AddSeconds(2.7f));
-            hints.AddForbiddenZone(ShapeDistance.Circle(src.Position, 9), spawn.AddSeconds(ActivationDelay));
+            if ((OID)src.OID == OID.VoidzoneEarthMissileIceSmall)
+            {
+                hints.AddForbiddenZone(ShapeDistance.Circle(src.Position, 6), spawn.AddSeconds(2.7f));
+                hints.AddForbiddenZone(ShapeDistance.Circle(src.Position, 9), spawn.AddSeconds(ActivationDelay));
+            }
+            else
+            {
+                hints.AddForbiddenZone(ShapeDistance.Circle(src.Position, 9));
+            }
         }
+    }
+
+    public override void OnActorCreated(Actor actor)
+    {
+        if ((OID)actor.OID is OID.VoidzoneEarthMissileIceLarge or OID.VoidzoneEarthMissileIceSmall)
+            AddSource(actor);
     }
 }
 
@@ -21,6 +34,9 @@ class P2EarthMissileIce(BossModule module) : Components.VoidzoneAtCastTarget(mod
 // TODO: add hint for spread target to stay close to tornado...
 class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(module, 5, 6, 3, 3, true, false) // TODO: verify enumeration radius
 {
+    public BitMask EnumTargets;
+    public int IceTarget = -1;
+
     public override (WPos, float)? GetSpreadDestination(int order, Actor target)
     {
         if (Module.Enemies(OID.LiquidRage).FirstOrDefault() is not { } tornado)
@@ -31,19 +47,6 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
 
         return (tornado.Position + new WDir(0, 8), 2);
     }
-
-    public override (WPos, float)? GetStackDestination(int order, Actor target)
-    {
-        if (order == 0)
-            return (new(98, 95), 0);
-
-        if (order == 1)
-            return (new(103.5f, 90.5f), 0);
-
-        return null;
-    }
-
-    int IceMissileTarget = -1;
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
@@ -69,7 +72,7 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
                 break;
             case AID.EarthMissileIce:
                 Spreads.Clear();
-                IceMissileTarget = Raid.FindSlot(spell.MainTargetID);
+                IceTarget = Raid.FindSlot(spell.MainTargetID);
                 break;
         }
     }
@@ -77,7 +80,7 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
     public override void OnActorCreated(Actor actor)
     {
         if ((OID)actor.OID == OID.VoidzoneEarthMissileIceSmall)
-            IceMissileTarget = -1;
+            IceTarget = -1;
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
@@ -85,7 +88,7 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
         base.AddAIHints(slot, actor, assignment, hints);
 
         // voidzone doesn't spawn for about half a second and its position is pretty important
-        if (IceMissileTarget == slot)
+        if (IceTarget == slot)
             hints.ForcedMovement = new(0);
     }
 
@@ -123,6 +126,7 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
 
         foreach (var (slot, stackTarget) in stacks)
         {
+            EnumTargets.Set(slot);
             var allowed = BitMask.Build(slot) | other.Take(2).Mask();
             other.RemoveRange(0, 2);
             AddStack(stackTarget, activation, ~allowed);
@@ -145,18 +149,22 @@ class P2HiddenMinefield(BossModule module) : Components.StandardAOEs(module, AID
     {
         if (Assignments[pcSlot] == Soaker)
             foreach (var m in _mines)
-                Arena.AddCircleWithShadow(m, 5, ArenaColor.Safe);
+                Arena.AddCircleWithShadow(m, TriggerRadius, ArenaColor.Safe);
     }
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)
     {
+        base.DrawArenaBackground(pcSlot, pc);
+
         if (Assignments[pcSlot] != Soaker)
             foreach (var m in _mines)
-                Arena.ZoneCircle(m, 8, ArenaColor.AOE);
+                Arena.ZoneCircle(m, ExplosionRadius, ArenaColor.AOE);
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        base.AddAIHints(slot, actor, assignment, hints);
+
         if (_mines.Count == 0)
             return;
 
@@ -171,7 +179,7 @@ class P2HiddenMinefield(BossModule module) : Components.StandardAOEs(module, AID
         else
         {
             foreach (var m in _mines)
-                hints.AddForbiddenZone(ShapeDistance.Circle(m, ExplosionRadius));
+                hints.AddForbiddenZone(ShapeDistance.Circle(m, ExplosionRadius), DateTime.MaxValue);
         }
     }
 
