@@ -10,6 +10,9 @@ class P2Nisi : BossComponent
     private readonly int[] _partners = Utils.MakeArray(PartyState.MaxPartySize, -1);
     private readonly Nisi[] _current = new Nisi[PartyState.MaxPartySize];
     private readonly Nisi[] _judgments = new Nisi[PartyState.MaxPartySize];
+    private readonly DateTime[] _expires = new DateTime[PartyState.MaxPartySize];
+
+    public DateTime? PassDeadline;
 
     public P2Nisi(BossModule module) : base(module)
     {
@@ -46,11 +49,20 @@ class P2Nisi : BossComponent
             if (_current[slot] == _current[pSlot])
                 continue;
 
+            if (PassDeadline is not { } passDeadline)
+            {
+                passDeadline = DateTime.MaxValue;
+                if (_expires[slot] is var e && e != default && e < passDeadline)
+                    passDeadline = e;
+                if (_expires[pSlot] is var e2 && e2 != default && e2 < passDeadline)
+                    passDeadline = e2;
+            }
+
             if (pSlot != partnerSlot)
                 hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, 1.5f));
             else if (actor.Class.IsDD())
-                hints.AddForbiddenZone(ShapeDistance.PrecisePosition(pActor.Position, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f));
-            else
+                hints.AddForbiddenZone(ShapeDistance.PrecisePosition(pActor.Position, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), passDeadline);
+            else if (ShowPassHint == 1)
                 hints.ForcedMovement = new(0);
         }
     }
@@ -74,6 +86,7 @@ class P2Nisi : BossComponent
             if (_current[slot] == Nisi.None) // sometimes same nisi is reapplied, which is weird... - also i guess nisi could change in a single frame...
                 ++NumActiveNisi;
             _current[slot] = nisi;
+            _expires[slot] = status.ExpireAt;
         }
 
         var judgment = (SID)status.ID switch
@@ -96,6 +109,7 @@ class P2Nisi : BossComponent
         if (nisi != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var slot) && nisi == _current[slot])
         {
             _current[slot] = Nisi.None;
+            _expires[slot] = default;
             --NumActiveNisi;
         }
     }

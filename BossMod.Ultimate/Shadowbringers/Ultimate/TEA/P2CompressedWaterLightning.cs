@@ -2,9 +2,17 @@
 
 class P2CompressedWaterLightning(BossModule module) : Components.StrictStackSpread(module)
 {
-    public bool ResolveImminent; // we want to show hints shortly before next resolve
-    private BitMask _forbiddenWater;
-    private BitMask _forbiddenLightning;
+    // we want to show hints shortly before next resolve
+    public bool ResolveImminent
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value)
+                AssignStacks();
+        }
+    }
     int NumWaters;
     int NumLightnings;
 
@@ -22,11 +30,27 @@ class P2CompressedWaterLightning(BossModule module) : Components.StrictStackSpre
 
     public override (WPos, float)? GetStackDestination(int order, Actor target)
     {
-        if (target.FindStatus(SID.CompressedWater) != null && NumWaters == 0)
-            return (Arena.Center - new WDir(10, 0), 0);
+        if (target.FindStatus(SID.CompressedWater) != null)
+        {
+            // water 1: D marker
+            if (NumWaters == 0)
+                return (new(86.25f, 100), 0);
 
-        if (target.FindStatus(SID.CompressedLightning) != null && NumLightnings == 0)
-            return (Arena.Center + new WDir(5, -16), 0);
+            // water 2: B marker
+            if (NumWaters == 1)
+                return (new(113.75f, 91.75f), 0);
+        }
+
+        if (target.FindStatus(SID.CompressedLightning) != null)
+        {
+            // lightning 1: west of MT (this makes melee positioning slightly easier)
+            if (NumLightnings == 0)
+                return (new(95, 87), 0);
+
+            // lightning 2: MT on A
+            if (NumLightnings == 1)
+                return (new(100, 86.25f), 0);
+        }
 
         return null;
     }
@@ -44,28 +68,10 @@ class P2CompressedWaterLightning(BossModule module) : Components.StrictStackSpre
         switch ((SID)status.ID)
         {
             case SID.CompressedWater:
-                if (NumWaters == 0)
-                {
-                    _forbiddenWater = new(0xFF);
-                    _forbiddenWater.Clear(Raid.FindSlot(actor.InstanceID));
-                    foreach (var (slot, assignment) in AssignmentsPerSlot.Index())
-                    {
-                        if (assignment is PartyRolesConfig.Assignment.H1 or PartyRolesConfig.Assignment.H2 or PartyRolesConfig.Assignment.R1 or PartyRolesConfig.Assignment.R2)
-                            _forbiddenWater.Clear(slot);
-                    }
-                }
-                Stacks.Add(new(actor, 8, 3, 6, status.ExpireAt, _forbiddenWater));
-                _forbiddenWater.Reset();
+                Stacks.Add(new(actor, 8, 3, 6, status.ExpireAt));
                 break;
             case SID.CompressedLightning:
-                if (NumLightnings == 0)
-                {
-                    _forbiddenLightning = new(0xFF);
-                    _forbiddenLightning.Clear(Raid.FindSlot(actor.InstanceID));
-                    _forbiddenLightning.Clear(Array.IndexOf(AssignmentsPerSlot, PartyRolesConfig.Assignment.MT));
-                }
-                Stacks.Add(new(actor, 8, 2, 2, status.ExpireAt, _forbiddenLightning));
-                _forbiddenLightning.Reset();
+                Stacks.Add(new(actor, 8, 2, 2, status.ExpireAt));
                 break;
         }
     }
@@ -77,23 +83,39 @@ class P2CompressedWaterLightning(BossModule module) : Components.StrictStackSpre
         switch ((AID)spell.Action.ID)
         {
             case AID.CrashingWave:
-                Stacks.RemoveAll(s => CheckAndRecord(s, 6, ref _forbiddenWater));
+                Stacks.RemoveAll(s => s.MaxSize == 6);
                 ResolveImminent = false; // auto disable on resolve
                 NumWaters++;
                 break;
             case AID.CrashingThunder:
-                Stacks.RemoveAll(s => CheckAndRecord(s, 2, ref _forbiddenLightning));
+                Stacks.RemoveAll(s => s.MaxSize == 2);
                 ResolveImminent = false; // auto disable on resolve
                 NumLightnings++;
                 break;
         }
     }
 
-    private bool CheckAndRecord(Stack s, int maxSize, ref BitMask mask)
+    void AssignStacks()
     {
-        if (s.MaxSize != maxSize)
-            return false;
-        mask.Set(Raid.FindSlot(s.Target.InstanceID));
-        return true;
+        foreach (ref var stack in Stacks.AsSpan())
+        {
+            var allowed = BitMask.Build(Raid.FindSlot(stack.Target.InstanceID));
+
+            if (stack.Target.FindStatus(SID.CompressedLightning) != null)
+            {
+                if (NumLightnings == 0)
+                {
+                    allowed.Set(Array.IndexOf(AssignmentsPerSlot, PartyRolesConfig.Assignment.MT));
+                }
+
+                if (NumLightnings == 1)
+                    allowed |= Raid.WithSlot(true).WhereSlot(s => AssignmentsPerSlot[s].GetRole() is Role.Healer).WhereActor(a => a.FindStatus(SID.WaterResistanceDownP2) != null).Mask();
+            }
+            else
+                // TODO: on water 2, melees should be allowed to soak
+                allowed |= Raid.WithSlot(true).WhereSlot(s => AssignmentsPerSlot[s].GetRole() is Role.Healer or Role.Ranged).Mask();
+
+            stack.ForbiddenPlayers = ~allowed;
+        }
     }
 }

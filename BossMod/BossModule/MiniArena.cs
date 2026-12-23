@@ -103,6 +103,14 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
         //return ScreenHalfSize * new Vector2(viewPos.X, viewPos.Y) / WorldHalfSize;
     }
 
+    public WPos ScreenPositionToWorldPosition(Vector2 xy)
+    {
+        var off = (xy - ScreenCenter) * Bounds.Radius / ScreenHalfSize;
+        var x = off.X * _cameraCosAzimuth + off.Y * _cameraSinAzimuth;
+        var z = off.Y * _cameraCosAzimuth - off.X * _cameraSinAzimuth;
+        return Center + new WDir(x, z);
+    }
+
     // this is useful for drawing on margins (TODO better api)
     public Vector2 RotatedCoords(Vector2 coords)
     {

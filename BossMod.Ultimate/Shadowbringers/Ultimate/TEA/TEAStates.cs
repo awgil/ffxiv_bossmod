@@ -272,7 +272,11 @@ class TEAStates : StateMachineBuilder
         ComponentCondition<P2Photon>(id + 0x13, 0.3f, comp => comp.NumCasts > 0, "Photon")
             .ActivateOnEnter<P2Photon>()
             .DeactivateOnExit<P2Photon>()
-            .ExecOnExit<P2Nisi>(comp => comp.ShowPassHint = 1)
+            .ExecOnExit<P2Nisi>(comp =>
+            {
+                comp.ShowPassHint = 1;
+                comp.PassDeadline = Module.WorldState.CurrentTime;
+            })
             .ExecOnExit<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true) // should start moving to debuff stacks after nisi pass
             .SetHint(StateMachine.StateHint.Raidwide);
     }
@@ -303,8 +307,9 @@ class TEAStates : StateMachineBuilder
         ComponentCondition<P2HiddenMinefield>(id + 0x50, 2.0f, comp => comp.Casters.Count == 0);
         ComponentCondition<P2Enumeration>(id + 0x60, 2.1f, comp => !comp.Active, "Enumerations + Ice")
             .ActivateOnEnter<P2EarthMissileIce>()
+            .ExecOnExit<P2HiddenMinefield>(p => p.EnableSoakHint = true);
+        ComponentCondition<P2EarthMissileIce>(id + 0x70, 0.8f, comp => comp.Sources.Any())
             .DeactivateOnExit<P2Enumeration>();
-        ComponentCondition<P2EarthMissileIce>(id + 0x70, 0.8f, comp => comp.Sources.Any());
         // +4.0s: ice voidzone grows
         // +5.6s: gelid gaol spawns where tornado is (assuming it is in ice voidzone)
         // +6.3s: tornado is destroyed
@@ -312,7 +317,11 @@ class TEAStates : StateMachineBuilder
         // +6.8s: smaller ice voidzone disappears (eventstate 7)
         // +7.7s: fire voidzones disappear (eventstate 7)
         ComponentCondition<P2EarthMissileIce>(id + 0x80, 9.8f, comp => !comp.Sources.Any(), "Voidzones disappear")
-            .ExecOnEnter<P2Nisi>(comp => comp.ShowPassHint = 2) // second nisi pass should happen after enumerations are resolved
+            .ExecOnEnter<P2Nisi>(comp =>
+            {
+                comp.ShowPassHint = 2;
+                comp.PassDeadline = null;
+            }) // second nisi pass should happen after enumerations are resolved
             .ExecOnEnter<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true) // should start moving to debuff stacks after nisi pass
             .DeactivateOnExit<P2Drainage>()
             .DeactivateOnExit<P2EarthMissileBaited>()

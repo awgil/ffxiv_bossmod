@@ -68,16 +68,21 @@ public sealed class ClassWHMUtilityEx(RotationModuleManager manager, Actor playe
         });
 
         // C3 is a gain on 2
-        var (c3target, numtargets) = healTargets.Select(t => (t, healTargets.InRadius(t.Position, 10).Count())).MinBy(t => (-t.Item2, t.t.HPRatio));
+        var (c3target, numC3Targets) = healTargets.Select(t => (t, healTargets.InRadius(t.Position, 10).Count())).MinBy(t => (-t.Item2, t.t.HPRatio));
 
-        if (deadline >= 12 && numtargets > 0)
+        var numNearbyTargets = healTargets.Where(t => t.Position.InCircle(Player.Position, 20)).ToList();
+
+        if (deadline >= 12 && numC3Targets > 0)
         {
-            var numMedica = healTargets.Count(t => t.Position.InCircle(Player.Position, 20) && t.FindStatus(medicaStatus, World.FutureTime(15)) == null);
-            if (numMedica >= numtargets)
+            var numMedica = numNearbyTargets.Count(t => t.FindStatus(medicaStatus, World.FutureTime(15)) == null);
+            if (numMedica >= numC3Targets)
                 Hints.ActionsToExecute.Push(ActionID.MakeSpell(medica), Player, ActionQueue.Priority.VeryHigh, castTime: swift ? 0 : 2);
         }
 
-        if (numtargets > 1)
+        if (numNearbyTargets.Count > 2 && gauge.Lily > 0 && gauge.BloodLily < 3)
+            Hints.ActionsToExecute.Push(ActionID.MakeSpell(WHM.AID.AfflatusRapture), Player, ActionQueue.Priority.VeryHigh);
+
+        if (numC3Targets > 1)
         {
             Hints.ActionsToExecute.Push(ActionID.MakeSpell(WHM.AID.ThinAir), Player, ActionQueue.Priority.Medium);
             Hints.ActionsToExecute.Push(ActionID.MakeSpell(WHM.AID.CureIII), c3target, ActionQueue.Priority.VeryHigh, castTime: swift ? 0 : 2);

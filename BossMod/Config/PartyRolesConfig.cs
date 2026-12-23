@@ -168,4 +168,9 @@ public static class AssignmentExtensions
             _ => Role.None
         };
     }
+
+    extension(PartyRolesConfig.Assignment[] assignments)
+    {
+        public PartyRolesConfig.Assignment[] OrUnassigned() => assignments.Length == 0 ? Utils.MakeArray(assignments.Length, PartyRolesConfig.Assignment.Unassigned) : assignments;
+    }
 }

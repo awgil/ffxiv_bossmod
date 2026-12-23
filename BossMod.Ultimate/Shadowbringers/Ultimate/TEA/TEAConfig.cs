@@ -27,7 +27,40 @@ public class GroupAssignmentFourUnique : GroupAssignment
         //if (assigned.Sum() == 0)
         //    return true;
 
-        return assigned[0] == 1 && assigned[1] == 1 && assigned[2] == 1 && assigned[3] == 1;
+        return assigned.Take(4).All(i => i == 1);
+    }
+}
+
+public class GroupAssignmentSixUnique : GroupAssignment
+{
+    public static GroupAssignmentSixUnique Default()
+    {
+        var r = new GroupAssignmentSixUnique();
+        r[PartyRolesConfig.Assignment.H1] = 0;
+        r[PartyRolesConfig.Assignment.M1] = 1;
+        r[PartyRolesConfig.Assignment.M2] = 2;
+        r[PartyRolesConfig.Assignment.R1] = 3;
+        r[PartyRolesConfig.Assignment.R2] = 4;
+        r[PartyRolesConfig.Assignment.H2] = 5;
+        r[PartyRolesConfig.Assignment.MT] = r[PartyRolesConfig.Assignment.OT] = 6;
+        return r;
+    }
+
+    public override bool Validate()
+    {
+        var assigned = new int[7];
+
+        for (var i = 0; i < (int)PartyRolesConfig.Assignment.Unassigned; i++)
+        {
+            if (Assignments[i] >= 0)
+                assigned[Assignments[i]]++;
+        }
+
+        // TODO: implement doll skip, i don't know what people do with dolls there
+        //if (assigned.Sum() == 0)
+        //    return true;
+
+        return assigned.Take(6).All(i => i == 1);
     }
 }
 
@@ -80,4 +113,12 @@ public class TEAConfig() : ConfigNode()
     [GroupDetails(["1", "2", "3", "4", "-"])]
     [GroupPreset("NA standard (melee -> ranged)", [4, 4, 4, 4, 0, 1, 2, 3])]
     public GroupAssignmentFourUnique P1DollFeedOrder = DefaultFeeds();
+
+    [PropertyDisplay("P2: Enumeration priority")]
+    [GroupDetails(["L1", "L2", "L3", "R1", "R2", "R3", "-"])]
+    [GroupPreset("H1 + melees left, H2 + ranged right, M2/R1 flex", [6, 6, 0, 5, 1, 2, 3, 4])]
+    public GroupAssignmentSixUnique P2EnumerationPriority = GroupAssignmentSixUnique.Default();
+
+    [PropertyDisplay("P2: Minefield soaker")]
+    public PartyRolesConfig.Assignment P2MineSoaker = PartyRolesConfig.Assignment.OT;
 }

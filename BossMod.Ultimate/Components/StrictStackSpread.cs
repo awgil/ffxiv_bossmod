@@ -11,9 +11,7 @@ public abstract class StrictStackSpread : GenericStackSpread
     protected StrictStackSpread(BossModule module, bool alwaysShowSpreads = false, bool raidwideOnResolve = true, bool includeDeadTargets = false) : base(module, alwaysShowSpreads, raidwideOnResolve, includeDeadTargets)
     {
         _selfId = (ulong)GetHashCode();
-        AssignmentsPerSlot = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(Raid);
-        if (AssignmentsPerSlot.Length == 0)
-            AssignmentsPerSlot = new PartyRolesConfig.Assignment[8];
+        AssignmentsPerSlot = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(Raid).OrUnassigned();
     }
 
     private readonly ulong _selfId;
@@ -21,6 +19,15 @@ public abstract class StrictStackSpread : GenericStackSpread
     // Target will be ignored if the return value is `default`.
     public virtual (WPos, float)? GetStackDestination(int order, Actor target) => null;
     public virtual (WPos, float)? GetSpreadDestination(int order, Actor target) => null;
+
+    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor)
+    {
+        var shouldSpread = IsSpreadTarget(player);
+        var shouldStack = IsStackTarget(player);
+        return shouldSpread ? PlayerPriority.Danger
+            : shouldStack ? PlayerPriority.Interesting
+            : Active ? PlayerPriority.Normal : PlayerPriority.Irrelevant;
+    }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
