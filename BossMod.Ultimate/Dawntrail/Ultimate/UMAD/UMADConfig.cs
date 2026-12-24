@@ -24,7 +24,9 @@ public class UMADConfig : ConfigNode
     {
         None,
         [PropertyDisplay("Kroxy/Rinon: AAABBBBA, role pairs")]
-        KroxyRinon
+        KroxyRinon,
+        [PropertyDisplay("LPDU: Buddies, AAABBBBA, role pairs")]
+        LPDU
     }
 
     [PropertyDisplay("P2 Forsaken strategy")]

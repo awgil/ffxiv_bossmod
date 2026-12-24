@@ -114,6 +114,12 @@ class P2Shapes : Components.CastCounterMulti
 
     public TowerGroup Group(int pcSlot) => InitialShapes[pcSlot] == default || PartnerSlot[pcSlot] < 0 ? TowerGroup.Unknown : InitialShapes[pcSlot] == InitialShapes[PartnerSlot[pcSlot]] ? TowerGroup.B : TowerGroup.A;
 
+    // LPDU only changes some odd set spots, everything else is shared with KroxyRinon
+    bool LPDU => _config.P2ForsakenStrategy == UMADConfig.P2ForsakenStrategyType.LPDU;
+    
+    // LPDU spots (estimated from its raidplan) as offsets from the tower centre: x = towards the right tower, z = away from the boss
+    WPos TowerSpot(WDir dirToTowers, Angle tower, float x, float z) => Arena.Center + dirToTowers.Rotate(tower) * 8 + dirToTowers.Rotate(90.Degrees()) * x + dirToTowers * z;
+
     public P2Shapes(BossModule module) : base(module, [AID.Spelldriver, AID.Spellscatter, AID.Spellwave])
     {
         var partnerIds = Utils.GenArray<int[]>(4, () => [-1, -1]);
@@ -261,7 +267,7 @@ class P2Shapes : Components.CastCounterMulti
         if (Shapes.All(s => s == default))
             return [];
 
-        if (_config.P2ForsakenStrategy != UMADConfig.P2ForsakenStrategyType.KroxyRinon)
+        if (_config.P2ForsakenStrategy == UMADConfig.P2ForsakenStrategyType.None)
             return [];
 
         if (TowerComponent is not { } towers || towers.NumCasts == 0 && towers.Towers.Count < 2)
@@ -287,7 +293,7 @@ class P2Shapes : Components.CastCounterMulti
             return GetOutsideTowerHints(pcSlot, oddSet, towersDir);
     }
 
-    // the positions for these hints are copied verbatim from the raidplan, as opposed to being mathematically "optimal" or close to it, as we need to ensure that we don't mess with honest players' learned positioning
+    // KroxyRinon positions for these hints are copied verbatim from its raidplan, as opposed to being mathematically "optimal" or close to it, as we need to ensure that we don't mess with honest players' learned positioning
     IEnumerable<WPos> GetInsideTowerHints(int pcSlot, bool oddSet, WDir dirToTowers)
     {
         var (tLeft, tRight) = CurrentAssignments;
@@ -299,8 +305,9 @@ class P2Shapes : Components.CastCounterMulti
                 switch (ResolvingShapes[pcSlot])
                 {
                     case Shape.Cone:
-                        // raidplan recommends that the support side stack stands exactly on the boss hitbox edge, which is at +6.02 units, meaning the maximum distance we can safely move away is <11.02
-                        yield return Arena.Center + dirToTowers.Rotate(-45.Degrees()) * (8 + 2.5f);
+                        // KroxyRinon: raidplan recommends that the support side stack stands exactly on the boss hitbox edge, which is at +6.02 units, meaning the maximum distance we can safely move away is <11.02
+                        // LPDU: south in the left tower, slightly right
+                        yield return LPDU ? TowerSpot(dirToTowers, -45.Degrees(), 1, 2.3f) : Arena.Center + dirToTowers.Rotate(-45.Degrees()) * (8 + 2.5f);
                         break;
                     case Shape.Stack:
                         // use optimal solution (which covers entire tower) as opposed to the raidplan solution (which is easier to eyeball but can miss the cone player)
@@ -314,16 +321,18 @@ class P2Shapes : Components.CastCounterMulti
                 switch (ResolvingShapes[pcSlot])
                 {
                     case Shape.Stack:
-                        // stand slightly further away from tower edge; we need to account for
+                        // KroxyRinon: stand slightly further away from tower edge; we need to account for
                         // 1. always hitting both stack players, who sometimes like to position very deep, i.e. close to the midpoint between the two towers, they shouldn't really be doing this
                         // 2. not getting kicked; depending on how bad the baits were, this might be impossible
                         // 3. not clipping support side non-tower stack player
                         // this position is almost exactly what the kroxy raidplan recommends for this baiter
-                        yield return Arena.Center + dirToTowers.Rotate(45.Degrees()) * 8 + dirToTowers.Rotate(35.Degrees()) * -3.25f;
+                        // LPDU: left side of the right tower, slightly south
+                        yield return LPDU ? TowerSpot(dirToTowers, 45.Degrees(), -2.5f, 1.4f) : Arena.Center + dirToTowers.Rotate(45.Degrees()) * 8 + dirToTowers.Rotate(35.Degrees()) * -3.25f;
                         break;
                     case Shape.Spread:
-                        // dps side spread positioning barely matters as long as they're in tower
-                        yield return Arena.Center + dirToTowers.Rotate(45.Degrees()) * 8 + dirToTowers * 3.5f;
+                        // KroxyRinon: dps side spread positioning barely matters as long as they're in tower
+                        // LPDU: opposite the stack spot, mirrored through the tower centre
+                        yield return LPDU ? TowerSpot(dirToTowers, 45.Degrees(), 2.5f, -1.4f) : Arena.Center + dirToTowers.Rotate(45.Degrees()) * 8 + dirToTowers * 3.5f;
                         break;
                 }
             }
@@ -370,16 +379,18 @@ class P2Shapes : Components.CastCounterMulti
             switch (myOrder)
             {
                 case 0:
-                    // behind supp tower
-                    yield return Arena.Center + dirToTowers.Rotate(-45.Degrees()) * 12.5f;
+                    // KroxyRinon: behind supp tower
+                    // LPDU: directly below the cone spot, just outside the tower, so it stays the closest player to the cone
+                    yield return LPDU ? TowerSpot(dirToTowers, -45.Degrees(), 1, 4.5f) : Arena.Center + dirToTowers.Rotate(-45.Degrees()) * 12.5f;
                     break;
                 case 1:
                     // in front of supp tower, try to stay away from dps stack
                     yield return Arena.Center + dirToTowers.Rotate(-45.Degrees()) * 3.5f;
                     break;
                 case >= 2:
-                    // in front of dps tower; make sure we are behind the line tangent to both tower edges on the kefka side, since that's where clones are hitting
-                    yield return Arena.Center + dirToTowers.Rotate(30.Degrees()) * 3.5f;
+                    // KroxyRinon: in front of dps tower; make sure we are behind the line tangent to both tower edges on the kefka side, since that's where clones are hitting
+                    // LPDU: between the towers, beside the dps tower
+                    yield return LPDU ? TowerSpot(dirToTowers, 45.Degrees(), -4.5f, 2.6f) : Arena.Center + dirToTowers.Rotate(30.Degrees()) * 3.5f;
                     break;
             }
         }
@@ -407,7 +418,7 @@ class P2Shapes : Components.CastCounterMulti
         Shapes.CopyTo(ResolvingShapes);
         SetAssignments(new(0xff), new(0xff));
 
-        if (_config.P2ForsakenStrategy != UMADConfig.P2ForsakenStrategyType.KroxyRinon)
+        if (_config.P2ForsakenStrategy == UMADConfig.P2ForsakenStrategyType.None)
             return;
 
         BitMask leftTower = new();
