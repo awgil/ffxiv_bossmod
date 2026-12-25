@@ -64,6 +64,15 @@ class P3SlapHappy(BossModule module) : Components.GenericAOEs(module)
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _predicted.Select(p => p with { Risky = Risky });
 
+    // only draw the next two slams, so that you can more clearly see
+    public override void DrawArenaBackground(int pcSlot, Actor pc)
+    {
+        var otherFirst = Module.FindComponent<P3DamningEdict>() != null || Module.FindComponent<P3LatLongShockwave>() != null;
+        // later one first, so the next slam is drawn on top
+        for (var i = Math.Min(2, _predicted.Count) - 1; i >= 0; --i)
+            _predicted[i].Shape.Draw(Arena, _predicted[i].Origin, default, i == 0 && !otherFirst ? ArenaColor.Danger : ArenaColor.AOE);
+    }
+
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         WDir br;
