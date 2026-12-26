@@ -171,6 +171,6 @@ public static class AssignmentExtensions
 
     extension(PartyRolesConfig.Assignment[] assignments)
     {
-        public PartyRolesConfig.Assignment[] OrUnassigned() => assignments.Length == 0 ? Utils.MakeArray(assignments.Length, PartyRolesConfig.Assignment.Unassigned) : assignments;
+        public PartyRolesConfig.Assignment[] OrUnassigned() => assignments.Length == 0 ? Utils.MakeArray(PartyState.MaxPartySize, PartyRolesConfig.Assignment.Unassigned) : assignments;
     }
 }

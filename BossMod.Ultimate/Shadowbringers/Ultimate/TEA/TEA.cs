@@ -20,6 +20,8 @@ class P2Drainage(BossModule module) : Components.Voidzone(module, 8, OID.LiquidR
 class P2PropellerWind(BossModule module) : Components.CastLineOfSightAOE(module, AID.PropellerWind, 50, false)
 {
     public override IEnumerable<Actor> BlockerActors() => Module.Enemies(OID.GelidGaol);
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
 }
 
 class P2DoubleRocketPunch(BossModule module) : Components.CastSharedTankbuster(module, AID.DoubleRocketPunch, 3);
