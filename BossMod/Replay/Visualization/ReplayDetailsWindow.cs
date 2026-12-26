@@ -45,20 +45,6 @@ class ReplayDetailsWindow : UIWindow
     private Positional _pfPositional = Positional.Any;
     private bool _drawAllActors;
 
-    private WPos? RulerA;
-    private WPos? RulerB;
-    private float RulerX = 1;
-    private Shape RulerShape;
-
-    enum Shape
-    {
-        None,
-        Line,
-        Circle,
-        Cone,
-        Rect
-    }
-
     public DateTime CurrentTime
     {
         get => _curTime;
@@ -366,9 +352,7 @@ class ReplayDetailsWindow : UIWindow
         }
 
         DrawGauge(true);
-
         DrawAllActors(module);
-        DrawRuler(module);
 
         var compList = string.Join(", ", module.Components.Select(c => c.GetType().Name));
         var povOffsetString = "";
@@ -400,110 +384,6 @@ class ReplayDetailsWindow : UIWindow
                 ImGui.End();
             }
         }
-    }
-
-    private void DrawRuler(BossModule module)
-    {
-        UICombo.Enum("Ruler", ref RulerShape);
-
-        if (RulerShape == Shape.None)
-            return;
-
-        var cursor = ImGui.GetMousePos();
-
-        if (RulerA is { } rulerA)
-        {
-            if (RulerB is { } rulerB)
-            {
-                switch (RulerShape)
-                {
-                    case Shape.Line:
-                        module.Arena.AddCircle(rulerA, 0.5f, 0xFFFF00FF);
-                        module.Arena.AddCircle(rulerB, 0.5f, 0xFFFF00FF);
-                        module.Arena.AddLine(rulerA, rulerB, 0xFFFF00FF);
-                        break;
-                    case Shape.Circle:
-                        var radius = (rulerB - rulerA).Length();
-                        module.Arena.AddCircle(rulerA, radius, 0xFFFF00FF);
-                        break;
-                    case Shape.Rect:
-                        module.Arena.AddRect(rulerA, (rulerB - rulerA).Normalized(), (rulerA - rulerB).Length(), 0, RulerX, 0xFFFF00FF);
-                        break;
-                    case Shape.Cone:
-                        module.Arena.AddCone(rulerA, (rulerB - rulerA).Length(), (rulerB - rulerA).ToAngle(), RulerX.Degrees(), 0xFFFF00FF);
-                        break;
-                }
-            }
-            else
-            {
-                var mousePos = module.Arena.ScreenPositionToWorldPosition(cursor);
-                module.Arena.AddLine(rulerA, mousePos, 0xFFFF00FF);
-
-                if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
-                {
-                    RulerB = module.Arena.ScreenPositionToWorldPosition(cursor);
-                    Snap(module, ref RulerB);
-                }
-            }
-        }
-        else if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
-        {
-            RulerA = module.Arena.ScreenPositionToWorldPosition(cursor);
-            if (!module.Arena.InBounds(RulerA.Value))
-                RulerA = null;
-            Snap(module, ref RulerA);
-        }
-
-        if (RulerA is { } ra && RulerB is { } rb)
-        {
-            var dir = rb - ra;
-            var len = dir.Length();
-            var deg = dir.ToAngle().Deg;
-            if (ImGui.Button("Clear ruler"))
-            {
-                RulerA = RulerB = null;
-                return;
-            }
-
-            ImGui.SameLine();
-            ImGui.TextUnformatted($"{ra} <-> {rb} ({len} units; {deg} degrees)");
-
-            ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-            if (ImGui.SliderFloat("Length", ref len, 0, 100))
-                RulerB = RulerA + dir.Normalized() * len;
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-            if (ImGui.SliderFloat("Angle", ref deg, -180, 180))
-                RulerB = RulerA + new WDir(0, len).Rotate(deg.Degrees());
-            /*
-            var x = ra.X;
-            if (ImGui.SliderFloat("X", ref x, -1000, 1000))
-            {
-                var wd = new WDir(x - ra.X, 0);
-                RulerA += wd;
-                RulerB += wd;
-            }
-            var z = ra.Z;
-            if (ImGui.SliderFloat("Z", ref z, -1000, 1000))
-            {
-                var wd = new WDir(0, z - ra.Z);
-                RulerA += wd;
-                RulerB += wd;
-            }
-            */
-        }
-    }
-
-    void Snap(BossModule module, ref WPos? p)
-    {
-        if (p == null)
-            return;
-
-        if (ImGui.GetIO().KeyShift)
-            return;
-
-        if (module.WorldState.Actors.Where(a => _drawAllActors || a.IsTargetable).Closest(p.Value) is { } snapped)
-            p = snapped.Position;
     }
 
     // x, z, rot, hp, name, target, cast, statuses

@@ -87,9 +87,12 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
     {
         base.AddAIHints(slot, actor, assignment, hints);
 
-        // voidzone doesn't spawn for about half a second and its position is pretty important
         if (IceTarget == slot)
+            // voidzone doesn't spawn for about half a second and its position is pretty important
             hints.ForcedMovement = new(0);
+        else if (IceTarget >= 0)
+            // set here in case people want to do some cleaving during enums
+            hints.FindEnemy(((TEA)Module).CruiseChaser())?.PreferProvoking = true;
     }
 
     void AssignStacks()

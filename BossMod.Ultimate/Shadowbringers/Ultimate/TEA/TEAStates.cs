@@ -264,6 +264,7 @@ class TEAStates : StateMachineBuilder
         ActorCastEnd(id + 1, _module.CruiseChaser, 2);
         ComponentCondition<P2EyeOfTheChakram>(id + 2, 0.9f, comp => comp.NumCasts > 0, "Chakrams")
             .ActivateOnEnter<P2HawkBlasterOpticalSight>()
+            .ExecOnExit<P2HawkBlasterOpticalSight>(p => p.Risky = true)
             .DeactivateOnExit<P2EyeOfTheChakram>();
         ActorCastStart(id + 0x10, _module.CruiseChaser, AID.Photon, 3.3f);
         ComponentCondition<P2HawkBlasterOpticalSight>(id + 0x11, 1.1f, comp => comp.NumCasts > 0, "Puddles")
