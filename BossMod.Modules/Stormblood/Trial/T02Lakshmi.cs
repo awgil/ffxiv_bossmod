@@ -96,8 +96,7 @@ class VrilOrbs(BossModule module) : BossComponent(module)
     private IEnumerable<Actor> Orbs() => Module.Enemies(OID.Vril).Where(z => !z.IsDead);
 }
 
-// TODO: verify Path of Light half-angle
-class PathOfLight(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCone(40, 37.5f.Degrees()), (uint)IconID.ProteanCleave, AID.ThePathOfLight, 5.3f, damageType: AIHints.PredictedDamageType.Tankbuster)
+class PathOfLight(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCone(40, 60.Degrees()), (uint)IconID.ProteanCleave, AID.ThePathOfLight, 5.3f, damageType: AIHints.PredictedDamageType.Tankbuster)
 {
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
