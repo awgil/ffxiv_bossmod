@@ -20,7 +20,7 @@ class P1LivingLiquidAI(BossModule module) : Components.StateMachineComponent<P1L
         Proteans3Set3,
         Parting2Bait,
         Parting2Resolve,
-        IdleEnd
+        End
     }
 
     private DateTime NextDeadline;

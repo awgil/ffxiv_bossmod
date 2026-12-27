@@ -114,7 +114,7 @@ public class TEAConfig() : ConfigNode()
     [GroupPreset("NA standard (melee -> ranged)", [4, 4, 4, 4, 0, 1, 2, 3])]
     public GroupAssignmentFourUnique P1DollFeedOrder = DefaultFeeds();
 
-    [PropertyDisplay("P2: Enumeration priority")]
+    [PropertyDisplay("P2: Enumeration assignments")]
     [GroupDetails(["L1", "L2", "L3", "R1", "R2", "R3", "-"])]
     [GroupPreset("H1 + melees left, H2 + ranged right, M2/R1 flex", [6, 6, 0, 5, 1, 2, 3, 4])]
     public GroupAssignmentSixUnique P2EnumerationPriority = GroupAssignmentSixUnique.Default();

@@ -10,8 +10,9 @@ class P2Nisi : BossComponent
     private readonly int[] _partners = Utils.MakeArray(PartyState.MaxPartySize, -1);
     public readonly int[] PairNumber = Utils.MakeArray(PartyState.MaxPartySize, -1);
     public readonly Nisi[] Current = new Nisi[PartyState.MaxPartySize];
-    private readonly Nisi[] _judgments = new Nisi[PartyState.MaxPartySize];
+    public readonly Nisi[] Judgment = new Nisi[PartyState.MaxPartySize];
     public readonly DateTime[] Expiration = new DateTime[PartyState.MaxPartySize];
+    private readonly Nisi[] Expected = new Nisi[PartyState.MaxPartySize];
 
     public bool PassRequired(int slot) => PassPartnerSlot(slot) >= 0;
 
@@ -42,7 +43,7 @@ class P2Nisi : BossComponent
         }
 
 #if DEBUG
-        hints.Add($"Pair #{PairNumber[slot]}: {_partners[slot]}", false);
+        hints.Add($"Pair #{PairNumber[slot]}: {PassPartnerSlot(slot)}", false);
 #endif
     }
 
@@ -60,8 +61,20 @@ class P2Nisi : BossComponent
         var nisi = NisiForSID((SID)status.ID);
         if (nisi != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var slot))
         {
+#if DEBUG
+            if (Expected[slot] != Nisi.None && Expected[slot] != nisi)
+                Service.ChatError($"{actor} gains incorrect nisi {nisi}!");
+#endif
+
             if (Current[slot] != nisi) // sometimes same nisi is reapplied, which is weird...
+            {
                 ++_numNisiApplications;
+
+                if (Expected[slot] == Nisi.None)
+                    Expected[slot] = nisi;
+                if (Expected.BoundSafeAt(_partners[slot], Nisi.Alpha) == Nisi.None)
+                    Expected[_partners[slot]] = nisi;
+            }
             if (Current[slot] == Nisi.None) // sometimes same nisi is reapplied, which is weird... - also i guess nisi could change in a single frame...
                 ++NumActiveNisi;
             Current[slot] = nisi;
@@ -78,7 +91,8 @@ class P2Nisi : BossComponent
         };
         if (judgment != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var judgmentSlot))
         {
-            _judgments[judgmentSlot] = judgment;
+            Judgment[judgmentSlot] = judgment;
+            Expected[judgmentSlot] = judgment;
         }
     }
 
@@ -90,8 +104,16 @@ class P2Nisi : BossComponent
             Current[slot] = Nisi.None;
             Expiration[slot] = default;
             --NumActiveNisi;
+
+#if DEBUG
+            if (!Current.Contains(nisi))
+                Service.ChatError($"{actor} loses {nisi} without passing!");
+#endif
         }
     }
+
+    public bool IsSameAndNotExpiring(int slot1, int slot2) => Current[slot1] == Current[slot2] && (Expiration[slot1] > WorldState.FutureTime(2) && Expiration[slot2] > WorldState.FutureTime(2) || Judgment[slot1] == Judgment[slot2]);
+    public bool PassesPending => _numNisiApplications < 4 + 4 * ShowPassHint;
 
     private Nisi NisiForSID(SID sid) => sid switch
     {
@@ -102,27 +124,30 @@ class P2Nisi : BossComponent
         _ => Nisi.None
     };
 
-    public int PassPartnerSlot(int slot)
+    public int PassPartnerSlot(int slot, int passNumber = -1)
     {
+        if (passNumber < 0)
+            passNumber = ShowPassHint;
+
         if (_numNisiApplications < 4)
             return -1; // initial nisi not applied yet
-        if (_numNisiApplications >= 4 + 4 * ShowPassHint)
+        if (_numNisiApplications >= 4 + 4 * passNumber)
             return -1; // expected nisi passes are done
 
         var partner = _partners[slot]; // by default use assigned partner (first two passes before judgments)
-        if (_judgments[slot] != Nisi.None)
+        if (Judgment[slot] != Nisi.None)
         {
             if (Current[slot] == Nisi.None)
             {
                 // we need to grab correct nisi to match our judgment
-                partner = Array.IndexOf(Current, _judgments[slot]);
+                partner = Array.IndexOf(Current, Judgment[slot]);
             }
             else
             {
                 // we need to pass nisi to whoever has correct judgment and no nisi
-                partner = Array.IndexOf(_judgments, Current[slot]);
-                if (partner >= 0 && Current[partner] != Nisi.None && partner < _judgments.Length - 1)
-                    partner = Array.IndexOf(_judgments, Current[slot], partner + 1);
+                partner = Array.IndexOf(Judgment, Current[slot]);
+                if (partner >= 0 && Current[partner] != Nisi.None && partner < Judgment.Length - 1)
+                    partner = Array.IndexOf(Judgment, Current[slot], partner + 1);
             }
         }
 
@@ -131,5 +156,17 @@ class P2Nisi : BossComponent
         if (Current[slot] != Nisi.None && Current[partner] != Nisi.None)
             return -1; // both partners have nisi already
         return partner;
+    }
+
+    public int MatchingSlot(int slot)
+    {
+        if (Current[slot] == Nisi.None)
+            return -1;
+
+        foreach (var (i, n) in Current.Index())
+            if (n == Current[slot] && i != slot)
+                return i;
+
+        return -1;
     }
 }

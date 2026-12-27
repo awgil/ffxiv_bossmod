@@ -6,7 +6,7 @@ public sealed class ClassWHMUtilityEx(RotationModuleManager manager, Actor playe
 {
     public struct Strategy
     {
-        [Track(Actions = [WHM.AID.CureII, WHM.AID.CureIII, WHM.AID.Benediction, WHM.AID.MedicaII, WHM.AID.Asylum, WHM.AID.AfflatusSolace, WHM.AID.AfflatusRapture])]
+        [Track(Actions = [WHM.AID.CureII, WHM.AID.CureIII, WHM.AID.Benediction, WHM.AID.MedicaII, WHM.AID.Asylum, WHM.AID.AfflatusSolace, WHM.AID.AfflatusRapture, WHM.AID.Tetragrammaton])]
         public Track<HealStrategy> Heal;
     }
 

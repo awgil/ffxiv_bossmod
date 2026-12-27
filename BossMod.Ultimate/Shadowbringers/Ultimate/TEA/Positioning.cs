@@ -27,6 +27,7 @@ class P2BossPositioning(BossModule module) : BossComponent(module)
 {
     public (WPos? Position, Angle? Angle) DesiredBJ = (module.Arena.Center, 0.Degrees());
     public (WPos? Position, Angle? Angle) DesiredCC = (module.Arena.Center, 180.Degrees());
+    public bool ArcPull;
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
@@ -42,6 +43,20 @@ class P2BossPositioning(BossModule module) : BossComponent(module)
         {
             cc.DesiredPosition = DesiredCC.Position;
             cc.DesiredRotation = DesiredCC.Angle;
+
+            if (ArcPull && cc.Actor.TargetID == actor.InstanceID && cc.Actor.CastInfo == null)
+            {
+                if (cc.Actor.Position.InCircle(Arena.Center, 12))
+                {
+                    // first, pull from shield spot to the top of the C marker ish
+                    cc.DesiredPosition = new(100, 112.5f);
+                    return;
+                }
+
+                // then, pull around arena edge to move her closer
+                hints.AddForbiddenZone(ShapeDistance.Cone(Arena.Center, 18, default(Angle), 90.Degrees()));
+                hints.AddDestinationGoal(new(82, 99), actor.Position, 8);
+            }
         }
     }
 }

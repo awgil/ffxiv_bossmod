@@ -264,6 +264,7 @@ class TEAStates : StateMachineBuilder
         ActorCastEnd(id + 1, _module.CruiseChaser, 2);
         ComponentCondition<P2EyeOfTheChakram>(id + 2, 0.9f, comp => comp.NumCasts > 0, "Chakrams")
             .ActivateOnEnter<P2HawkBlasterOpticalSight>()
+            .ExecOnExit<P2HawkBlasterOpticalSight>(p => p.Risky = true)
             .DeactivateOnExit<P2EyeOfTheChakram>();
         ActorCastStart(id + 0x10, _module.CruiseChaser, AID.Photon, 3.3f);
         ComponentCondition<P2HawkBlasterOpticalSight>(id + 0x11, 1.1f, comp => comp.NumCasts > 0, "Puddles")
@@ -314,6 +315,7 @@ class TEAStates : StateMachineBuilder
         // +7.7s: fire voidzones disappear (eventstate 7)
         ComponentCondition<P2EarthMissileIce>(id + 0x80, 9.8f, comp => !comp.Sources.Any(), "Voidzones disappear")
             .ExecOnEnter<P2Nisi>(comp => comp.ShowPassHint = 2) // second nisi pass should happen after enumerations are resolved
+            .ExecOnEnter<P2BJCCAI>(p => p.Advance())
             .ExecOnEnter<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true) // should start moving to debuff stacks after nisi pass
             .DeactivateOnExit<P2Drainage>()
             .DeactivateOnExit<P2EarthMissileBaited>()
