@@ -44,15 +44,18 @@ class P2BossPositioning(BossModule module) : BossComponent(module)
             cc.DesiredPosition = DesiredCC.Position;
             cc.DesiredRotation = DesiredCC.Angle;
 
-            if (ArcPull && cc.Actor.TargetID == actor.InstanceID && cc.Actor.CastInfo == null && cc.Actor.Position.InCircle(Arena.Center, 15))
+            if (ArcPull && cc.Actor.TargetID == actor.InstanceID && cc.Actor.CastInfo == null)
             {
-                if (actor.Position.InCircle(Arena.Center, 17.5f))
-                    hints.AddDestinationGoal(new(100, 119), actor.Position, 8);
-                else
+                if (cc.Actor.Position.InCircle(Arena.Center, 12))
                 {
-                    hints.AddForbiddenZone(ShapeDistance.Circle(Arena.Center, 18));
-                    hints.AddDestinationGoal(new(82, 99), actor.Position, 8);
+                    // first, pull from shield spot to the top of the C marker ish
+                    cc.DesiredPosition = new(100, 112.5f);
+                    return;
                 }
+
+                // then, pull around arena edge to move her closer
+                hints.AddForbiddenZone(ShapeDistance.Cone(Arena.Center, 18, default(Angle), 90.Degrees()));
+                hints.AddDestinationGoal(new(82, 99), actor.Position, 8);
             }
         }
     }

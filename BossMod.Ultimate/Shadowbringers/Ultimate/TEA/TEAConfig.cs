@@ -114,17 +114,6 @@ public class TEAConfig() : ConfigNode()
     [GroupPreset("NA standard (melee -> ranged)", [4, 4, 4, 4, 0, 1, 2, 3])]
     public GroupAssignmentFourUnique P1DollFeedOrder = DefaultFeeds();
 
-    // default prio has melees first since they have full freedom of movement, followed by casters, then R1
-    [PropertyDisplay("P2: Movement priority while Nisi is active", tooltip: "Lower number = higher priority. Players with a lower priority will wait for allies with a higher priority to move into position first to prevent accidental passes.")]
-    [GroupDetails(["Max", "2", "3", "4", "5", "6", "7", "Min"])]
-    [GroupPreset("TM -> HR", [0, 1, 5, 4, 2, 3, 7, 6])]
-    public GroupAssignmentUnique P2NisiMovementPriority = new() { Assignments = [0, 1, 5, 4, 2, 3, 7, 6] };
-
-    [PropertyDisplay("P2: Compressed Water target is always maximum priority")]
-    public bool P2NisiWaterMax = true;
-    [PropertyDisplay("P2: Compressed Lightning target is always minimum priority")]
-    public bool P2NisiLightningMin = true;
-
     [PropertyDisplay("P2: Enumeration assignments")]
     [GroupDetails(["L1", "L2", "L3", "R1", "R2", "R3", "-"])]
     [GroupPreset("H1 + melees left, H2 + ranged right, M2/R1 flex", [6, 6, 0, 5, 1, 2, 3, 4])]
