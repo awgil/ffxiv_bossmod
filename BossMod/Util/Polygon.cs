@@ -181,11 +181,14 @@ public class PolygonClipper
         private void AddContour(Path64 contour, bool isOpen) => _data.AddPaths([contour], PathType.Subject, isOpen);
     }
 
-    private readonly Clipper64 _clipper = new() { PreserveCollinear = false };
+    // one per thread: arena bounds are often static, so replays parsed in parallel share a PolygonClipper, and Clipper64 isn't thread-safe
+    // (nothing is kept between operations, Execute always clears it)
+    [field: ThreadStatic]
+    private static Clipper64 ThreadClipper => field ??= new() { PreserveCollinear = false };
 
     public RelSimplifiedComplexPolygon Simplify(Operand poly, FillRule fillRule = FillRule.EvenOdd)
     {
-        poly.Assign(_clipper, PathType.Subject);
+        poly.Assign(ThreadClipper, PathType.Subject);
         return Execute(ClipType.Union, fillRule);
     }
 
@@ -208,16 +211,16 @@ public class PolygonClipper
 
     private RelSimplifiedComplexPolygon Execute(ClipType operation, FillRule fillRule, Operand subject, Operand clip)
     {
-        subject.Assign(_clipper, PathType.Subject);
-        clip.Assign(_clipper, PathType.Clip);
+        subject.Assign(ThreadClipper, PathType.Subject);
+        clip.Assign(ThreadClipper, PathType.Clip);
         return Execute(operation, fillRule);
     }
 
     private RelSimplifiedComplexPolygon Execute(ClipType operation, FillRule fillRule)
     {
         var solution = new PolyTree64();
-        _clipper.Execute(operation, fillRule, solution);
-        _clipper.Clear();
+        ThreadClipper.Execute(operation, fillRule, solution);
+        ThreadClipper.Clear();
 
         var result = new RelSimplifiedComplexPolygon();
         BuildResult(result, solution);
