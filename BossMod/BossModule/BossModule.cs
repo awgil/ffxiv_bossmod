@@ -289,14 +289,14 @@ public abstract class BossModule : IDisposable
             }
         }
 
-        hints.TagZoneSources("other (auto hints)");
         foreach (var comp in _components)
         {
+            hints.ZoneSource = comp.GetType().Name;
             comp.AddAIHints(slot, actor, assignment, hints);
-            hints.TagZoneSources(comp.GetType().Name);
         }
+        hints.ZoneSource = GetType().Name;
         CalculateModuleAIHints(slot, actor, assignment, hints);
-        hints.TagZoneSources(GetType().Name);
+        hints.ZoneSource = null;
 
         if (!WindowConfig.AllowAutomaticActions)
             hints.ActionsToExecute.Clear();

@@ -9,26 +9,13 @@ class ReplayZoneOverlay(ReplayViewerConfig config)
 {
     private readonly record struct Zone(bool Goal, string Source, float ActivatesIn, List<(WPos, WPos, WPos, WPos)> Quads);
 
+    private const string OtherSource = "other (auto hints, zone module, rotation)";
+
     private readonly Map _map = new();
     private readonly List<float> _scratch = [];
     private readonly List<Zone> _zones = [];
     private DateTime _builtAt;
     private int _hovered = -1;
-
-    // call before the hints are rebuilt, so the sources get recorded
-    public void PrepareHints(AIHints hints)
-    {
-        if (config.ShowAIZones)
-        {
-            hints.ForbiddenZoneSources ??= [];
-            hints.GoalZoneSources ??= [];
-        }
-        else
-        {
-            hints.ForbiddenZoneSources = null;
-            hints.GoalZoneSources = null;
-        }
-    }
 
     // call after the hints are rebuilt; rasterizes every zone, cached while the replay time doesn't change
     public void Update(AIHints hints, DateTime now)
@@ -45,18 +32,18 @@ class ReplayZoneOverlay(ReplayViewerConfig config)
 
         for (var i = 0; i < hints.ForbiddenZones.Count; ++i)
         {
-            var (shape, activation, _) = hints.ForbiddenZones[i];
+            var (shape, activation, _, source) = hints.ForbiddenZones[i];
             hints.InitPathfindMap(_map);
             NavigationDecision.RasterizeRaw(_map, [(shape, 0f)], 0, _scratch);
             var quads = Runs(cell => _map.PixelMaxG[cell] is >= 0 and < float.MaxValue);
-            _zones.Add(new(false, Source(hints.ForbiddenZoneSources, i), (float)(activation - now).TotalSeconds, quads));
+            _zones.Add(new(false, source ?? OtherSource, (float)(activation - now).TotalSeconds, quads));
         }
         for (var i = 0; i < hints.GoalZones.Count; ++i)
         {
             hints.InitPathfindMap(_map);
             NavigationDecision.RasterizeGoalZones(_map, [hints.GoalZones[i].Item1]);
             var quads = Runs(cell => _map.PixelMaxG[cell] >= 0 && _map.PixelPriority[cell] > 0);
-            _zones.Add(new(true, Source(hints.GoalZoneSources, i), 0, quads));
+            _zones.Add(new(true, hints.GoalZones[i].source ?? OtherSource, 0, quads));
         }
     }
 
@@ -110,8 +97,6 @@ class ReplayZoneOverlay(ReplayViewerConfig config)
             ImGui.TextUnformatted(zone.Goal ? "" : zone.ActivatesIn > 0 ? $"in {zone.ActivatesIn:f1}s" : "now");
         }
     }
-
-    private static string Source(List<string>? sources, int index) => sources != null && index < sources.Count ? sources[index] : "added later (rotation, AI)";
 
     // merges each row's covered cells into runs, one quad per run
     private List<(WPos, WPos, WPos, WPos)> Runs(Func<int, bool> covered)

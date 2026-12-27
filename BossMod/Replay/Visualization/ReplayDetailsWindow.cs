@@ -129,7 +129,6 @@ class ReplayDetailsWindow : UIWindow
         DrawControlRow();
         DrawTimelineRow();
 
-        _zoneOverlay.PrepareHints(Hints);
         HintsBuilder.Update(Hints, _povSlot, false);
         Rmm.PlayerSlot = _povSlot;
         Rmm.Update(0, false, false);

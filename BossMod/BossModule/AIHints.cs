@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace BossMod;
 
@@ -140,7 +140,7 @@ public sealed class AIHints
     // positioning: list of shapes that are either forbidden to stand in now or will be in near future
     // AI will try to move in such a way to avoid standing in any forbidden zone after its activation or outside of some restricted zone after its activation, even at the cost of uptime
     // zone might be tagged with an arbitrary non-unique id for convenience. for generic solver zones, tag = caster's instanceid
-    public List<(Sdf shape, DateTime activation, ulong tag)> ForbiddenZones = [];
+    public List<(Sdf shape, DateTime activation, ulong tag, string? source)> ForbiddenZones = [];
 
     // positioning: list of goal functions
     // AI will try to move to reach non-forbidden point with highest goal value (sum of values returned by all functions)
@@ -148,39 +148,24 @@ public sealed class AIHints
     // other parts of the code can return small (e.g. 0.01) values to slightly (de)prioritize some positions, or large (e.g. 1000) values to effectively soft-override target position (but still utilize pathfinding)
     public GoalList GoalZones = [];
 
-    // optional (replay viewer): who added each forbidden/goal zone, kept parallel to the lists while non-null
-    public List<string>? ForbiddenZoneSources;
-    public List<string>? GoalZoneSources;
-
-    // labels every zone added since the previous call
-    public void TagZoneSources(string source)
+    // name of whatever is adding zones right now, stored on every zone added while it is set (e.g. for the replay viewer)
+    public string? ZoneSource
     {
-        // a component removing zones would shift the labels; trim so they at least never overrun the list
-        if (ForbiddenZoneSources is { } forbidden)
-        {
-            if (forbidden.Count > ForbiddenZones.Count)
-                forbidden.RemoveRange(ForbiddenZones.Count, forbidden.Count - ForbiddenZones.Count);
-            while (forbidden.Count < ForbiddenZones.Count)
-                forbidden.Add(source);
-        }
-        if (GoalZoneSources is { } goals)
-        {
-            if (goals.Count > GoalZones.Count)
-                goals.RemoveRange(GoalZones.Count, goals.Count - GoalZones.Count);
-            while (goals.Count < GoalZones.Count)
-                goals.Add(source);
-        }
+        get;
+        set => field = GoalZones.Source = value;
     }
 
-    public class GoalList : List<(GoalFn, string[])>
+    public class GoalList : List<(GoalFn, string[], string? source)>
     {
+        internal string? Source;
+
         public void AddSimple(PointTest fun, float value) => AddSimple(fun.Call, value);
         public void AddSimple(Func<WVec, VBool> fun, float value) => Add(p => fun(p).WithValue(VV.Create(value)));
         public void Add(Func<WVec, VFloat> f) => Add(new GoalFn(f));
 #if DEBUG
-        public void Add(GoalFn f) => Add((f, new StackTrace(1, true).GetFrames().Take(10).Select(f => f.ToString()).ToArray()));
+        public void Add(GoalFn f) => Add((f, new StackTrace(1, true).GetFrames().Take(10).Select(f => f.ToString()).ToArray(), Source));
 #else
-        public void Add(GoalFn f) => Add((f, []));
+        public void Add(GoalFn f) => Add((f, [], Source));
 #endif
     }
 
@@ -279,8 +264,7 @@ public sealed class AIHints
         InteractWithTarget = null;
         ForbiddenZones.Clear();
         GoalZones.Clear();
-        ForbiddenZoneSources?.Clear();
-        GoalZoneSources?.Clear();
+        ZoneSource = null;
         Voidzones.Clear();
         TemporaryObstacles.Clear();
         Portals.Clear();
@@ -335,12 +319,12 @@ public sealed class AIHints
     public void InteractWithOID(WorldState ws, uint oid) => InteractWithTarget = ws.Actors.FirstOrDefault(a => a.OID == oid && a.IsTargetable);
     public void InteractWithOID<OID>(WorldState ws, OID oid) where OID : Enum => InteractWithOID(ws, (uint)(object)oid);
 
-    public void AddForbiddenZone(Func<WVec, VFloat> containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source));
-    public void AddForbiddenZone(DistFn containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source));
-    public void AddForbiddenZone(Sdf sdf, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((sdf, activation, source));
-    public void AddForbiddenZone(AOEShape shape, WPos origin, Angle rot = new(), DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((shape.GetSdf(origin, rot), activation, source));
+    public void AddForbiddenZone(Func<WVec, VFloat> containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source, ZoneSource));
+    public void AddForbiddenZone(DistFn containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source, ZoneSource));
+    public void AddForbiddenZone(Sdf sdf, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((sdf, activation, source, ZoneSource));
+    public void AddForbiddenZone(AOEShape shape, WPos origin, Angle rot = new(), DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((shape.GetSdf(origin, rot), activation, source, ZoneSource));
 
-    public void AddDestinationForced(WPos destination, WPos starting, DateTime activation = new(), float tolerance = 0.1f) => ForbiddenZones.Add((Sdf.Continuous(ShapeDistance.PrecisePosition(destination, PathfindMapOrientation, PathfindMapResolution, starting, tolerance)), activation, 0));
+    public void AddDestinationForced(WPos destination, WPos starting, DateTime activation = new(), float tolerance = 0.1f) => ForbiddenZones.Add((Sdf.Continuous(ShapeDistance.PrecisePosition(destination, PathfindMapOrientation, PathfindMapResolution, starting, tolerance)), activation, 0, ZoneSource));
     public void AddDestinationGoal(WPos destination, WPos starting, float gValue, float tolerance = 0.1f)
     {
         var sh = ShapeDistance.PrecisePosition(destination, PathfindMapOrientation, PathfindMapResolution, starting, tolerance);
@@ -373,22 +357,7 @@ public sealed class AIHints
     {
         PotentialTargets.SortByReverse(x => x.Priority);
         HighestPotentialTargetPriority = Math.Max(0, PotentialTargets.FirstOrDefault()?.Priority ?? 0);
-        TagZoneSources("other (auto hints, zone module)");
-        if (ForbiddenZoneSources is { } sources)
-        {
-            // sort zones and their sources together
-            var order = Enumerable.Range(0, ForbiddenZones.Count).OrderBy(i => ForbiddenZones[i].activation).ToArray();
-            var zones = order.Select(i => ForbiddenZones[i]).ToArray();
-            var names = order.Select(i => sources[i]).ToArray();
-            ForbiddenZones.Clear();
-            ForbiddenZones.AddRange(zones);
-            sources.Clear();
-            sources.AddRange(names);
-        }
-        else
-        {
-            ForbiddenZones.SortBy(e => e.activation);
-        }
+        ForbiddenZones.SortBy(e => e.activation);
         ForbiddenDirections.SortBy(e => e.activation);
         PredictedDamage.SortBy(e => e.Activation);
     }
