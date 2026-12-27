@@ -108,10 +108,9 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
         //return ScreenHalfSize * new Vector2(viewPos.X, viewPos.Y) / WorldHalfSize;
     }
 
-    // inverse of WorldPositionToScreenPosition, e.g. for picking a point on the arena with the mouse
-    public WPos ScreenPositionToWorldPosition(Vector2 p)
+    public WPos ScreenPositionToWorldPosition(Vector2 xy)
     {
-        var off = (p - ScreenCenter) * Bounds.Radius / ScreenHalfSize;
+        var off = (xy - ScreenCenter) * Bounds.Radius / ScreenHalfSize;
         var x = off.X * _cameraCosAzimuth + off.Y * _cameraSinAzimuth;
         var z = off.Y * _cameraCosAzimuth - off.X * _cameraSinAzimuth;
         return Center + new WDir(x, z);

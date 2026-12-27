@@ -256,7 +256,30 @@ public sealed class ConfigRoot : IDisposable
         : t == typeof(float) ? float.Parse(str, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture)
         : t == typeof(int) ? int.Parse(str)
         : t.IsAssignableTo(typeof(Enum)) ? Enum.Parse(t, str)
+        : t.IsSubclassOf(typeof(GroupAssignment)) ? AssignmentFromString(str, t)
         : null;
+
+    private GroupAssignment? AssignmentFromString(ReadOnlySpan<char> input, Type t)
+    {
+        var assignments = Utils.MakeArray((int)PartyRolesConfig.Assignment.Unassigned, -1);
+        var i = 0;
+        foreach (var order in input.Split(','))
+        {
+            if (int.TryParse(input[order], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var o))
+                assignments[i++] = o;
+        }
+
+        var group = (GroupAssignment?)Activator.CreateInstance(t) ?? throw new InvalidOperationException($"An instance of {t} cannot be created.");
+        group.Assignments = assignments;
+
+        if (!group.Validate())
+        {
+            Service.ChatError("The provided group failed validation.");
+            return null;
+        }
+
+        return group;
+    }
 
     public void Dispose()
     {

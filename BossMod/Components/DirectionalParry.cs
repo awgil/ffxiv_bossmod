@@ -2,7 +2,7 @@
 
 // generic 'directional parry' component that shows actors and sides it's forbidden to attack them from
 // uses common status + custom prediction
-public class DirectionalParry(BossModule module, uint actorOID, int forbiddenPriority = AIHints.Enemy.PriorityForbidden, int normalPriority = 0) : Adds(module, actorOID)
+public class DirectionalParry(BossModule module, uint actorOID, int forbiddenPriority = AIHints.Enemy.PriorityForbidden) : Adds(module, actorOID)
 {
     [Flags]
     public enum Side
@@ -18,6 +18,7 @@ public class DirectionalParry(BossModule module, uint actorOID, int forbiddenPri
     public const uint ParrySID = 680; // common 'directional parry' status
 
     public readonly int ForbiddenPriority = forbiddenPriority;
+    protected virtual int GetNormalPriority(int slot, Actor player, Actor target) => 0;
 
     protected readonly Dictionary<ulong, int> _actorStates = []; // value == active-side | (imminent-side << 4)
     public bool Active => _actorStates.Values.Any(s => ActiveSides(s) != Side.None);
@@ -68,8 +69,12 @@ public class DirectionalParry(BossModule module, uint actorOID, int forbiddenPri
 
             if (attackingFromForbidden)
                 hints.SetPriority(target, ForbiddenPriority);
-            else if (normalPriority >= 0)
-                hints.SetPriority(target, normalPriority);
+            else
+            {
+                var normalPrio = GetNormalPriority(slot, actor, target);
+                if (normalPrio >= 0)
+                    hints.SetPriority(target, normalPrio);
+            }
 
             var forbiddenForGoal = forbiddenSides | ImminentSides(targetState);
 

@@ -87,7 +87,7 @@ public enum AID : uint
     HawkBlasterP2 = 18481, // Helper->location, 5.0s cast, range 10 circle aoe
     Photon = 18486, // CruiseChaser->self, 3.0s cast, single-target, visual
     PhotonAOE = 18487, // Helper->player, no cast, single-target, set hp to 1 for each player
-    SpinCrusher = 19058, // CruiseChaser->self, 3.0s cast, range 5+R 90-degree cone
+    SpinCrusher = 19058, // CruiseChaser->self, 3.0s cast, range 5+R 120?-degree cone
     CrashingWave = 18496, // Helper->self, no cast, range 8 circle 3+-person stack (water)
     CrashingThunder = 18497, // Helper->self, no cast, range 8 circle 2-person stack (lighting)
     DrainageP2 = 18500, // LiquidRage->players, no cast, range 6 circle knockback 10 on players standing too near to tornado
@@ -215,7 +215,9 @@ public enum AID : uint
 public enum SID : uint
 {
     None = 0,
+    WaterResistanceDownP1 = 1025, // BossP1/LiquidHand/Helper->player, extra=0x0
     Throttle = 700, // none->player, extra=0x0
+    LuminousAetheroplasm = 706, // JagdDoll->player, extra=0x1
     FinalDecreeNisiAlpha = 2222, // none->player, extra=0x0
     FinalDecreeNisiBeta = 2223, // none->player, extra=0x0
     FinalDecreeNisiGamma = 2137, // none->player, extra=0x0
@@ -226,6 +228,8 @@ public enum SID : uint
     FinalJudgmentNisiDelta = 2140, // none->player, extra=0x0
     CompressedWater = 2142, // none->player, extra=0x0
     CompressedLightning = 2143, // none->player, extra=0x0
+    WaterResistanceDownP2 = 2144, // Helper->player, extra=0x0
+    LightningResistanceDownP2 = 2145, // Helper->player, extra=0x0
     //FinalJudgment:PenaltyIII = 1035, // none->player, extra=0x0
     Invincibility = 775, // none->CruiseChaser, extra=0x0
     DirectionalInvincibility = 1125, // none->PlasmaShield, extra=0x0
@@ -248,6 +252,7 @@ public enum SID : uint
     PhysicalVulnerabilityUp = 695, // none->player
     //_Gen_EnigmaCodex = 2147, // none->TrueHeart, extra=0x171
     //_Gen_EnigmaCodex = 2146, // TrueHeart->player, extra=0x0
+    // _Gen_MagicVulnerabilityUp = 1138, // CruiseChaser->player, extra=0x0
     //_Gen_DamageDown = 1016, // none->Plasmasphere, extra=0x1/0x2/0x3/0x4
     //_Gen_VulnerabilityDown = 406, // none->TrueHeart, extra=0x1/0x2/0x3/0x4
     //_Gen_DamageUp = 290, // none->AlexanderPrime/CruiseChaser, extra=0x0

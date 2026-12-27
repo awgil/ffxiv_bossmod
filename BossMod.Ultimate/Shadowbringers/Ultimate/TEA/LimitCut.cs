@@ -1,24 +1,26 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
+// chaser plays action timeline 1E43 and appears behind target ~1.05s before casting Alpha Sword
 class LimitCut(BossModule module, float alphaDelay) : Components.GenericBaitAway(module)
 {
-    private enum State { Teleport, Alpha, Blasty }
+    public enum State { Teleport, Alpha, Blasty }
 
     public int[] PlayerOrder = new int[PartyState.MaxPartySize];
     private readonly float _alphaDelay = alphaDelay;
-    private State _nextState;
+    public State NextState { get; private set; }
     private Actor? _chaser;
     private WPos _prevPos;
-    private DateTime _nextHit;
+    public DateTime NextTeleport { get; private set; }
+    public DateTime NextHit { get; private set; }
 
     private static readonly AOEShapeCone _shapeAlpha = new(30, 45.Degrees());
     private static readonly AOEShapeRect _shapeBlasty = new(55, 5);
 
     public override void Update()
     {
-        if (_nextState == State.Teleport && _chaser != null && _chaser.Position != _prevPos)
+        if (NextState == State.Teleport && _chaser != null && _chaser.Position != _prevPos)
         {
-            _nextState = State.Alpha;
+            NextState = State.Alpha;
             _prevPos = _chaser.Position;
             SetNextBaiter(NumCasts + 1, _shapeAlpha);
         }
@@ -35,7 +37,7 @@ class LimitCut(BossModule module, float alphaDelay) : Components.GenericBaitAway
     {
         if (PlayerOrder[slot] > NumCasts)
         {
-            var hitIn = Math.Max(0, (float)(_nextHit - WorldState.CurrentTime).TotalSeconds);
+            var hitIn = Math.Max(0, (float)(NextHit - WorldState.CurrentTime).TotalSeconds);
             var hitIndex = NumCasts + 1;
             while (PlayerOrder[slot] > hitIndex)
             {
@@ -48,6 +50,15 @@ class LimitCut(BossModule module, float alphaDelay) : Components.GenericBaitAway
                 hints.ActionsToExecute.Push(action, actor, ActionQueue.Priority.High, hitIn);
             }
         }
+
+        foreach (var b in ActiveBaitsNotOn(actor))
+            hints.AddForbiddenZone(b.Shape, BaitOrigin(b), b.Rotation, b.Activation);
+    }
+
+    public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
+    {
+        if ((OID)actor.OID == OID.CruiseChaser && id == 0x1E43)
+            NextTeleport = WorldState.FutureTime(4.6f);
     }
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
@@ -62,7 +73,8 @@ class LimitCut(BossModule module, float alphaDelay) : Components.GenericBaitAway
                 // initialize baits on first icon; note that icons appear over ~300ms
                 _chaser = ((TEA)Module).CruiseChaser();
                 _prevPos = _chaser?.Position ?? default;
-                _nextHit = WorldState.FutureTime(9.5f);
+                NextTeleport = WorldState.FutureTime(8);
+                NextHit = WorldState.FutureTime(9.5f);
             }
         }
     }
@@ -73,16 +85,16 @@ class LimitCut(BossModule module, float alphaDelay) : Components.GenericBaitAway
         {
             case AID.AlphaSwordP2:
                 ++NumCasts;
-                _nextState = State.Blasty;
+                NextState = State.Blasty;
                 SetNextBaiter(NumCasts + 1, _shapeBlasty);
-                _nextHit = WorldState.FutureTime(1.5f);
+                NextHit = WorldState.FutureTime(1.5f);
                 break;
             case AID.SuperBlasstyChargeP2:
             case AID.SuperBlasstyChargeP3:
                 ++NumCasts;
-                _nextState = State.Teleport;
+                NextState = State.Teleport;
                 CurrentBaits.Clear();
-                _nextHit = WorldState.FutureTime(_alphaDelay);
+                NextHit = WorldState.FutureTime(_alphaDelay);
                 break;
 
         }

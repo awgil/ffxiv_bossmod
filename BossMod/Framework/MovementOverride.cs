@@ -52,6 +52,7 @@ public sealed unsafe class MovementOverride(
         set;
     }
 
+    public bool AutoMovementBlocked { get; set; } // blocks ai movement only, not user input
     public float* ForcedMovementDirection { get; private set; }
 
 #nullable disable
@@ -94,6 +95,7 @@ public sealed unsafe class MovementOverride(
     public void Dispose()
     {
         MovementBlocked = false;
+        AutoMovementBlocked = false;
         _mcIsInputActiveHook.Dispose();
         _rmiWalkHook.Dispose();
         _rmiFlyHook.Dispose();
@@ -152,7 +154,7 @@ public sealed unsafe class MovementOverride(
         // movement override logic
         // note: currently we follow desired direction, only if user does not have any input _or_ if manual movement is blocked
         // this allows AI mode to move even if movement is blocked (TODO: is this the right behavior? AI mode should try to avoid moving while casting anyway...)
-        var allowAuto = movementAllowed ? !MovementBlocked : misdirectionMode;
+        var allowAuto = movementAllowed ? !MovementBlocked && !AutoMovementBlocked : misdirectionMode;
         if (allowAuto && ActualMove == default && DirectionToDestination(false) is var relDir && relDir != null)
         {
             ActualMove = relDir.Value.h.ToDirection();

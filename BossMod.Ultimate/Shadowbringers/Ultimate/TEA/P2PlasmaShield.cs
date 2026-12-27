@@ -1,6 +1,6 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
-class P2PlasmaShield(BossModule module) : Components.DirectionalParry(module, (uint)OID.PlasmaShield, forbiddenPriority: AIHints.Enemy.PriorityInvincible)
+class P2PlasmaShield(BossModule module) : Components.DirectionalParry(module, (uint)OID.PlasmaShield, AIHints.Enemy.PriorityInvincible)
 {
     public override void OnActorCreated(Actor actor)
     {
@@ -8,21 +8,14 @@ class P2PlasmaShield(BossModule module) : Components.DirectionalParry(module, (u
             PredictParrySide(actor.InstanceID, Side.Left | Side.Right | Side.Back);
     }
 
+    protected override int GetNormalPriority(int slot, Actor player, Actor target) => player.Class.GetRole() is Role.Ranged or Role.Healer || ((TEA)Module).CruiseChaser()?.TargetID == player.InstanceID ? 1 : 0;
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        foreach (var (id, _) in _actorStates)
-        {
-            var e = hints.Enemies.FirstOrDefault(d => d?.Actor.InstanceID == id);
-            if (e == null)
-                continue;
-
-            // ranged, healers, and CC tank should prioritize shield, others should attack BJ
-            if (actor.Class.GetRole() is Role.Ranged or Role.Healer || ((TEA)Module).CruiseChaser()?.TargetID == actor.InstanceID)
-                e.Priority = 1;
-        }
-
-        // overwrite priority if player is not inside vuln angle
         base.AddAIHints(slot, actor, assignment, hints);
+
+        foreach (var a in hints.Enemies.Where(e => e?.Actor.OID == (uint)OID.PlasmaShield))
+            a!.ForbidDOTs = true;
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)

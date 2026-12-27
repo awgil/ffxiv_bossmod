@@ -64,6 +64,7 @@ public sealed unsafe class ActionManagerEx(
     public ActionTweaksConfig Config { get; } = configRoot.Get<ActionTweaksConfig>();
     public ActionQueue.Entry AutoQueue { get; private set; }
     public bool MoveMightInterruptCast { get; private set; } // if true, moving now might cause cast interruption (for current or queued cast)
+    private ActionID _refusedAutoAction; // auto-queued action whose last execution attempt was refused
     private ActionManager* _inst;
     private readonly ManualActionQueueTweak _manualQueue = new(ws, hints);
     private readonly AnimationLockTweak _animLockTweak = new();
@@ -465,16 +466,22 @@ public sealed unsafe class ActionManagerEx(
         // check whether movement is safe; block movement if not and if desired
         MoveMightInterruptCast &= CastTimeRemaining > 0; // previous cast could have ended without action effect
         // if we're not casting, but will start soon, moving might interrupt future cast
-        MoveMightInterruptCast |= imminentActionAdj && CastTimeRemaining <= 0 && _inst->AnimationLock < 0.1f && GetAdjustedCastTime(imminentActionAdj) > 0 && !CanMoveWhileCasting(imminentActionAdj) && (!IsGCD(imminentActionAdj) || GCD() < 0.1f);
+        // exception: if the game refused the queued auto action the last time it was tried, don't keep blocking movement
+        // otherwise you get the stutter cast loop of stopping, getting refused, starting to move and getting blocked again
+        var imminentRefused = !_inst->ActionQueued && _refusedAutoAction && AutoQueue.Action == _refusedAutoAction && GetActionStatus(NormalizeActionForQueue(AutoQueue.Action), AutoQueue.Target?.InstanceID ?? 0xE0000000) != 0;
+        MoveMightInterruptCast |= !imminentRefused && imminentActionAdj && CastTimeRemaining <= 0 && _inst->AnimationLock < 0.1f && GetAdjustedCastTime(imminentActionAdj) > 0 && !CanMoveWhileCasting(imminentActionAdj) && (!IsGCD(imminentActionAdj) || GCD() < 0.1f);
 
-        var blockMovementCast = Config.PreventMovingWhileCasting && MoveMightInterruptCast && ws.Party.Player()?.MountId == 0;
+        // AI movement is always held back while it would interrupt a cast; the config option only controls whether user input is blocked too
+        var blockAutoMovementCast = MoveMightInterruptCast && ws.Party.Player()?.MountId == 0;
+        var blockMovementCast = Config.PreventMovingWhileCasting && blockAutoMovementCast;
 
         var blockMovementStillness = Config.AutoPyretic && hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoMovement) && hints.ImminentSpecialMode.activation < ws.FutureTime(Config.PyreticThreshold);
 
         var blockMovement = blockMovementCast || blockMovementStillness;
 
         // note: if we cancel movement and start casting immediately, it will be canceled some time later - instead prefer to delay for one frame
-        var actionImminent = EffectiveAnimationLock <= 0 && AutoQueue.Action && !IsRecastTimerActive(AutoQueue.Action) && !(blockMovement && movement.IsMoving());
+        var stoppingAutoMovement = blockAutoMovementCast && movement.IsMoving() && !movement.IsMoveRequested();
+        var actionImminent = EffectiveAnimationLock <= 0 && AutoQueue.Action && !IsRecastTimerActive(AutoQueue.Action) && !(blockMovement && movement.IsMoving()) && !stoppingAutoMovement;
         var desiredRotation = CalculateDesiredOrientation(actionImminent);
 
         // execute rotation, if needed
@@ -493,6 +500,7 @@ public sealed unsafe class ActionManagerEx(
             var actionAdj = NormalizeActionForQueue(AutoQueue.Action);
             var targetID = AutoQueue.Target?.InstanceID ?? 0xE0000000;
             var status = GetActionStatus(actionAdj, targetID);
+            _refusedAutoAction = status != 0 ? AutoQueue.Action : default;
             if (status == 0)
             {
                 // disable in-game auto rotation, to prevent fucking up with our logic
@@ -508,7 +516,7 @@ public sealed unsafe class ActionManagerEx(
             else
             {
                 logger.Info($"[AMEx] Can't execute prio {AutoQueue.Priority} action {AutoQueue.Action} (=> {actionAdj}) @ {targetID:X}: status {status} '{Service.LuminaRow<Lumina.Excel.Sheets.LogMessage>(status)?.Text}'");
-                blockMovementCast = blockMovementStillness = false;
+                blockMovementCast = blockAutoMovementCast = blockMovementStillness = false;
             }
         }
 
@@ -519,10 +527,11 @@ public sealed unsafe class ActionManagerEx(
         if (ws.Party.Player()?.CastInfo != null && _cancelCastTweak.ShouldCancel(ws.CurrentTime, hints.WantCancelCast))
         {
             UIState.Instance()->Hotbar.CancelCast();
-            blockMovementCast = false;
+            blockMovementCast = blockAutoMovementCast = false;
         }
 
         movement.MovementBlocked = blockMovementCast || blockMovementStillness;
+        movement.AutoMovementBlocked = blockAutoMovementCast;
 
         if (!GameMain.IsInPvPArea() && !condition.Any(ConditionFlag.DutyRecorderPlayback, ConditionFlag.InThisState89))
         {
@@ -810,6 +819,7 @@ public sealed unsafe class ActionManagerEx(
 
         MoveMightInterruptCast = false; // slidecast window start
         movement.MovementBlocked = false; // unblock input unconditionally on successful cast (I assume there are no instances where we need to immediately start next GCD?)
+        movement.AutoMovementBlocked = false;
 
         // animation lock delay update
         var animLockReduction = _animLockTweak.Apply(header->SourceSequence, prevAnimLock, _inst->AnimationLock, packetAnimLock, header->AnimationLock, out var animLockDelay);

@@ -39,22 +39,32 @@ class ReplayDetailsWindow : UIWindow
     private readonly ReplayCastLog _castLog;
     private readonly ReplayTrail _trail;
     private readonly ReplayZoneOverlay _zoneOverlay;
-    private BossModule.DebugOptions _moduleDebug = new();
     private UIWindow? _modulePopout;
     private GenericDrawModule? _debugModule;
     private readonly EventSubscriptions _subscriptions;
     private readonly ReplayViewerConfig _viewerConfig;
     private readonly List<(DateTime Time, ulong InstanceID, string Name)> _deaths;
-    private bool _rulerOn;
+    private bool _drawAllActors;
     private float _arenaColumnWidth;
     private WPos? _rulerA;
     private WPos? _rulerB;
+    private float _rulerHalfWidth = 1;
+    private float _rulerHalfAngle = 45;
+    private RulerShape _rulerShape;
     bool _drawPaused;
 
     private readonly UITree _pfTree = new();
     private AIHintsVisualizer? _pfVisu;
     private float _pfCushion;
     private Positional _pfPositional = Positional.Any;
+    private enum RulerShape
+    {
+        None,
+        Line,
+        Circle,
+        Cone,
+        Rect
+    }
 
     public DateTime CurrentTime
     {
@@ -81,12 +91,6 @@ class ReplayDetailsWindow : UIWindow
         _castLog = new(data, _viewerConfig, MoveTo);
         _trail = new(data, _viewerConfig);
         _zoneOverlay = new(_viewerConfig);
-        _moduleDebug.DrawArenaBackground = arena =>
-        {
-            _zoneOverlay.DrawOverlay(arena);
-            _castLog.DrawOverlay(arena, _curTime);
-            _trail.DrawOverlay(arena, Player.WorldState, _povSlot, _curTime);
-        };
         _subscriptions = new(
             _parentScope.Resolve<ModulePackService>().BeforeModified.Subscribe(() => _drawPaused = true),
             _parentScope.Resolve<ModulePackService>().Modified.Subscribe(() =>
@@ -135,7 +139,6 @@ class ReplayDetailsWindow : UIWindow
         var pov = Bmm.WorldState.Party[_povSlot];
         var resetPF = false;
         module?.Arena.ScaleOverride = _viewerConfig.ArenaScale;
-        module?.DebugOpts = _moduleDebug;
 
         using (var layout = ImRaii.Table("layout", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))
         {
@@ -201,20 +204,16 @@ class ReplayDetailsWindow : UIWindow
         }
 
         DrawActiveModule(module);
-        if (module != null && _rulerOn)
+        if (module != null)
+        {
+            DrawAllActors(module);
             UpdateRuler(module);
+        }
 
-        if (module != null && ImGui.Checkbox("Draw all actors", ref _moduleDebug.DrawAllActors))
-            module.DebugOpts = _moduleDebug;
+        ImGui.Checkbox("Draw all actors", ref _drawAllActors);
         ImGui.SameLine();
         ImGui.Checkbox("Show debug", ref _showDebug);
-        ImGui.SameLine();
-        if (ImGui.Checkbox("Ruler", ref _rulerOn))
-            _rulerA = _rulerB = null;
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Left click two points on the arena to measure between them; snaps to actors and the arena center (white ring), hold Alt to place a point freely. Right click clears.");
-        if (_rulerOn)
-            DrawRulerReadout(module);
+        DrawRulerControls(module);
         _trail.DrawControls(Player.WorldState, _povSlot);
         _zoneOverlay.DrawControls();
 
@@ -230,13 +229,16 @@ class ReplayDetailsWindow : UIWindow
 
     private void UpdateRuler(BossModule module)
     {
+        if (_rulerShape == RulerShape.None)
+            return;
+
         var arena = module.Arena;
         var halfSize = arena.ScreenMarginSize + (arena.Config.AddSlackForRotations ? 1.5f : 1.0f) * arena.ScreenHalfSize;
         var mouse = ImGui.GetMousePos();
         var overArena = ImGui.IsWindowHovered() && Math.Abs(mouse.X - arena.ScreenCenter.X) <= halfSize && Math.Abs(mouse.Y - arena.ScreenCenter.Y) <= halfSize;
-        // hold alt to place a point exactly under the mouse, without snapping
+        // hold shift to place a point exactly under the mouse, without snapping
         var snapped = false;
-        var cursorPos = overArena ? RulerSnap(module, mouse, !ImGui.GetIO().KeyAlt, out snapped) : (WPos?)null;
+        var cursorPos = overArena ? RulerSnap(module, mouse, !ImGui.GetIO().KeyShift, out snapped) : (WPos?)null;
 
         if (cursorPos != null && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
         {
@@ -263,11 +265,30 @@ class ReplayDetailsWindow : UIWindow
             RulerCircle(arena, a, 0.3f, color);
             if ((_rulerB ?? cursorPos) is { } b)
             {
-                arena.AddLine(a, b, outline, 5);
-                arena.AddLine(a, b, color, 2);
+                RulerOutline(arena, a, b, outline, 5);
+                RulerOutline(arena, a, b, color, 2);
                 RulerCircle(arena, b, 0.3f, color);
                 RulerLabel(arena, b, $"{(b - a).Length():f2}", color);
             }
+        }
+    }
+
+    private void RulerOutline(MiniArena arena, WPos a, WPos b, uint color, float thickness)
+    {
+        var dir = b - a;
+        var length = dir.Length();
+        arena.AddLine(a, b, color, thickness);
+        switch (_rulerShape)
+        {
+            case RulerShape.Circle:
+                arena.AddCircle(a, length, color, thickness);
+                break;
+            case RulerShape.Cone:
+                arena.AddCone(a, length, Angle.FromDirection(dir), _rulerHalfAngle.Degrees(), color, thickness);
+                break;
+            case RulerShape.Rect:
+                arena.AddRect(a, Angle.FromDirection(dir).ToDirection(), length, 0, _rulerHalfWidth, color, thickness);
+                break;
         }
     }
 
@@ -291,17 +312,58 @@ class ReplayDetailsWindow : UIWindow
     {
         var arena = module.Arena;
         const float snapPixels = 8;
-        snapped = allowSnap;
-        if (allowSnap)
-        {
-            if ((arena.WorldPositionToScreenPosition(module.Center) - mouse).Length() <= snapPixels)
-                return module.Center;
-            foreach (var actor in Player.WorldState.Actors)
-                if ((actor.IsTargetable || actor.Type == ActorType.Player) && (arena.WorldPositionToScreenPosition(actor.Position) - mouse).Length() <= snapPixels)
-                    return actor.Position;
-        }
         snapped = false;
-        return arena.ScreenPositionToWorldPosition(mouse);
+        var best = arena.ScreenPositionToWorldPosition(mouse);
+        if (!allowSnap)
+            return best;
+
+        var bestDistance = snapPixels;
+        foreach (var pos in Player.WorldState.Actors.Where(a => _drawAllActors || a.IsTargetable || a.Type == ActorType.Player).Select(a => a.Position).Prepend(module.Center))
+        {
+            var distance = (arena.WorldPositionToScreenPosition(pos) - mouse).Length();
+            if (distance <= bestDistance && (!snapped || distance < bestDistance))
+            {
+                snapped = true;
+                bestDistance = distance;
+                best = pos;
+            }
+        }
+        return best;
+    }
+
+    private void DrawRulerControls(BossModule? module)
+    {
+        ImGui.SetNextItemWidth(150);
+        UICombo.Enum("Ruler", ref _rulerShape);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Left click two points on the arena to measure between them; snaps to actors and the arena center (white ring), hold Shift to place a point freely. Right click clears.");
+        if (_rulerShape == RulerShape.None)
+            return;
+
+        ImGui.SetNextItemWidth(150);
+        if (_rulerShape == RulerShape.Cone)
+            ImGui.SliderFloat("Half angle", ref _rulerHalfAngle, 1, 180, "%.1f");
+        else if (_rulerShape == RulerShape.Rect)
+            ImGui.SliderFloat("Half width", ref _rulerHalfWidth, 0.5f, 50, "%.1f");
+
+        if (_rulerA is { } a && _rulerB is { } b)
+        {
+            var dir = b - a;
+            var length = dir.Length();
+            var angle = Angle.FromDirection(dir).Deg;
+            ImGui.SetNextItemWidth(150);
+            var changed = ImGui.SliderFloat("Length", ref length, 0.1f, 100, "%.2f");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(150);
+            changed |= ImGui.SliderFloat("Angle", ref angle, -180, 180, "%.1f");
+            if (changed)
+                _rulerB = a + length * angle.Degrees().ToDirection();
+            ImGui.SameLine();
+            if (ImGui.Button("Clear"))
+                _rulerA = _rulerB = null;
+        }
+
+        DrawRulerReadout(module);
     }
 
     private void DrawRulerReadout(BossModule? module)
@@ -655,6 +717,7 @@ class ReplayDetailsWindow : UIWindow
         var drawTimerPre = DateTime.Now;
         module.Draw(_azimuthOverride ? _azimuth.Degrees() : module.WorldState.Client.CameraAzimuth, _povSlot, true, true, Hints);
         _lastDrawTime = DateTime.Now - drawTimerPre;
+        DrawOverlays(module);
 
         if (_showDebug && module.Raid[_povSlot] is var pc && pc != null)
         {
@@ -670,6 +733,39 @@ class ReplayDetailsWindow : UIWindow
             {
                 module.Arena.AddLine(from, to, (col & 0xffffff) | 0x80000000);
                 module.Arena.AddCircle(to, 0.5f, (col & 0xffffff) | 0x80000000);
+            }
+        }
+    }
+
+    // the module has already popped its clip rect, so clip to the arena square again
+    private void DrawOverlays(BossModule module)
+    {
+        var arena = module.Arena;
+        var halfSize = new Vector2(arena.ScreenMarginSize + (arena.Config.AddSlackForRotations ? 1.5f : 1.0f) * arena.ScreenHalfSize);
+        ImGui.PushClipRect(arena.ScreenCenter - halfSize, arena.ScreenCenter + halfSize, true);
+        _zoneOverlay.DrawOverlay(arena);
+        _castLog.DrawOverlay(arena, _curTime);
+        _trail.DrawOverlay(arena, Player.WorldState, _povSlot, _curTime);
+        ImGui.PopClipRect();
+    }
+
+    private void DrawAllActors(BossModule module)
+    {
+        if (!_drawAllActors)
+            return;
+
+        var cursor = ImGui.GetMousePos();
+
+        foreach (var actor in module.WorldState.Actors)
+        {
+            module.Arena.ActorInsideBounds(actor.Position, actor.Rotation, ArenaColor.Object);
+            var s = module.Arena.WorldPositionToScreenPosition(actor.Position);
+            if ((s - cursor).LengthSquared() < 100)
+            {
+                ImGui.SetNextWindowPos(s);
+                ImGui.Begin($"##actor_{actor.InstanceID}", flags: ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.Tooltip);
+                ImGui.Text(actor.ToString());
+                ImGui.End();
             }
         }
     }
@@ -923,7 +1019,6 @@ class ReplayDetailsWindow : UIWindow
             _debugModule = null;
         }
         Player.AdvanceTo(t, UpdateWorld);
-        Bmm.DrawnModule?.DebugOpts = _moduleDebug;
         _curTime = t;
         ResetPF();
     }

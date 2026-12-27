@@ -108,6 +108,8 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
     private readonly int[] _predictedHits = new int[PartyState.MaxAllies];
     private readonly Dictionary<ulong, float> _ratioCache = [];
 
+    private readonly List<Actor> Esunas = [];
+
     public override void Execute(in Strategy strategy, ref Actor? primaryTarget, float estimatedAnimLockDelay, bool isMoving)
     {
         Health.Update(Hints);
@@ -155,9 +157,28 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
 
         var esuna = strategy.Esuna.Value;
         if (esuna.IsEnabled())
+        {
+            Esunas.Clear();
+
             foreach (var st in Health.PartyMemberStates)
-                if (st.EsunableStatusRemaining > GCD + 1.14f && esuna.Check(Hints.ShouldCleanse(st.Slot, out _)))
-                    UseGCD(BossMod.WHM.AID.Esuna, World.Party[st.Slot], 50);
+                if (st.EsunableStatusRemaining > GCD + 1.14f && esuna.Check(Hints.ShouldCleanse(st.Slot, out _)) && World.Party[st.Slot] is { } ally)
+                    Esunas.Add(ally);
+
+            if (Esunas.Count > 0)
+            {
+                var direction = Player.Class switch
+                {
+                    Class.CNJ or Class.WHM or Class.AST => 1,
+                    Class.SCH or Class.SGE => -1,
+                    _ => 0
+                };
+
+                Esunas.SortBy(e => (long)e.InstanceID * direction);
+
+                foreach (var e in Esunas)
+                    UseGCD(BossMod.WHM.AID.Esuna, e, 50);
+            }
+        }
 
         switch (Player.Class)
         {

@@ -334,6 +334,11 @@ public sealed class RotationModuleManager : IDisposable
 
     private void OnCombatChanged(Actor actor)
     {
+        // some jank: when recording is automatically initiated on combat start, the InCombat op (part of ActorState) fires before PartyState is initialized (as PartyState depends on ActorState)
+        // this is easy to detect because PlayerInstanceId is never 0 except in edge cases like this, or when the client is logged out (in which case nobody can be in combat)
+        if (PlayerInstanceId == 0 && actor.InCombat && actor.OID == 0)
+            CombatStart = WorldState.CurrentTime;
+
         if (PlayerInstanceId != actor.InstanceID)
             return; // don't care
 

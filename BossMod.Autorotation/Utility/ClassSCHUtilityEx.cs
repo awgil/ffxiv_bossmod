@@ -7,6 +7,9 @@ public sealed class ClassSCHUtilityEx(RotationModuleManager manager, Actor playe
         [Track(Actions = [SCH.AID.Adloquium, SCH.AID.DeploymentTactics, SCH.AID.Protraction, SCH.AID.Recitation], DefaultPriority = ActionQueue.Priority.High + 300, Context = StrategyContext.Plan)]
         public Track<SpreadloStrategy> Spreadlo;
 
+        [Track("Spreadlo: allow Swiftcast")]
+        public Track<EnabledByDefault> Swiftlo;
+
         [Track(Actions = [SCH.AID.Adloquium, SCH.AID.Succor, SCH.AID.Concitation], Context = StrategyContext.Plan)]
         public Track<ShieldStrategy> Shield;
     }
@@ -117,7 +120,11 @@ public sealed class ClassSCHUtilityEx(RotationModuleManager manager, Actor playe
         if (canShield)
         {
             if (target.FindStatus(SCH.SID.Galvanize, DateTime.MaxValue) == null)
+            {
+                if (strategy.Swiftlo.Value == EnabledByDefault.Enabled)
+                    Hints.ActionsToExecute.Push(ActionID.MakeSpell(SCH.AID.Swiftcast), Player, strategy.Spreadlo.Priority() - 10);
                 Hints.ActionsToExecute.Push(ActionID.MakeSpell(SCH.AID.Adloquium), target, strategy.Spreadlo.Priority(), castTime: HaveSwift ? 0 : 2);
+            }
             else
                 Hints.ActionsToExecute.Push(ActionID.MakeSpell(SCH.AID.DeploymentTactics), target, ActionQueue.Priority.High);
         }
