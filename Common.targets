@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
-    <Version>7.5.8.29</Version>
+    <Version>7.5.8.30</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -41,7 +41,9 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(LocalCS)' == 'true'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)\FFXIVClientStructs\FFXIVClientStructs\FFXIVClientStructs.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)\FFXIVClientStructs\InteropGenerator.Runtime\InteropGenerator.Runtime.csproj" />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)\FFXIVClientStructs\FFXIVClientStructs\FFXIVClientStructs.csproj" />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)\FFXIVClientStructs\InteropGenerator.Runtime\InteropGenerator.Runtime.csproj" />
   </ItemGroup>
 </Project>
