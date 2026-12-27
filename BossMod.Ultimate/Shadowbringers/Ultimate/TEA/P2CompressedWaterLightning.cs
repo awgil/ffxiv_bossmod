@@ -9,13 +9,19 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
     public Actor? WaterTarget { get; private set; }
     public Actor? LightningTarget { get; private set; }
 
+    bool TornadoSpawnPending;
+
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         if (ResolveImminent)
             base.AddHints(slot, actor, hints);
     }
 
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (actor == WaterTarget && TornadoSpawnPending)
+            hints.ForcedMovement = new(0);
+    }
 
     public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => ResolveImminent ? base.CalcPriority(pcSlot, pc, playerSlot, player, ref customColor) : PlayerPriority.Irrelevant;
 
@@ -23,6 +29,12 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
     {
         if (ResolveImminent)
             base.DrawArenaForeground(pcSlot, pc);
+    }
+
+    public override void OnActorCreated(Actor actor)
+    {
+        if ((OID)actor.OID == OID.LiquidRage)
+            TornadoSpawnPending = false;
     }
 
     public override void OnStatusGain(Actor actor, in ActorStatus status)
@@ -49,6 +61,7 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
         switch ((AID)spell.Action.ID)
         {
             case AID.CrashingWave:
+                TornadoSpawnPending = true;
                 Stacks.RemoveAll(s => CheckAndRecord(s, 6, ref _forbiddenWater));
                 ResolveImminent = false; // auto disable on resolve
                 break;

@@ -22,6 +22,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         Water3,
         Propeller,
         Gavel,
+        DoubleRocketPunch,
         End,
     }
 
@@ -101,10 +102,9 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 else
                     hints.AddDestinationGoal(dest, actor.Position, 5);
 
-                // during water 3, we need to force players to only move in a straight line to their destination
-                // since everyone starts in a vertical lineup, naive pathfinding causes multiple low prio players to try to cut around the west side of the line and run into each other
-                if (CurrentState == State.Water3)
-                    hints.AddForbiddenZone(ShapeDistance.Rect(actor.Position, dest, 0).Grow(2).Inverted());
+                // ranged must move in a straight line to their destination post-lineup
+                if (CurrentState == State.Water3 && assignment.GetRole() is Role.Ranged or Role.Healer)
+                    hints.AddForbiddenZone(ShapeDistance.Rect(actor.Position, dest, 0).Grow(1).Inverted());
             }
 
             foreach (var (pSlot, pActor) in Raid.WithSlot().Exclude(actor))
@@ -112,14 +112,18 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 if (Nisi?.IsSameAndNotExpiring(slot, pSlot) == true || myPartner == pSlot)
                     continue;
 
-                hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, 1.5f));
+                hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, 1));
 
                 var theirDest = GetNextDestination(pSlot, pActor, out var theirPrio);
 
                 if (theirDest is { } dest2 && theirPrio > myPrio)
-                    hints.AddForbiddenZone(ShapeDistance.Rect(pActor.Position, dest2, 0).Grow(1.5f));
+                    hints.AddForbiddenZone(ShapeDistance.Rect(pActor.Position, dest2, 0).Grow(1));
             }
         }
+
+        // melees can't be allowed to run through mid post-lineup, accidental pass is too likely
+        if (CurrentState == State.Water3 && Module.FindComponent<P2Nisi>() is { PassesPending: false } && assignment is Assignment.M1 or Assignment.M2)
+            hints.AddForbiddenZone(ShapeDistance.Cone(new(101, 91), 100, 10.Degrees(), 10.Degrees()));
     }
 
     public WPos? GetNextDestination(int slot, Actor actor, out int movementPriority)
@@ -380,10 +384,10 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                     return new(100, 101);
                 case Assignment.M1:
                     movementPriority = 2;
-                    return new(96, 95);
+                    return new(93, 95);
                 case Assignment.M2:
                     movementPriority = 1;
-                    return new(93, 95);
+                    return new(96, 95);
                 case Assignment.R1:
                     movementPriority = 1;
                     return new(106, 103);
@@ -452,6 +456,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 case Assignment.M1:
                     return new(107, 93.75f);
                 case Assignment.M2:
+                    movementPriority = -2;
                     return new(107, 89.75f);
                 case Assignment.MT:
                     movementPriority = 2;
@@ -491,7 +496,12 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         }
 
         if (CurrentState == State.Gavel)
+        {
+            if (assignment == Assignment.OT)
+                movementPriority = -3;
+
             return lineup;
+        }
 
         return null;
     }
@@ -601,6 +611,13 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 break;
             case State.Propeller:
                 BossPosition.DesiredBJ = (new(92, 95.5f), null);
+                break;
+            case State.Gavel:
+                BossPosition.DesiredCC = default;
+                BossPosition.ArcPull = false;
+                break;
+            case State.DoubleRocketPunch:
+                BossPosition.DesiredCC = (new(92, 98), null);
                 break;
         }
     }

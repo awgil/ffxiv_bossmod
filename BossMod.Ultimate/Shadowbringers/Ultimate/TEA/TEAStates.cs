@@ -356,7 +356,8 @@ class TEAStates : StateMachineBuilder
         ActorCastEnd(id + 0x303, _module.BruteJustice, 2, false, "Gavel");
         ComponentCondition<P2Nisi>(id + 0x304, 2, comp => comp.NumActiveNisi == 0, "Nisi resolve")
             .DeactivateOnExit<P2Nisi>()
-            .DeactivateOnExit<P2Drainage>();
+            .DeactivateOnExit<P2Drainage>()
+            .ExecOnExit<P2BJCCAI>(p => p.Advance());
     }
 
     private void P2PhotonDoubleRocketPunch(uint id, float delay)

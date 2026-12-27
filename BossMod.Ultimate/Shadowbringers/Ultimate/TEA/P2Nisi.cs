@@ -112,7 +112,7 @@ class P2Nisi : BossComponent
         }
     }
 
-    public bool IsSameAndNotExpiring(int slot1, int slot2) => Current[slot1] == Current[slot2] && (Expiration[slot1] > WorldState.FutureTime(2) && Expiration[slot2] > WorldState.FutureTime(2) || Judgment[slot1] == Judgment[slot2]);
+    public bool IsSameAndNotExpiring(int slot1, int slot2) => Current[slot1] == Current[slot2] && (Expiration[slot1] > WorldState.FutureTime(2) && Expiration[slot2] > WorldState.FutureTime(2) || Judgment[slot1] != Nisi.None && Judgment[slot1] == Judgment[slot2]);
     public bool PassesPending => _numNisiApplications < 4 + 4 * ShowPassHint;
 
     private Nisi NisiForSID(SID sid) => sid switch
