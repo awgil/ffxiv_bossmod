@@ -212,6 +212,18 @@ class ReplayDetailsWindow : UIWindow
         ImGui.Checkbox("Draw all actors", ref _drawAllActors);
         ImGui.SameLine();
         ImGui.Checkbox("Show debug", ref _showDebug);
+        if (_drawAllActors)
+        {
+            if (ImGui.Checkbox("Group same names", ref _viewerConfig.GroupHoveredActors))
+                _viewerConfig.Modified.Fire();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("List actors under the cursor that share a name as one line with a count. Turn off to see every actor with its instance ID.");
+            ImGui.SameLine();
+            if (ImGui.Checkbox("Magnifier", ref _viewerConfig.ShowMagnifier))
+                _viewerConfig.Modified.Fire();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Zoom in on the actors around the cursor. A number marks a spot that several actors share.");
+        }
         DrawRulerControls(module);
         _trail.DrawControls(Player.WorldState, _povSlot);
         _zoneOverlay.DrawControls();
@@ -226,15 +238,21 @@ class ReplayDetailsWindow : UIWindow
         DrawGauge();
     }
 
+    private static bool MouseOverArena(MiniArena arena)
+    {
+        var halfSize = arena.ScreenMarginSize + (arena.Config.AddSlackForRotations ? 1.5f : 1.0f) * arena.ScreenHalfSize;
+        var offset = ImGui.GetMousePos() - arena.ScreenCenter;
+        return ImGui.IsWindowHovered() && Math.Abs(offset.X) <= halfSize && Math.Abs(offset.Y) <= halfSize;
+    }
+
     private void UpdateRuler(BossModule module)
     {
         if (_rulerShape == RulerShape.None)
             return;
 
         var arena = module.Arena;
-        var halfSize = arena.ScreenMarginSize + (arena.Config.AddSlackForRotations ? 1.5f : 1.0f) * arena.ScreenHalfSize;
         var mouse = ImGui.GetMousePos();
-        var overArena = ImGui.IsWindowHovered() && Math.Abs(mouse.X - arena.ScreenCenter.X) <= halfSize && Math.Abs(mouse.Y - arena.ScreenCenter.Y) <= halfSize;
+        var overArena = MouseOverArena(arena);
         // hold shift to place a point exactly under the mouse, without snapping
         var snapped = false;
         var cursorPos = overArena ? RulerSnap(module, mouse, !ImGui.GetIO().KeyShift, out snapped) : (WPos?)null;
@@ -258,15 +276,15 @@ class ReplayDetailsWindow : UIWindow
         const uint color = 0xff00ffff;
         const uint outline = 0xff000000;
         if (snapped && cursorPos is { } snap)
-            RulerCircle(arena, snap, 0.6f, 0xffffffff);
+            OutlinedCircle(arena, snap, 0.6f, 0xffffffff);
         if (_rulerA is { } a)
         {
-            RulerCircle(arena, a, 0.3f, color);
+            OutlinedCircle(arena, a, 0.3f, color);
             if ((_rulerB ?? cursorPos) is { } b)
             {
                 RulerOutline(arena, a, b, outline, 5);
                 RulerOutline(arena, a, b, color, 2);
-                RulerCircle(arena, b, 0.3f, color);
+                OutlinedCircle(arena, b, 0.3f, color);
                 RulerLabel(arena, b, $"{(b - a).Length():f2}", color);
             }
         }
@@ -291,7 +309,7 @@ class ReplayDetailsWindow : UIWindow
         }
     }
 
-    private static void RulerCircle(MiniArena arena, WPos center, float radius, uint color)
+    private static void OutlinedCircle(MiniArena arena, WPos center, float radius, uint color)
     {
         arena.AddCircle(center, radius, 0xff000000, 4);
         arena.AddCircle(center, radius, color, 2);
@@ -754,19 +772,51 @@ class ReplayDetailsWindow : UIWindow
             return;
 
         var cursor = ImGui.GetMousePos();
+        List<(Actor Actor, float DistSq)> hovered = [];
 
         foreach (var actor in module.WorldState.Actors)
         {
             module.Arena.ActorInsideBounds(actor.Position, actor.Rotation, ArenaColor.Object);
             var s = module.Arena.WorldPositionToScreenPosition(actor.Position);
-            if ((s - cursor).LengthSquared() < 100)
-            {
-                ImGui.SetNextWindowPos(s);
-                ImGui.Begin($"##actor_{actor.InstanceID}", flags: ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.Tooltip);
-                ImGui.Text(actor.ToString());
-                ImGui.End();
-            }
+            var distSq = (s - cursor).LengthSquared();
+            if (distSq < 100)
+                hovered.Add((actor, distSq));
         }
+
+        // one tooltip for everyone under the cursor, stacked actors would cover each other's; the nearest is listed first and ringed
+        hovered.SortBy(h => h.DistSq);
+        WPos? nearest = hovered.Count > 0 ? hovered[0].Actor.Position : null;
+        var magnify = _viewerConfig.ShowMagnifier && MouseOverArena(module.Arena);
+        if (magnify)
+            ReplayMagnifier.Draw(module.Arena, module.WorldState, _povSlot, nearest, _rulerShape != RulerShape.None ? _rulerA : null, _rulerB);
+        if (nearest is { } pos)
+        {
+            OutlinedCircle(module.Arena, pos, 0.8f, 0xffffffff);
+            var actors = hovered.Select(h => h.Actor);
+            if (magnify)
+                DrawActorTooltip(actors, cursor, ReplayMagnifier.HalfSize + 8);
+            else
+                DrawActorTooltip(actors, module.Arena.WorldPositionToScreenPosition(pos), 24);
+        }
+    }
+
+    // drawn next to the anchor instead of the mouse, flipped to the other side if it doesn't fit on the screen
+    private void DrawActorTooltip(IEnumerable<Actor> actors, Vector2 anchor, float distance)
+    {
+        var lines = _viewerConfig.GroupHoveredActors
+            ? actors.GroupBy(a => (a.OID, a.Name)).Select(g => g.Count() > 1 ? $"{g.Key.OID:X} '{g.Key.Name}' x{g.Count()}" : g.First().ToString())
+            : actors.Select(a => a.ToString());
+        var text = string.Join("\n", lines);
+
+        var viewport = ImGui.GetWindowViewport();
+        var min = viewport.Pos;
+        var max = viewport.Pos + viewport.Size;
+        var size = ImGui.CalcTextSize(text) + 2 * ImGui.GetStyle().WindowPadding;
+        var x = anchor.X + distance;
+        if (x + size.X > max.X)
+            x = anchor.X - distance - size.X;
+        ImGui.SetNextWindowPos(new(MathF.Max(x, min.X), MathF.Max(MathF.Min(anchor.Y, max.Y - size.Y), min.Y)));
+        ImGui.SetTooltip(text);
     }
 
     // x, z, rot, hp, name, target, cast, statuses

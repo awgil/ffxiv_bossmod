@@ -32,6 +32,12 @@ public class ReplayViewerConfig : ConfigNode
     [PropertySlider(1, 120)]
     public float TrailSeconds = 10;
 
+    [PropertyDisplay("Group actors with the same name in the tooltip", tooltip: "With 'Draw all actors' on, list actors under the cursor that share an OID and name as one line with a count")]
+    public bool GroupHoveredActors = true;
+
+    [PropertyDisplay("Magnifier", tooltip: "With 'Draw all actors' on, zoom in on the actors around the cursor and count the ones standing on the same spot")]
+    public bool ShowMagnifier = false;
+
     [PropertyDisplay("Arena scale", tooltip: "Scale of the arena in the replay viewer, separate from the radar window's scale")]
     [PropertySlider(0.25f, 4, Logarithmic = true)]
     public float ArenaScale = 1;
