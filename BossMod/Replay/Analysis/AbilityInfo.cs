@@ -344,6 +344,7 @@ class AbilityInfo : CommonEnumInfo
         public bool SeenAOE;
         public float CastTime;
         public SourcePositionAnalysis? SrcPosAnalysis;
+        public HitMapAnalysis? HitMap;
         public ConeAnalysis? ConeAnalysisSourcePosRot;
         public ConeAnalysis? ConeAnalysisTargetPosSourceRot;
         public ConeAnalysis? ConeAnalysisSourcePosDirToTarget;
@@ -438,6 +439,11 @@ class AbilityInfo : CommonEnumInfo
             {
                 data.SrcPosAnalysis ??= new(data.Instances);
                 data.SrcPosAnalysis.Draw();
+            }
+            foreach (var an in tree.Node("Hit map (top-down, all casts)"))
+            {
+                data.HitMap ??= new(data.Instances);
+                data.HitMap.Draw();
             }
             foreach (var an in tree.Node("Cone analysis (origin & rotation at source)"))
             {

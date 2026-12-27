@@ -1,5 +1,6 @@
 ﻿using BossMod.Data;
 using Dalamud.Bindings.ImGui;
+using System.Globalization;
 using System.Text;
 
 namespace BossMod.ReplayAnalysis;
@@ -60,19 +61,34 @@ class ClassDefinitions
         public readonly Dictionary<uint, StatusData> Statuses = [];
     }
 
-    class Mean
+    // median rather than mean, so the odd lagged sample doesn't skew the result
+    private class DelaySamples
     {
-        public readonly List<double> Values = [];
-        public double Average { get; private set; }
+        private readonly List<float> _values = [];
+        private float? _median;
 
-        public void Add(IEnumerable<double> item)
+        public int Count => _values.Count;
+        public float Median => _median ??= CalculateMedian();
+
+        public void Add(Replay.Action action)
         {
-            var def = item.DefaultIfEmpty(float.MinValue).Min();
-            if (def > float.MinValue)
-            {
-                Values.Add(def);
-                Average = Values.Average();
-            }
+            var first = DateTime.MaxValue;
+            foreach (var t in action.Targets)
+                if (t.ConfirmationTarget != default && t.ConfirmationTarget < first)
+                    first = t.ConfirmationTarget;
+            if (first == DateTime.MaxValue)
+                return;
+            _values.Add((float)(first - action.Timestamp).TotalSeconds);
+            _median = null;
+        }
+
+        private float CalculateMedian()
+        {
+            if (_values.Count == 0)
+                return 0;
+            _values.Sort();
+            var mid = _values.Count / 2;
+            return _values.Count % 2 == 1 ? _values[mid] : (_values[mid - 1] + _values[mid]) * 0.5f;
         }
     }
 
@@ -80,7 +96,7 @@ class ClassDefinitions
     private readonly Dictionary<Class, ClassData> _classData = [];
     private readonly SortedDictionary<string, List<ActionData>> _byCategory = [];
     private readonly Dictionary<int, Dictionary<ActionID, List<Entry>>> _byLock = [];
-    private readonly Dictionary<ActionID, Mean> _appDelay = [];
+    private readonly Dictionary<ActionID, DelaySamples> _appDelay = [];
     private readonly SortedDictionary<int, List<ActionData>> _byCDGroup = [];
     private readonly BitMask[] _classPerCategory = new BitMask[(int)ClassCategory.Limited + 1];
 
@@ -129,7 +145,7 @@ class ClassDefinitions
                 var alock = (int)MathF.Round(a.AnimationLock * 1000);
                 _byLock.GetOrAdd(alock).GetOrAdd(a.ID).Add(new(r, a));
 
-                _appDelay.GetOrAdd(a.ID).Add(a.Targets.Where(t => t.ConfirmationTarget != default).Select(t => (t.ConfirmationTarget - a.Timestamp).TotalSeconds));
+                _appDelay.GetOrAdd(a.ID).Add(a);
 
                 if (RegisterAction(a.ID, a.ID.Type == ActionType.Spell ? actionSheet?.GetRow(a.ID.ID) : null, nullOwner, out var data))
                     data.ReplayOnly = true;
@@ -327,8 +343,8 @@ class ClassDefinitions
             {
                 DrawEntries(tree, nl.Value);
             }
-            if (_appDelay.TryGetValue(na.ID, out var m))
-                tree.LeafNode($"Application delay: {m.Average:f3} ({m.Values.Count} samples)", m.Values.Count < 10 ? 0xFF00FFFF : 0xFFFFFFFF);
+            if (_appDelay.TryGetValue(na.ID, out var m) && m.Count > 0)
+                tree.LeafNode($"Application delay: {m.Median:f3} ({m.Count} samples)", m.Count < 10 ? 0xFF00FFFF : 0xFFFFFFFF);
             foreach (var ns in tree.Node("Statuses applied to self", na.AppliedStatusesToSource.Count == 0))
             {
                 tree.LeafNodes(na.AppliedStatusesToSource, Utils.StatusString);
@@ -381,6 +397,11 @@ class ClassDefinitions
             writer.Group("Misc", _actionData.Values.Where(a => !a.IsRoleAction && a.LimitBreakLevel == 0 && a.OwningClasses.NumSetBits() > 1));
             ImGui.SetClipboardText(writer.Result());
         }
+
+        if (ImGui.MenuItem("Generate application delays"))
+        {
+            ImGui.SetClipboardText(GenerateApplicationDelays(ns, _actionData.Values.Where(a => a.OwningClasses.NumSetBits() > 1)));
+        }
     }
 
     private void CtxMenuClass(ClassData cd)
@@ -413,6 +434,11 @@ class ClassDefinitions
         if (ImGui.MenuItem("Generate definitions constructor"))
         {
             ImGui.SetClipboardText(GenerateClassRegistration(cd));
+        }
+
+        if (cd.ID != Class.None && ImGui.MenuItem("Generate application delays"))
+        {
+            ImGui.SetClipboardText(GenerateApplicationDelays(cd.ID.ToString(), cd.Actions.Where(a => a.OwningClasses.NumSetBits() == 1)));
         }
     }
 
@@ -473,6 +499,28 @@ class ClassDefinitions
         foreach (var a in cd.Actions.Where(a => a.OwningClasses.NumSetBits() == 1))
             writer.Add(a);
         return writer.Result();
+    }
+
+    // Register(...) lines for ApplicationDelay.cs, fastest first
+    private string GenerateApplicationDelays(string ns, IEnumerable<ActionData> actions)
+    {
+        List<(string Name, DelaySamples Samples)> seen = [];
+        List<string> unseen = [];
+        foreach (var a in actions.Where(a => a.ID.Type == ActionType.Spell))
+        {
+            var name = ActionIDName(ns, a.ID);
+            if (_appDelay.TryGetValue(a.ID, out var samples) && samples.Count > 0)
+                seen.Add((name, samples));
+            else
+                unseen.Add(name);
+        }
+
+        var sb = new StringBuilder();
+        foreach (var (name, samples) in seen.OrderBy(e => e.Samples.Median))
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        Register({ns}.AID.{name}, {samples.Median:f2}f);{(samples.Count < 10 ? $" // low sample count: {samples.Count}" : "")}");
+        if (unseen.Count > 0)
+            sb.AppendLine($"        // no samples: {string.Join(", ", unseen)}");
+        return sb.ToString();
     }
 
     private record class EnumWriter(string Name)
