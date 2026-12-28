@@ -8,7 +8,7 @@ public class CleanseHint(BossModule module, uint statusId, Enum? action = defaul
 
     public override void AddGlobalHints(GlobalHints hints) { }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == statusId && status.Extra >= minStacks && Raid.TryFindSlot(actor, out var slot))
         {
@@ -17,7 +17,7 @@ public class CleanseHint(BossModule module, uint statusId, Enum? action = defaul
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == statusId && Raid.TryFindSlot(actor, out var slot))
             Targets.RemoveAll(t => t.Slot == slot);
@@ -62,13 +62,13 @@ public class DispelHint(BossModule module, uint statusID, Enum? action = default
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == statusID)
             Targets.Add(actor);
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == statusID)
             Targets.Remove(actor);
@@ -83,7 +83,7 @@ public class DoomHint(BossModule module, uint statusId, Enum? aid = null, string
 
     public override void AddGlobalHints(GlobalHints hints) { }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == statusId && Raid.TryFindSlot(actor, out var slot))
         {
@@ -95,7 +95,7 @@ public class DoomHint(BossModule module, uint statusId, Enum? aid = null, string
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == statusId && Raid.TryFindSlot(actor, out var slot))
             Targets.RemoveAll(t => t.Slot == slot);

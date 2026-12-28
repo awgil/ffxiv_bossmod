@@ -156,7 +156,7 @@ class AwayWithThee(BossModule module) : Components.Knockback(module, ignoreImmun
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID is SID.ForwardWithThee or SID.BackWithThee or SID.LeftWithThee or SID.RightWithThee)
         {
@@ -167,7 +167,7 @@ class AwayWithThee(BossModule module) : Components.Knockback(module, ignoreImmun
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID is SID.ForwardWithThee or SID.BackWithThee or SID.LeftWithThee or SID.RightWithThee)
             _sources.RemoveAll(s => s.Target == actor);
@@ -277,7 +277,7 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID != (uint)TetherID.Voidgate || source.OID != (uint)OID.Voidgate)
             return;

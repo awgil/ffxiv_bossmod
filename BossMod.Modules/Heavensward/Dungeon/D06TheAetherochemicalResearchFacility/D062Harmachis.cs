@@ -47,7 +47,7 @@ public enum IconID : uint
 
 class BallisticMissile(BossModule module) : Components.UniformStackSpread(module, 4, 0, 2, 2)
 {
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Bind)
             AddStack(actor, WorldState.FutureTime(6.2f));

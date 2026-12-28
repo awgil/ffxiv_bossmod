@@ -218,7 +218,7 @@ class Pyretic(BossModule module) : Components.StayMove(module)
         return mustWalk && spare >= 3 * HitCost ? Requirement.None : Requirement.NoMove;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Pyretic && Raid.TryFindSlot(actor.InstanceID, out var slot))
         {
@@ -227,7 +227,7 @@ class Pyretic(BossModule module) : Components.StayMove(module)
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Pyretic && Raid.TryFindSlot(actor.InstanceID, out var slot))
         {
@@ -322,13 +322,13 @@ class Throttle(BossModule module) : BossComponent(module)
             hints.ForcedTarget = alarum;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Throttle && Raid.TryFindSlot(actor.InstanceID, out var slot))
             _expire[slot] = status.ExpireAt;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Throttle && Raid.TryFindSlot(actor.InstanceID, out var slot))
             _expire[slot] = default;

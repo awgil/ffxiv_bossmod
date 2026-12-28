@@ -4,7 +4,7 @@ class P1Throttle(BossModule module) : Components.CleanseHint(module, (uint)SID.T
 {
     public bool Applied { get; private set; }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         base.OnStatusGain(actor, status);
 

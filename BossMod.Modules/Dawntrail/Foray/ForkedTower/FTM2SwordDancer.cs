@@ -167,7 +167,7 @@ class Steelsbreath(BossModule module) : Components.Knockback(module, AID.Steelsb
             yield return new(src.Origin, 24, src.Activation);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         base.OnStatusGain(actor, status);
 

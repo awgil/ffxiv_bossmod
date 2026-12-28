@@ -136,7 +136,7 @@ class IdyllicDreamElementalMeteor(BossModule module) : Components.GenericTowers(
 
     BitMask _lightVuln;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.LightResistanceDownII)
             _lightVuln.Set(Raid.FindSlot(actor.InstanceID));
@@ -259,7 +259,7 @@ class IdyllicDreamHotBlooded : Components.StayMove
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.HotBlooded)
         {
@@ -269,7 +269,7 @@ class IdyllicDreamHotBlooded : Components.StayMove
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.HotBlooded && Raid.TryFindSlot(actor, out var slot))
             PlayerStates[slot] = default;
@@ -287,7 +287,7 @@ class LindwurmsPortent : Components.GenericBaitAway
         EnableHints = false;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {

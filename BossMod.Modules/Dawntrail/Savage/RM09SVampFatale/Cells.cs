@@ -52,7 +52,7 @@ class CharnelCell(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         var ix = (int)status.ID - (int)SID.HellInACell1;
         if (ix < 0)

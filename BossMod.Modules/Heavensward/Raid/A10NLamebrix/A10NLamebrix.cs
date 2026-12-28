@@ -122,7 +122,7 @@ class GobslashSlicetops(BossModule module) : Components.BaitAwayTethers(module, 
             hints.AddForbiddenZone(_tooClose, b.Source.Position, default, b.Activation);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         base.OnTethered(source, tether);
         if (tether.ID == TID)
@@ -130,7 +130,7 @@ class GobslashSlicetops(BossModule module) : Components.BaitAwayTethers(module, 
                 b.Activation = WorldState.FutureTime(6.2f);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether) { }
+    public override void OnUntethered(Actor source, ActorTetherInfo tether) { }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {

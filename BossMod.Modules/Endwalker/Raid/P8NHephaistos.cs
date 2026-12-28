@@ -116,7 +116,7 @@ class ChthonicVent(BossModule module) : Components.GenericAOEs(module)
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _centers.Select(c => new AOEInstance(_shape, c));
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.ChthonicVent)
             Add(source.Position);

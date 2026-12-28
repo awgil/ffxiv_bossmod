@@ -58,7 +58,7 @@ class HeartShatter(BossModule module) : Components.StandardAOEs(module, AID.Hear
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => base.ActiveAOEs(slot, actor).Concat(_predicted);
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Pheromone)
             _pending.Add((source, tether.Target));

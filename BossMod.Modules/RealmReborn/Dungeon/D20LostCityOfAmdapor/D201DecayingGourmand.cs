@@ -48,13 +48,13 @@ class Prey(BossModule module) : BossComponent(module)
 {
     private BitMask _prey;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Prey && Raid.TryFindSlot(actor, out var slot))
             _prey.Set(slot);
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Prey && Raid.TryFindSlot(actor, out var slot))
             _prey.Clear(slot);

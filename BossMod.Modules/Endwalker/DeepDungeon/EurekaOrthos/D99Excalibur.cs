@@ -118,7 +118,7 @@ class ThermalDivide(BossModule module) : Components.GenericAOEs(module)
 
     readonly Element[] _playerElement = new Element[PartyState.MaxPartySize];
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (!Raid.TryFindSlot(actor, out var slot))
             return;
@@ -301,7 +301,7 @@ class Steelstrike(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         // only the very first swords need this; later ones carry the element in the cast ID
         if ((SID)status.ID != SID.CaliburnusElement)

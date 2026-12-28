@@ -34,7 +34,7 @@ class StingerCell(BossModule module) : Components.Cleave(module, AID.StingerCell
 {
     private bool stoneskin;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.StoneskinPhysical)
         {
@@ -42,7 +42,7 @@ class StingerCell(BossModule module) : Components.Cleave(module, AID.StingerCell
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.StoneskinPhysical)
         {

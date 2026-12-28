@@ -125,7 +125,7 @@ class Enchain(BossModule module) : BossComponent(module)
     private const float TankKeepAway = 18;
     private Actor? _target;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (source == Module.PrimaryActor && tether.ID is (uint)TetherID.Enchain1 or (uint)TetherID.Enchain57)
             _target = WorldState.Actors.Find(tether.Target);

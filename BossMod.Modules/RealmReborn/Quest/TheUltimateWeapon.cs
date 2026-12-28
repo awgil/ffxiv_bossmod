@@ -51,7 +51,7 @@ class DarkMeltdown(BossModule module) : BossComponent(module)
             _expectedDeathTarget = 0;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (actor.InstanceID == _expectedDeathTarget && (SID)status.ID == SID.InEvent)
             _expectedDeathTarget = 0;

@@ -145,13 +145,13 @@ class TangleLeash(BossModule module) : BossComponent(module)
             Arena.AddCircle(tangle.Position, Radius, ArenaColor.Safe);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Tangle && Raid.TryFindSlot(source, out var slot) && slot < _tangles.Length)
             _tangles[slot] = WorldState.Actors.Find(tether.Target);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Tangle && Raid.TryFindSlot(source, out var slot) && slot < _tangles.Length)
             _tangles[slot] = null;

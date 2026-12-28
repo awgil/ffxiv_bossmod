@@ -143,7 +143,7 @@ class Debilitator(BossModule module) : Components.GenericTowers(module, damageTy
 
     private readonly Dictionary<ulong, (Actor, Element)> Puddles = [];
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {

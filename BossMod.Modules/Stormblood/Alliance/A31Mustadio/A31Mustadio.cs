@@ -77,7 +77,7 @@ class MaintenancePredict(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID is TetherID.MaintenanceBot or TetherID.MaintenanceTurret)
             Casters.Add((source, WorldState.FutureTime(14.5f)));

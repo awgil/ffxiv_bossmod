@@ -51,7 +51,7 @@ class Polyominoid(BossModule module) : Components.GenericAOEs(module, AID.Polyom
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.PolyExchange)
         {

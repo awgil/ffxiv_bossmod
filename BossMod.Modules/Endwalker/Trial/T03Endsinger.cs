@@ -83,7 +83,7 @@ class FatalismStars(BossModule module) : Components.GenericAOEs(module, AID.Fata
             _aoes.RemoveAt(0);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Fatalism && WorldState.Actors.Find(tether.Target) is { } star)
             _aoes.Add(new(_shape, _recorded.GetValueOrDefault(star.InstanceID, star.Position), default, WorldState.FutureTime(19.6f)));

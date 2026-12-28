@@ -108,7 +108,7 @@ class DiagrammaticDoorway(BossModule module) : Components.GenericAOEs(module)
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _predicted.Take(1);
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         switch ((TetherID)tether.ID)
         {
@@ -191,7 +191,7 @@ class Winds : Components.Knockback
         return any;
     });
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         WDir d;
         if ((SID)status.ID == SID.EasterlyWinds)

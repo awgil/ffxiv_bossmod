@@ -27,7 +27,7 @@ class P4ViscousAetheroplasmApply(BossModule module) : Components.StrictUniformSt
             NumCasts++;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.ViscousAetheroplasm)
         {
@@ -88,7 +88,7 @@ class P4ViscousAetheroplasmResolve(BossModule module) : Components.StrictUniform
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.ViscousAetheroplasm)
             Aetheroplasms.Set(Raid.FindSlot(actor.InstanceID));
@@ -140,7 +140,7 @@ class P5ViscousAetheroplasmTriple : Components.StrictUniformStackSpread
 
     public override (WPos, float)? GetStackDestination(int order, Actor target) => order == 0 ? Destination : null;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.ViscousAetheroplasm)
         {

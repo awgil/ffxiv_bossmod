@@ -95,13 +95,13 @@ class Doom(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID._Gen_Doom)
             _deadline = status.ExpireAt;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID._Gen_Doom)
             _deadline = default;
@@ -150,7 +150,7 @@ class Burst(BossModule module) : Components.GenericAOEs(module)
             Orbs.RemoveAll(o => o.Orb == actor);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID._Gen_)
         {

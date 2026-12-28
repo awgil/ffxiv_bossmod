@@ -208,7 +208,7 @@ class P3TempestWing(BossModule module) : Components.TankbusterTether(module, AID
                 Arena.AddCircleWithShadow(p.Position, 5, ArenaColor.Danger);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         base.OnTethered(source, tether);
 
@@ -220,7 +220,7 @@ class P3TempestWing(BossModule module) : Components.TankbusterTether(module, AID
         }
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         // if tether count is >2 it means that this tether just got passed and the gain event fired before the lose event
         if ((TetherID)tether.ID == TetherID.TempestWing && Tethers.Count <= 2)

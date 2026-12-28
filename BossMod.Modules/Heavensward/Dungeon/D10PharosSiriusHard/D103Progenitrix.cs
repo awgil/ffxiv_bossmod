@@ -89,13 +89,13 @@ class RemedyBomb(BossModule module) : Components.Adds(module, (uint)OID.RemedyBo
 
     private Actor? NearestGrey(Actor remedy) => _greys.Where(g => g.IsTargetable && !g.IsDead).MinBy(g => (g.Position - remedy.Position).LengthSq());
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.RemedyBomb)
             _explosions[source.InstanceID] = WorldState.FutureTime(5.1f);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.RemedyBomb)
             _explosions.Remove(source.InstanceID);

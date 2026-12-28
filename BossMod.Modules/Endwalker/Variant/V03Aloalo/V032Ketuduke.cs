@@ -131,7 +131,7 @@ class WaterIII(BossModule module) : Components.GenericAOEs(module, AID.WaterIII)
             _casters.RemoveAll(c => c == caster);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID is not (TetherID.WaterIIIGood or TetherID.WaterIIIStretch))
             return;
@@ -142,7 +142,7 @@ class WaterIII(BossModule module) : Components.GenericAOEs(module, AID.WaterIII)
         _tethers.Add((source, target, (TetherID)tether.ID == TetherID.WaterIIIGood));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if ((OID)source.OID == OID.SummonedApa)
             _tethers.RemoveAll(t => t.Apa == source);
@@ -205,7 +205,7 @@ class SpringCrystals(BossModule module) : Components.GenericAOEs(module)
         _aoes.Add((actor.InstanceID, new(shape, actor.Position, actor.Rotation, WorldState.FutureTime(15))));
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID != SID.Bubble)
             return;
@@ -498,7 +498,7 @@ class HundredLashings(BossModule module) : Components.GenericAOEs(module)
         _aoes.Add((caster, new(_shape, caster.Position, spell.Rotation, Module.CastFinishAt(spell)), bubbled));
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID != SID.Bubble || (OID)actor.OID != OID.AloaloZaratan)
             return;

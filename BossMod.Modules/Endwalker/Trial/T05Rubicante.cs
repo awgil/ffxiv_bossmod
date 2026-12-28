@@ -92,7 +92,7 @@ class OrdealOfPurgation(BossModule module) : Components.GenericAOEs(module, AID.
             yield return AOEFromDirection(_dirInnerExtra);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID != SID.Pattern)
             return;

@@ -267,7 +267,7 @@ class DarkAndLight(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         var side = (SID)status.ID switch
         {

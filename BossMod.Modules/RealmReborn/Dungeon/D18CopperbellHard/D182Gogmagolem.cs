@@ -89,7 +89,7 @@ class WaymakerBomb(BossModule module) : Components.GenericAOEs(module, AID.Burst
     private bool Runner(Actor actor, WPos at)
         => actor.Role != Role.Healer && Raid.WithoutSlot().Where(p => p.Role != Role.Healer).MinBy(p => (p.Position - at).LengthSq()) == actor;
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Carrying && actor.Type == ActorType.Player)
         {

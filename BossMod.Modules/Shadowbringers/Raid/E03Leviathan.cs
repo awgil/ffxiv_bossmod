@@ -171,7 +171,7 @@ class SpinningDive(BossModule module) : Components.StandardAOEs(module, AID.Spin
 class DrenchingPulseSpread(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.DrenchingPulseSpread, AID.FreakWave, 5f, 7f);
 class CrashingPulseStack(BossModule module) : Components.StackWithIcon(module, (uint)IconID.CrashingPulseStack, AID.KillerWave, 5f, 7f, 4) //same icon and radius as SmotheringWaters. icon appears ~4 seconds before effect.
 {
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         base.OnStatusLose(actor, status);
         if (status.ID == (uint)SID.SmotheringWaters)
@@ -193,7 +193,7 @@ class TsunamiDonut(BossModule module) : Components.GenericBaitAway(module)
 {
     public static readonly AOEShape Donut = new AOEShapeDonut(5, 10);
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {
@@ -234,12 +234,12 @@ class SurgingWaters(BossModule module) : Components.Knockback(module)
 
     public override IEnumerable<Source> Sources(int slot, Actor actor) => _sources.Select(s => new Source(s.Source.Position, 12, s.Activation)); //TODO: verify knockback distance
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.SurgingWaters)
             _sources.Add((actor, status.ExpireAt));
     }
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.SurgingWaters)
             _sources.RemoveAll(s => s.Source == actor);
@@ -273,7 +273,7 @@ class TsunamiStackSpread(BossModule module) : Components.GenericStackSpread(modu
 
     public void AddStack(Actor target, DateTime activation = default, BitMask forbiddenPlayers = default) => Stacks.Add(new(target, StackRadius, MinStackSize, MaxStackSize, activation, forbiddenPlayers));
     public void AddSpread(Actor target, DateTime activation = default) => Spreads.Add(new(target, SpreadRadius, activation));
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {
@@ -285,7 +285,7 @@ class TsunamiStackSpread(BossModule module) : Components.GenericStackSpread(modu
                 break;
         }
     }
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {

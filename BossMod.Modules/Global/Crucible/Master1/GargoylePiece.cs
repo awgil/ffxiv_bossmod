@@ -124,7 +124,7 @@ class SweepingEviscerationTether(BossModule module) : BossComponent(module)
             _disabled = false;
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (!_disabled && (TetherID)tether.ID is TetherID._Gen_Tether_chn_arrow01f or TetherID._Gen_Tether_chn_dark001f)
             _target = WorldState.Actors.Find(tether.Target);
@@ -172,25 +172,25 @@ class MaladyOrb(BossModule module) : BossComponent(module)
     int _stacks;
     readonly List<Actor> _orbs = [];
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID._Gen_GrowingDread)
             _stacks = status.Extra;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID._Gen_GrowingDread)
             _stacks = 0;
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID._Gen_Tether_chn_magic_supply_01y2)
             _orbs.Add(source);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID._Gen_Tether_chn_magic_supply_01y2)
             _orbs.Remove(source);

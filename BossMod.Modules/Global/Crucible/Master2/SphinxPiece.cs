@@ -80,7 +80,7 @@ class Assignment(BossModule module) : BossComponent(module)
 
     readonly List<(Ass, DateTime)> _assignments = [];
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         Ass? a = (SID)status.ID switch
         {
@@ -98,7 +98,7 @@ class Assignment(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         Ass? a = (SID)status.ID switch
         {
@@ -206,7 +206,7 @@ class BeastShuffle(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID._Gen_Transfiguration)
             _targetID = 0;

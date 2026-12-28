@@ -160,7 +160,7 @@ class Superchain(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         AOEShape? shape = (TetherID)tether.ID switch
         {
@@ -254,7 +254,7 @@ class UnnaturalEnchainment(BossModule module) : Components.GenericAOEs(module, A
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.UnnaturalEnchainment)
             _aoes.Add(new(_shape, source.Position, default, WorldState.FutureTime(8.2f)));

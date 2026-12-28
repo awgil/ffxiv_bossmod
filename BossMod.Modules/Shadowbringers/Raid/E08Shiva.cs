@@ -311,7 +311,7 @@ class LuminousRush(BossModule module) : BossComponent(module)
 {
     private readonly List<(Actor Source, Actor Target)> _tethers = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID != (uint)TetherID.Luminous || source.OID != (uint)OID.LuminousAether)
             return;
@@ -320,7 +320,7 @@ class LuminousRush(BossModule module) : BossComponent(module)
             _tethers.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Luminous)
             _tethers.RemoveAll(t => t.Source == source);

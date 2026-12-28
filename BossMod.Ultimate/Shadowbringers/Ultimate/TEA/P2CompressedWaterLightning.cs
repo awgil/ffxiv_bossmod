@@ -40,7 +40,7 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
             TornadoSpawnPending = false;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {

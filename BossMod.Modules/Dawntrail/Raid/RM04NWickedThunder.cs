@@ -245,7 +245,7 @@ class WickedCannon(BossModule module) : Components.GenericAOEs(module)
         };
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.WickedCannon && _aoes.Count + NumCasts < _delays.Length)
             _aoes.Add(new(_shape, actor.Position, status.Extra == 0x2D3 ? 180.Degrees() : default, WorldState.FutureTime(_delays[_aoes.Count + NumCasts])));

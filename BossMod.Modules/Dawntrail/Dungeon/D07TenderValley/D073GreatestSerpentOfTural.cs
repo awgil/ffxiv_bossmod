@@ -123,13 +123,13 @@ class GreatestLabyrinth(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.GreatestCurse && Raid.TryFindSlot(actor, out var slot))
             _cursed.Set(slot);
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.GreatestCurse && Raid.TryFindSlot(actor, out var slot))
         {

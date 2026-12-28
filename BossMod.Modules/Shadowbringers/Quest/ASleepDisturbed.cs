@@ -46,7 +46,7 @@ class MarrowOfFlame(BossModule module) : Components.SpreadFromCastTargets(module
 class GraceOfCalamity(BossModule module) : Components.StackWithCastTargets(module, AID.TheGraceOfCalamity, 6);
 class BurningBeam(BossModule module, uint tetherID) : Components.BaitAwayTethers(module, new AOEShapeRect(40, 2), tetherID)
 {
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == TID && (OID)source.OID == OID.ThornHuaca
             && WorldState.Actors.Find(tether.Target) is { } target && (OID)target.OID is OID.Uimet or OID.Cymet or OID.Almet or OID.Yshtola)
@@ -55,7 +55,7 @@ class BurningBeam(BossModule module, uint tetherID) : Components.BaitAwayTethers
             base.OnTethered(source, tether);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         var targetID = tether.Target;
         if (tether.ID != TID || CurrentBaits.RemoveAll(b => b.Source == source && b.Target.InstanceID == targetID || b.Target == source && b.Source.InstanceID == targetID) == 0)

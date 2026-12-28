@@ -463,13 +463,13 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         return null;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (CurrentState == State.NisiAssign && status.ID == (uint)SID.FinalDecreeNisiAlpha)
             CurrentState++;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.DirectionalInvincibility && CurrentState == State.Shield)
             CurrentState++;

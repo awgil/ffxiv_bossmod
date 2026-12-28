@@ -115,7 +115,7 @@ class TimedCleaves(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID is SID.Anthropomorph or SID.Chiromorph or SID.Anemomorph)
             _last.Clear();
@@ -250,7 +250,7 @@ class Drainage(BossModule module) : Components.GenericBaitAway(module, AID.Drain
             CurrentBaits.Add(new(Module.PrimaryActor, _holder, _circle, _activation));
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Drainage)
         {
@@ -343,7 +343,7 @@ class Ferrofluid(BossModule module) : BossComponent(module)
         return best;
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Ferrofluid && WorldState.Actors.Find(tether.Target) is { } target)
             _pairs.Add((source, target, BestAxis(source, target)));

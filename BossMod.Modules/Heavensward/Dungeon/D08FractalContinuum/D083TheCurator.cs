@@ -199,7 +199,7 @@ class AetherochemicalMine(BossModule module) : Components.GenericAOEs(module)
 
 class AetherochemicalBomb(BossModule module) : Components.GenericStackSpread(module)
 {
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.AetherochemicalBomb)
         {
@@ -207,7 +207,7 @@ class AetherochemicalBomb(BossModule module) : Components.GenericStackSpread(mod
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.AetherochemicalBomb)
         {

@@ -278,13 +278,13 @@ class TrespassersPyre(BossModule module) : Components.GenericAOEs(module)
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.MechanicStatus && status.Extra == 0x1C1)
             _aoes.Add(new(new AOEShapeRect(100, 1), actor.Position, actor.Rotation, WorldState.FutureTime(7.7f)));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.MechanicStatus && status.Extra == 0x1F3)
             _aoes.Clear();
@@ -297,7 +297,7 @@ class InfernGale(BossModule module) : Components.Knockback(module, AID.InfernGal
 
     public override IEnumerable<Source> Sources(int slot, Actor actor) => Utils.ZeroOrOne(_source);
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         base.OnStatusGain(actor, status);
         if ((SID)status.ID == SID.MechanicStatus && status.Extra == 0x1CA)
@@ -318,7 +318,7 @@ class InfernWellAOE(BossModule module) : Components.GenericAOEs(module, AID.Infe
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => Utils.ZeroOrOne(AOE);
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.MechanicStatus && status.Extra == 0x1CB)
             AOE = new(new AOEShapeCircle(8), actor.Position, default, WorldState.FutureTime(9.1f));
@@ -350,7 +350,7 @@ class InfernWellPull(BossModule module) : Components.Knockback(module, AID.Infer
             hints.AddForbiddenZone(ShapeDistance.Circle(s.Origin, 23), s.Activation);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         base.OnStatusGain(actor, status);
         if ((SID)status.ID == SID.MechanicStatus && status.Extra == 0x1CB)

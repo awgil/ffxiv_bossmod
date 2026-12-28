@@ -196,7 +196,7 @@ class P1SpinyShield : BossComponent
             NumFrictions++;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         // don't do anything for StatusGain triggered on OT when component activates
         if (NumFrictions == 0)

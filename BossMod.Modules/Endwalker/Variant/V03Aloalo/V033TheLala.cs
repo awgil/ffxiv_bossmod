@@ -205,7 +205,7 @@ class Analysis(BossModule module) : BossComponent(module)
 {
     public Angle[] SafeDir = new Angle[PartyState.MaxPartySize];
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         Angle? offset = (SID)status.ID switch
         {
@@ -253,7 +253,7 @@ class TargetedLight(BossModule module) : Components.GenericGaze(module, default,
         base.AddHints(slot, actor, hints);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         var count = (SID)status.ID switch
         {
@@ -399,7 +399,7 @@ class CalculatedTrajectory : Components.GenericForcedMarch
             _armed = true;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (!_armed)
             return;
@@ -423,7 +423,7 @@ class CalculatedTrajectory : Components.GenericForcedMarch
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.ForcedMarch)
         {

@@ -141,7 +141,7 @@ class Souls(BossModule module) : BossComponent(module)
 
     private IEnumerable<Actor> Frozen => Raid.WithoutSlot().Where(p => p.FindStatus(SID.DeepFreeze) != null);
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         var kind = (TetherID)tether.ID;
         if (kind is TetherID.SmolderingSoul or TetherID.ShudderingSoul or TetherID.ShiveringSoul && WorldState.Actors.Find(tether.Target) is { } target)
@@ -152,7 +152,7 @@ class Souls(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether) => _souls.RemoveAll(s => s.Soul == source);
+    public override void OnUntethered(Actor source, ActorTetherInfo tether) => _souls.RemoveAll(s => s.Soul == source);
 
     public override void Update() => _souls.RemoveAll(s => s.Soul.IsDestroyed || s.Soul.IsDead);
 

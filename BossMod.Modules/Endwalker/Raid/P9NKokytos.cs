@@ -136,13 +136,13 @@ class GluttonousRampageTethers(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID is (uint)TetherID.RampageStretched or (uint)TetherID.RampageTooClose)
             _tethers[source.InstanceID] = (source, tether.ID == (uint)TetherID.RampageStretched);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID is (uint)TetherID.RampageStretched or (uint)TetherID.RampageTooClose && _tethers.TryGetValue(source.InstanceID, out var t) && t.stretched == (tether.ID == (uint)TetherID.RampageStretched))
             _tethers.Remove(source.InstanceID);

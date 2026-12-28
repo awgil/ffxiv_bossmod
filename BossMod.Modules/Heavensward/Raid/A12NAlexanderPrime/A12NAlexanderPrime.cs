@@ -185,7 +185,7 @@ class Communion : Components.BaitAwayTethers
         base.AddHints(slot, actor, hints);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         base.OnTethered(source, tether);
         if (tether.ID == TID)

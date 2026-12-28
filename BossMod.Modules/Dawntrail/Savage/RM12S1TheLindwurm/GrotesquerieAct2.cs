@@ -47,7 +47,7 @@ class Act2Assignments(BossModule module) : BossComponent(module)
         return Array.FindIndex(Assignments, s => s.Order == a.Order && s.Letter != a.Letter);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         var letter = (SID)status.ID switch
         {
@@ -175,7 +175,7 @@ class RoilingMass(BossModule module) : Components.GenericTowers(module, AID.Roil
 
 class Act2DramaticLysis(BossModule module) : Components.GenericStackSpread(module)
 {
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Cell)
         {
@@ -185,7 +185,7 @@ class Act2DramaticLysis(BossModule module) : Components.GenericStackSpread(modul
         }
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Cell)
         {
@@ -202,7 +202,7 @@ class Act2CellChains(BossModule module) : Components.Chains(module, (uint)Tether
 
     public int NumChains;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID is SID.BondsA or SID.BondsB && Raid.TryFindSlot(actor, out var slot))
         {
@@ -210,7 +210,7 @@ class Act2CellChains(BossModule module) : Components.Chains(module, (uint)Tether
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         base.OnTethered(source, tether);
 

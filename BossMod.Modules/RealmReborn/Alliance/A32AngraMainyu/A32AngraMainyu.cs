@@ -309,13 +309,13 @@ class DoomPads(BossModule module) : BossComponent(module)
             _activePlatform = actor;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Doom)
             _dooms.Set(Raid.FindSlot(actor.InstanceID));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Doom)
             _dooms.Clear(Raid.FindSlot(actor.InstanceID));

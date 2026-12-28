@@ -116,7 +116,7 @@ class P2Shapes : Components.CastCounterMulti
 
     // LPDU only changes some odd set spots, everything else is shared with KroxyRinon
     bool LPDU => _config.P2ForsakenStrategy == UMADConfig.P2ForsakenStrategyType.LPDU;
-    
+
     // LPDU spots (estimated from its raidplan) as offsets from the tower centre: x = towards the right tower, z = away from the boss
     WPos TowerSpot(WDir dirToTowers, Angle tower, float x, float z) => Arena.Center + dirToTowers.Rotate(tower) * 8 + dirToTowers.Rotate(90.Degrees()) * x + dirToTowers * z;
 
@@ -217,7 +217,7 @@ class P2Shapes : Components.CastCounterMulti
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.SpellsTrouble && Raid.TryFindSlot(actor, out var slot))
         {

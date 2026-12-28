@@ -112,7 +112,7 @@ class Exoterikos(BossModule module) : Components.GenericAOEs(module)
                 yield return new(shape, source.Position, source.Rotation, activation);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (source == Module.PrimaryActor && (TetherID)tether.ID is TetherID.Triangle or TetherID.Square
             && WorldState.Actors.Find(tether.Target) is { } sigil && Shape(sigil) != null)

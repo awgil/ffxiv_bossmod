@@ -113,13 +113,13 @@ class DimensionalCompression(BossModule module) : BossComponent(module)
 
     private IEnumerable<Actor> GrowingAdds => Module.Enemies(OID.Kichiknebik).Concat(Module.Enemies(OID.KumKum)).Where(a => !a.IsDead && a.FindStatus(SID.Minimum) == null);
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.DimensionalCompression && !_orbs.Contains(source))
             _orbs.Add(source);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.DimensionalCompression)
             _orbs.Remove(source);

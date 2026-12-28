@@ -76,13 +76,13 @@ class GuidedMissiles(BossModule module) : Components.GenericAOEs(module, AID.Iro
             hints.Add("Kite the missile!", false);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.GuidedMissile)
             _targets[source.InstanceID] = tether.Target;
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.GuidedMissile)
             _targets.Remove(source.InstanceID);

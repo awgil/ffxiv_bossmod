@@ -116,13 +116,13 @@ class HandOfTime(BossModule module) : BossComponent(module)
 
     readonly List<(Actor Nail, Actor Player)> Tethers = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Nail && WorldState.Actors.Find(tether.Target) is { } target)
             Tethers.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.FireSlow)
             Tethers.RemoveAll(t => t.Nail == source);
@@ -196,13 +196,13 @@ class Gigas(BossModule module) : Components.Adds(module, (uint)OID.Gigas)
             Arena.AddLineWithShadow(f.Position, t.Position, ArenaColor.Danger);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.GigasGigas && WorldState.Actors.Find(tether.Target) is { } target)
             _tethered.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         var tt = tether.Target;
         if ((TetherID)tether.ID == TetherID.GigasGigas)

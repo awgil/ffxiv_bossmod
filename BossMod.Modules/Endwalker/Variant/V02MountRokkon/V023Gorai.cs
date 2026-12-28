@@ -203,7 +203,7 @@ class Thundercall(BossModule module) : Components.GenericAOEs(module)
             _aoes.Add(new(new AOEShapeCircle(18), actor.Position, default, WorldState.FutureTime(10.8f)));
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.SmallOrb && (OID)actor.OID == OID.BallOfLevin)
             foreach (var orb in Module.Enemies(OID.BallOfLevin))

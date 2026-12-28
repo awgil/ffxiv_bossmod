@@ -39,7 +39,7 @@ class Coronation(BossModule module) : Components.GenericAOEs(module, AID.Ruthles
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID is TetherID.CoronationL or TetherID.CoronationR)
         {

@@ -58,13 +58,13 @@ class Prey(BossModule module) : BossComponent(module)
     private IEnumerable<Actor> FreeMobs => _screamers.Concat(_spiders).Where(m => !m.IsDead && !IsAlreadyTargeted(m));
     private Actor? BestMob(Actor actor) => FreeMobs.MinBy(m => (m.Position - actor.Position).Length() + ((OID)m.OID == OID.Spider ? 12 : 0));
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Targeting)
             _tethers[source.InstanceID] = tether.Target;
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Targeting)
             _tethers.Remove(source.InstanceID);

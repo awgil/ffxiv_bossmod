@@ -114,7 +114,7 @@ class ToxicCloud(BossModule module) : Components.GenericAOEs(module, AID.Dissipa
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID != (uint)TetherID.ToxicSquama)
             return;

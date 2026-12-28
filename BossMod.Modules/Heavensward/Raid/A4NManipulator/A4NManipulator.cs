@@ -92,7 +92,7 @@ class Carnage(BossModule module) : Components.BaitAwayTethers(module, new AOESha
     private readonly Dictionary<ulong, Actor> _first = [];
     private DateTime _activation;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == TID && CurrentBaits.Count == 0)
             _activation = WorldState.FutureTime(5.3f);

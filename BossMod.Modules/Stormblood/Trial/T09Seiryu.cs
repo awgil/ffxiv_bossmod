@@ -143,7 +143,7 @@ class Sigils(BossModule module) : Components.GenericAOEs(module)
 
 class ShikiTether(BossModule module, OID oid, AOEShape shape, AID aid, float delay) : Components.BaitAwayTethers(module, shape, (uint)TetherID.Shiki, aid)
 {
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (source.OID == (uint)oid && tether.ID == TID && WorldState.Actors.Find(tether.Target) is { } target)
             CurrentBaits.Add(new(source, target, Shape, WorldState.FutureTime(delay)));

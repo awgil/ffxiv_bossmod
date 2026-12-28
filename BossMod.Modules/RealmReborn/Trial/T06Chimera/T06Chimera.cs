@@ -83,7 +83,7 @@ class ChargedBreath(BossModule module) : Components.GenericAOEs(module)
             hints.Add($"{_kind} charged: instant frontal soon");
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (actor != Module.PrimaryActor)
             return;

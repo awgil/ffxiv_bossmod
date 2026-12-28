@@ -31,13 +31,13 @@ class MarkOfDeath(BossModule module) : BossComponent(module)
 {
     private BitMask _marked;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Prey)
             _marked.Set(Raid.FindSlot(actor.InstanceID));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Prey)
             _marked.Clear(Raid.FindSlot(actor.InstanceID));

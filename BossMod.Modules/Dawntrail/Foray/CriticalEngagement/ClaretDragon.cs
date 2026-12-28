@@ -106,13 +106,13 @@ class AetherialWard(BossModule module) : Components.DirectionalParry(module, (ui
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.DirectionalInvincibility)
             _actorStates[actor.InstanceID] = (int)_activeSides;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.DirectionalInvincibility)
         {

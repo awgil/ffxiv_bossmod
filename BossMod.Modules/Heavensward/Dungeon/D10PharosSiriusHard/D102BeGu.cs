@@ -160,13 +160,13 @@ class Plumes(BossModule module) : BossComponent(module)
             _plugged.Add(actor.InstanceID);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.CorruptedGel)
             _tethers[source.InstanceID] = tether.Target;
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.CorruptedGel)
             _tethers.Remove(source.InstanceID);

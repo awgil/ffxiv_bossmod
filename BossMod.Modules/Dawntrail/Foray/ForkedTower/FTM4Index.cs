@@ -131,7 +131,7 @@ class ElementaryEvocation(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         var element = (TetherID)tether.ID switch
         {
@@ -273,7 +273,7 @@ class Predict(BossModule module) : Components.GenericAOEs(module)
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _predicted.Values.Where(p => p.Shape != null && p.Destination != null).Select(p => new AOEInstance(p.Shape!, p.Destination!.Position, p.Destination!.Rotation, p.Activation));
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((OID)actor.OID == OID.ForetoldPhenomenon && (SID)status.ID == SID.Unk2552)
         {
@@ -288,7 +288,7 @@ class Predict(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Foretold)
         {
