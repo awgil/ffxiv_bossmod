@@ -1,5 +1,6 @@
 ﻿using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility;
 
 namespace BossMod;
 
@@ -40,8 +41,12 @@ public sealed class MiniArena(BossModuleConfig config, WPos center, ArenaBounds 
         }
     } = bounds;
 
-    public float ScreenHalfSize => 150 * Config.EffectiveArenaScale;
-    public float ScreenMarginSize => 20 * Config.EffectiveArenaScale;
+    // replaces the configured radar scale, e.g. for the replay viewer's own arena scale
+    public float? ScaleOverride;
+    public float EffectiveScale => ScaleOverride is { } scale ? ImGuiHelpers.GlobalScale * scale : Config.EffectiveArenaScale;
+
+    public float ScreenHalfSize => 150 * EffectiveScale;
+    public float ScreenMarginSize => 20 * EffectiveScale;
 
     // these are set at the beginning of each draw
     public Vector2 ScreenCenter { get; private set; }

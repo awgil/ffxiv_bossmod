@@ -290,8 +290,13 @@ public abstract class BossModule : IDisposable
         }
 
         foreach (var comp in _components)
+        {
+            hints.ZoneSource = comp.GetType().Name;
             comp.AddAIHints(slot, actor, assignment, hints);
+        }
+        hints.ZoneSource = GetType().Name;
         CalculateModuleAIHints(slot, actor, assignment, hints);
+        hints.ZoneSource = null;
 
         if (!WindowConfig.AllowAutomaticActions)
             hints.ActionsToExecute.Clear();
@@ -458,7 +463,7 @@ public abstract class BossModule : IDisposable
             {
                 var wrap = tex.GetWrapOrEmpty();
                 var pos = Arena.WorldPositionToScreenPosition(actor.Position);
-                var scale = WindowConfig.EffectiveArenaScale * 24;
+                var scale = Arena.EffectiveScale * 24;
 
                 ImGui.GetWindowDrawList().AddImage(wrap.Handle, pos - new Vector2(scale), pos);
             }
