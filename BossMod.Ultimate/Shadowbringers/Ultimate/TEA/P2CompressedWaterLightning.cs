@@ -6,6 +6,9 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
     private BitMask _forbiddenWater;
     private BitMask _forbiddenLighting;
 
+    private DateTime[] _waterVuln = new DateTime[PartyState.MaxPartySize];
+    private DateTime[] _lightningVuln = new DateTime[PartyState.MaxPartySize];
+
     public Actor? WaterTarget { get; private set; }
     public Actor? LightningTarget { get; private set; }
 
@@ -41,6 +44,12 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
     {
         switch ((SID)status.ID)
         {
+            case SID.WaterResistanceDownP2:
+                SetSlot(_waterVuln, actor, status.ExpireAt);
+                break;
+            case SID.LightningResistanceDownP2:
+                SetSlot(_lightningVuln, actor, status.ExpireAt);
+                break;
             case SID.CompressedWater:
                 WaterTarget = actor;
                 Stacks.Add(new(actor, 8, 3, 6, status.ExpireAt, _forbiddenWater));

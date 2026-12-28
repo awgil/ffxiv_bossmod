@@ -139,7 +139,6 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
     }
 }
 
-// near crystals cast tetrashatter about 5.1s after they spawn
 class P3Tetrashatter(BossModule module) : Components.GenericAOEs(module)
 {
     readonly List<AOEInstance> _sources = [];

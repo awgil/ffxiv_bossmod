@@ -74,6 +74,13 @@ public class BossComponent(BossModule module)
     protected PartyState Raid => Module.Raid;
     protected void ReportError(string message) => Module.ReportError(this, message);
 
+    protected void SetSlot<T>(T[] values, Actor actor, T toSet) => SetSlot(values, actor.InstanceID, toSet);
+    protected void SetSlot<T>(T[] values, ulong instanceID, T toSet)
+    {
+        if (Raid.TryFindSlot(instanceID, out var slot))
+            values[slot] = toSet;
+    }
+
     // utility to try to determine who has the highest enmity in the party
     // this is useful for a lot of savage mechanics, but we only get this information if the player is currently targeting the relevant enemy (:/), so we allow fallback behavior of returning players in order tank -> dps -> healer -> (other)
     public IEnumerable<(int, Actor)> RaidWithSlotByEnmity(Actor primaryTarget, bool allowGuessing = true)
