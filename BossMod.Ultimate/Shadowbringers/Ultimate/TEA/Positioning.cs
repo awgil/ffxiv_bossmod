@@ -61,6 +61,34 @@ class P2BossPositioning(BossModule module) : BossComponent(module)
     }
 }
 
+class P34BossPositioning : BossComponent
+{
+    public WPos? DesiredPosition;
+    public Angle? DesiredRotation;
+
+    public P34BossPositioning(BossModule module) : base(module)
+    {
+        KeepOnPhaseChange = true;
+        DesiredPosition = module.Arena.Center;
+        DesiredRotation = 180.Degrees();
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (hints.FindEnemy(((TEA)Module).AlexPrime()) is { } p3)
+        {
+            p3.DesiredPosition = DesiredPosition;
+            p3.DesiredRotation = DesiredRotation;
+        }
+
+        if (hints.FindEnemy(((TEA)Module).PerfectAlex()) is { } p4)
+        {
+            p4.DesiredPosition = DesiredPosition;
+            p4.DesiredRotation = DesiredRotation;
+        }
+    }
+}
+
 class PartyPositioning : BossComponent
 {
     public PartyPositioning(BossModule module) : base(module)

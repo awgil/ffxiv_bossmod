@@ -94,6 +94,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         if (CurrentState >= State.BlasterBait)
         {
             var myPartner = Nisi?.PassPartnerSlot(slot) ?? -1;
+            var passNeeded = Nisi?.PassesPending == true;
 
             if (GetNextDestination(slot, actor, out var myPrio) is { } dest)
             {
@@ -102,9 +103,16 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 else
                     hints.AddDestinationGoal(dest, actor.Position, 5);
 
-                // ranged must move in a straight line to their destination post-lineup
-                if (CurrentState == State.Water3 && assignment.GetRole() is Role.Ranged or Role.Healer)
-                    hints.AddForbiddenZone(ShapeDistance.Rect(actor.Position, dest, 0).Grow(1).Inverted());
+                // extra work to make sure paths don't cross during water 3 lineup
+                if (CurrentState == State.Water3)
+                {
+                    var forceStraightLine = passNeeded
+                        ? assignment.GetRole() is Role.Ranged or Role.Melee
+                        : assignment.GetRole() is Role.Ranged or Role.Healer;
+
+                    if (forceStraightLine)
+                        hints.AddForbiddenZone(ShapeDistance.Rect(actor.Position, dest, 0).Grow(1).Inverted());
+                }
             }
 
             foreach (var (pSlot, pActor) in Raid.WithSlot().Exclude(actor))
@@ -120,10 +128,6 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                     hints.AddForbiddenZone(ShapeDistance.Rect(pActor.Position, dest2, 0).Grow(1));
             }
         }
-
-        // melees can't be allowed to run through mid post-lineup, accidental pass is too likely
-        if (CurrentState == State.Water3 && Module.FindComponent<P2Nisi>() is { PassesPending: false } && assignment is Assignment.M1 or Assignment.M2)
-            hints.AddForbiddenZone(ShapeDistance.Cone(new(101, 91), 100, 10.Degrees(), 10.Degrees()));
     }
 
     public WPos? GetNextDestination(int slot, Actor actor, out int movementPriority)
@@ -324,6 +328,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             switch (assignment)
             {
                 case Assignment.MT:
+                    movementPriority = -3;
                     return new(100, 90);
                 case Assignment.M1:
                     return new(96, 99);
@@ -383,10 +388,10 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
                     return new(100, 101);
                 case Assignment.M1:
-                    movementPriority = 2;
+                    movementPriority = 1;
                     return new(93, 95);
                 case Assignment.M2:
-                    movementPriority = 1;
+                    movementPriority = 2;
                     return new(96, 95);
                 case Assignment.R1:
                     movementPriority = 1;
@@ -405,6 +410,9 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             if (partner >= 0)
             {
                 var isLightning = actor.FindStatus(SID.CompressedLightning) != null || Raid[partner]?.FindStatus(SID.CompressedLightning) != null;
+
+                if (assignment is Assignment.M2 or Assignment.R2)
+                    movementPriority = 1;
 
                 var partnerAssignment = AssignmentsPerSlot[partner];
 

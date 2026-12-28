@@ -28,6 +28,8 @@ class TEAStates : StateMachineBuilder
                 return !bj.IsTargetable && !cc.IsTargetable && (bj.HPRatio < 1 || cc.HPRatio < 1);
             };
         SimplePhase(2, Phase3AlexanderPrime, "P3: Alex Prime")
+            .ActivateOnEnter<P34BossPositioning>()
+            .ActivateOnEnter<P3AlexPrimeAI>()
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () => _module.AlexPrime() is { HPMP.CurHP: 1, CastInfo: null };
         SimplePhase(3, Phase4PerfectAlexander, "P4: Perfect Alex")
@@ -405,12 +407,12 @@ class TEAStates : StateMachineBuilder
 
     private void P3TemporalStasis(uint id, float delay)
     {
-        ActorTargetable(id, _module.AlexPrime, false, delay)
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+        ActorTargetable(id, _module.AlexPrime, false, delay);
         ActorCast(id + 0x10, _module.AlexPrime, AID.TemporalStasis, 7.5f, 8, true)
             .ActivateOnEnter<P3TemporalStasis>();
         ComponentCondition<P3TemporalStasis>(id + 0x20, 1.2f, comp => comp.Frozen, "Temporal stasis");
         ComponentCondition<P3TemporalStasis>(id + 0x30, 6.4f, comp => comp.NumCasts >= 2)
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (_module.Arena.Center, _module.AlexPrime()!.HitboxRadius + 3))
             .DeactivateOnExit<P3TemporalStasis>();
         ActorTargetable(id + 0x40, _module.AlexPrime, true, 3.7f, "Boss appears")
             .SetHint(StateMachine.StateHint.DowntimeEnd);
@@ -436,9 +438,11 @@ class TEAStates : StateMachineBuilder
     {
         ActorCast(id, _module.AlexPrime, AID.InceptionFormation, delay, 4, true);
         ActorTargetable(id + 0x10, _module.AlexPrime, false, 3.1f, "Inception formation")
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+            .SetHint(StateMachine.StateHint.DowntimeStart)
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null);
         ComponentCondition<P3Inception1>(id + 0x20, 4.2f, comp => comp.AllSpheresSpawned)
             .ActivateOnEnter<P3Inception1>()
+            .ActivateOnEnter<P3Tetrashatter>()
             .ActivateOnEnter<P3Inception2>(); // note: activated early, since spheres potentially could be intercepted early, and we track their casts to start showing hints
         ActorCast(id + 0x30, _module.AlexPrime, AID.JudgmentCrystal, 4.2f, 3, true);
         // +0.7s: remaining 4 players get icon 96

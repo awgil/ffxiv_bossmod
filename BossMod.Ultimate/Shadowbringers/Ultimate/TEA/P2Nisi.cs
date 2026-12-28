@@ -14,8 +14,6 @@ class P2Nisi : BossComponent
     public readonly DateTime[] Expiration = new DateTime[PartyState.MaxPartySize];
     private readonly Nisi[] Expected = new Nisi[PartyState.MaxPartySize];
 
-    public bool PassRequired(int slot) => PassPartnerSlot(slot) >= 0;
-
     public P2Nisi(BossModule module) : base(module)
     {
         int[] firstMembersOfGroup = [-1, -1, -1, -1];

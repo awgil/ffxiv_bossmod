@@ -5,6 +5,8 @@ class P3Inception2 : Components.GenericBaitAway
 {
     private int _numAetheroplasmsDone;
     private BitMask _taken;
+    private DateTime _nextBait;
+    private readonly int[] _takeOrder = Utils.MakeArray(PartyState.MaxPartySize, -1);
 
     private static readonly AOEShapeCone _shape = new(100, 45.Degrees()); // TODO: verify angle
 
@@ -12,6 +14,17 @@ class P3Inception2 : Components.GenericBaitAway
     {
         // assume first two are baited by tanks
         ForbiddenPlayers = Raid.WithSlot(true).WhereActor(a => a.Role != Role.Tank).Mask();
+        _nextBait = WorldState.FutureTime(28.5f);
+
+        var assignments = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(Raid);
+
+        for (var i = 0; i < _takeOrder.Length; i++)
+            _takeOrder[i] = assignments[i] switch
+            {
+                PartyRolesConfig.Assignment.MT => 0,
+                PartyRolesConfig.Assignment.OT => 1,
+                _ => 2
+            };
     }
 
     public override void Update()
@@ -26,6 +39,35 @@ class P3Inception2 : Components.GenericBaitAway
         }
     }
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_numAetheroplasmsDone < 4)
+            return;
+
+        if (((TEA)Module).BruteJustice() is not { } bj || ((TEA)Module).AlexPrime() is not { } alex)
+            return;
+
+        Angle[] baitAngles = [
+            bj.DirectionTo(alex).MirrorZ().ToAngle(),
+            (Arena.Center - bj.Position).ToAngle(),
+            bj.AngleTo(alex)
+        ];
+
+        var order = _takeOrder[slot];
+        var baiterAngle = baitAngles.BoundSafeAt(NumCasts);
+        if (order == NumCasts)
+        {
+            var dest = bj.Position + baiterAngle.ToDirection() * 5;
+            hints.AddDestinationForced(dest, actor.Position, _nextBait);
+            hints.GoalZones.Add(AIHints.GoalProximity(dest, 15, 1)); // move close to bait spot while it's covered by tetrashatters
+        }
+        else
+        {
+            hints.AddForbiddenZone(ShapeDistance.Cone(bj.Position, 100, baiterAngle, 45.Degrees()), _nextBait);
+            hints.AddForbiddenZone(ShapeDistance.Circle(bj.Position, 6), _nextBait);
+        }
+    }
+
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         switch ((AID)spell.Action.ID)
@@ -35,6 +77,7 @@ class P3Inception2 : Components.GenericBaitAway
                 break;
             case AID.FlarethrowerP3:
                 ++NumCasts;
+                _nextBait = WorldState.FutureTime(2.2f);
                 foreach (var t in spell.Targets)
                 {
                     var slot = Raid.FindSlot(t.ID);
