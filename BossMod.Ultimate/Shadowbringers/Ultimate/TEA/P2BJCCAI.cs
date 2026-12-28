@@ -137,6 +137,10 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         if (Nisi == null)
             return null;
 
+        var myPartner = Nisi.PassPartnerSlot(slot);
+        if (myPartner < 0 && Nisi.PassesPending)
+            myPartner = Nisi.MatchingSlot(slot);
+
         var assignment = AssignmentsPerSlot[slot];
         var clockSpot = assignment switch
         {
@@ -177,7 +181,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
         if (CurrentState == State.Water1)
         {
-            if (Nisi.PassPartnerSlot(slot) >= 0 || Nisi.PassesPending)
+            if (myPartner >= 0)
                 return (180 + Nisi.PairNumber[slot] * 90).Degrees().ToDirection() * 4 + Arena.Center;
 
             if (Module.FindComponent<P2CompressedWaterLightning>() is { } stack)
@@ -186,39 +190,35 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 if (stack.WaterTarget == actor)
                     destOverride = new(86.25f, 100);
 
+                var lightningIsMelee = AssignmentsPerSlot[Raid.FindSlot(stack.LightningTarget?.InstanceID ?? 0)] is Assignment.M1 or Assignment.M2;
+
                 if (stack.LightningTarget == actor)
                 {
                     movementPriority = -2;
-                    return new(105, 89);
+                    return lightningIsMelee ? (BossPosition.DesiredBJ.Position ?? new(100, 96)) + 45.Degrees().ToDirection() * 4 : new(105, 89);
                 }
 
                 switch (assignment)
                 {
                     default: return null;
                     case Assignment.MT:
-                        movementPriority = 8;
-                        return new(100, 88);
+                        movementPriority = 5;
+                        return new(100, lightningIsMelee ? 92.5f : 88);
                     case Assignment.OT:
-                        movementPriority = 8;
+                        movementPriority = 5;
                         return new(100, 111);
-                    case Assignment.M1:
-                        movementPriority = 8;
-                        return new(96, 90);
-                    case Assignment.M2:
-                        movementPriority = 8;
-                        return new(100, 97);
                     case Assignment.R1:
-                        movementPriority = 6;
+                        movementPriority = 3;
                         return new(85.5f, 104);
                     case Assignment.R2:
                         movementPriority = 2;
                         return new(92, 103.5f);
                     case Assignment.H1:
-                        movementPriority = 7;
-                        return destOverride ?? new(91, 96);
+                        movementPriority = 4;
+                        return destOverride ?? new(85.5f, 96);
                     case Assignment.H2:
                         movementPriority = 1;
-                        return destOverride ?? new(93, 100);
+                        return destOverride ?? new(92, 96.5f);
                 }
             }
         }
@@ -304,7 +304,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
         if (CurrentState == State.Water2)
         {
-            if (Nisi.PassPartnerSlot(slot) >= 0)
+            if (myPartner >= 0)
             {
                 switch (Nisi.PairNumber[slot])
                 {
@@ -331,32 +331,28 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                     movementPriority = -3;
                     return new(100, 90);
                 case Assignment.M1:
+                    movementPriority = -2;
                     return new(96, 99);
                 case Assignment.M2:
+                    movementPriority = -1;
                     return new(100, 99);
                 case Assignment.R1:
-                    movementPriority = 5;
+                    movementPriority = 3;
                     return destOverride ?? new(116.5f, 95.5f);
                 case Assignment.R2:
                     movementPriority = 6;
                     return destOverride ?? new(113, 98);
                 case Assignment.H1:
+                    movementPriority = -2;
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                    {
-                        movementPriority = -2;
                         return new(103, 87.5f);
-                    }
 
-                    movementPriority = 3;
                     return destOverride ?? new(110.5f, 95);
                 case Assignment.H2:
+                    movementPriority = 5;
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                    {
-                        movementPriority = -2;
                         return new(103, 87.5f);
-                    }
 
-                    movementPriority = 4;
                     return destOverride ?? new(110.5f, 95);
             }
         }
@@ -404,17 +400,14 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
         if (CurrentState == State.Water3)
         {
-            var partner = Nisi.PassPartnerSlot(slot);
-            if (partner < 0 && Nisi.PassesPending)
-                partner = Nisi.MatchingSlot(slot);
-            if (partner >= 0)
+            if (myPartner >= 0)
             {
-                var isLightning = actor.FindStatus(SID.CompressedLightning) != null || Raid[partner]?.FindStatus(SID.CompressedLightning) != null;
+                var isLightning = actor.FindStatus(SID.CompressedLightning) != null || Raid[myPartner]?.FindStatus(SID.CompressedLightning) != null;
 
                 if (assignment is Assignment.M2 or Assignment.R2)
                     movementPriority = 1;
 
-                var partnerAssignment = AssignmentsPerSlot[partner];
+                var partnerAssignment = AssignmentsPerSlot[myPartner];
 
                 if (assignment == Assignment.MT || partnerAssignment == Assignment.MT)
                     return new(100, 93);
@@ -606,6 +599,9 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             case State.BlasterBait:
                 BossPosition.DesiredBJ = default;
                 BossPosition.DesiredCC = default;
+                break;
+            case State.Water1:
+                BossPosition.DesiredBJ.Position = new(100, 96);
                 break;
             case State.Water2:
                 PassForced = true;

@@ -907,9 +907,6 @@ class ReplayDetailsWindow : UIWindow
 
     private bool DrawPartyTable()
     {
-        if (!ImGui.CollapsingHeader("Party", ImGuiTreeNodeFlags.DefaultOpen))
-            return false;
-
         var resetPF = false;
         ImGui.BeginTable("party", 12, ImGuiTableFlags.Resizable, new(TableWidth(1425), 0));
         ImGui.TableSetupColumn("POV", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 25);
@@ -1012,9 +1009,6 @@ class ReplayDetailsWindow : UIWindow
 
     private void DrawAllActorsTable()
     {
-        if (!ImGui.CollapsingHeader("All actors"))
-            return;
-
         ImGui.BeginTable($"actors", 8, ImGuiTableFlags.Resizable, new(TableWidth(1100), 0));
         ImGui.TableSetupColumn("X", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
         ImGui.TableSetupColumn("Z", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90);
@@ -1036,8 +1030,6 @@ class ReplayDetailsWindow : UIWindow
 
     private void DrawAI()
     {
-        if (!ImGui.CollapsingHeader("AI hints"))
-            return;
         var player = Player.WorldState.Party[_povSlot];
         if (player == null)
             return;

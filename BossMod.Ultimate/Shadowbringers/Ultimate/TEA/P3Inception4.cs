@@ -68,19 +68,13 @@ class P3Inception4Hints(BossModule module) : BossComponent(module)
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (_safespots != null)
-        {
-            foreach (var spot in _safespots[pcSlot])
-                Arena.AddCircle(spot, 1, ArenaColor.Safe);
-        }
+        foreach (var spot in _safespots?.BoundSafeAt(pcSlot) ?? [])
+            Arena.AddCircle(spot, 1, ArenaColor.Safe);
     }
 
     public override void AddMovementHints(int slot, Actor actor, MovementHints movementHints)
     {
-        if (_safespots != null)
-        {
-            foreach (var spot in _safespots[slot])
-                movementHints.Add((actor.Position, spot, ArenaColor.Safe));
-        }
+        foreach (var spot in _safespots?.BoundSafeAt(slot) ?? [])
+            movementHints.Add((actor.Position, spot, ArenaColor.Safe));
     }
 }

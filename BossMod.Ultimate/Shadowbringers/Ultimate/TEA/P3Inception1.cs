@@ -36,8 +36,13 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
         if (_tetherSources[slot] is { IsDead: false })
             hints.AddDestinationForced(_assignedPositions[slot], actor.Position);
 
-        if (!CrystalsDone && _adHocCrystalPositions[slot] != default)
-            hints.AddDestinationForced(_adHocCrystalPositions[slot], actor.Position);
+        if (_adHocCrystalPositions[slot] != default)
+        {
+            if (CrystalsDone)
+                hints.AddForbiddenZone(ShapeDistance.Rect(new(100, 80), new(100, 120), 3).Inverted(), DateTime.MaxValue);
+            else
+                hints.AddDestinationForced(_adHocCrystalPositions[slot], actor.Position);
+        }
 
         if (hints.FindEnemy(((TEA)Module).TrueHeart()) is { } heart)
         {
@@ -138,17 +143,15 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
 class P3Tetrashatter(BossModule module) : Components.GenericAOEs(module)
 {
     readonly List<AOEInstance> _sources = [];
+    const float _falloffRadius = 15;
 
-    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _sources;
-
-    public override void OnActorCreated(Actor actor)
-    {
-        if ((OID)actor.OID == OID.JudgmentCrystal)
-            _sources.Add(new(new AOEShapeCircle(20), actor.Position, default, WorldState.FutureTime(5.1f)));
-    }
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _sources.Select(s => s with { Risky = actor.Role is not Role.Tank });
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
+        if ((AID)spell.Action.ID == AID.JudgmentCrystalAOE)
+            _sources.Add(new(new AOEShapeCircle(_falloffRadius), spell.TargetXZ, default, WorldState.FutureTime(5.8f)));
+
         if ((AID)spell.Action.ID is AID.Tetrashatter or AID.TetrashatterFail)
             _sources.RemoveAll(c => c.Origin.AlmostEqual(caster.Position, 1));
     }

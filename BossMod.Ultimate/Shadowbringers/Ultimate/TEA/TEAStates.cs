@@ -377,9 +377,9 @@ class TEAStates : StateMachineBuilder
 
     private void P2SuperJumpApocalypticRay(uint id, float delay)
     {
-        ActorCast(id, _module.BruteJustice, AID.SuperJump, delay, 3.9f)
+        ActorCastStart(id, _module.BruteJustice, AID.SuperJump, delay)
             .ActivateOnEnter<P2SuperJump>();
-        ComponentCondition<P2SuperJump>(id + 2, 0.4f, comp => comp.NumCasts > 0, "Jump")
+        ComponentCondition<P2SuperJump>(id + 2, 4.3f, comp => comp.NumCasts > 0, "Jump")
             .DeactivateOnExit<P2SuperJump>();
 
         ComponentCondition<P2ApocalypticRay>(id + 0x10, 2.3f, comp => comp.Source != null)
