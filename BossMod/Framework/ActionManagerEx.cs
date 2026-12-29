@@ -65,6 +65,8 @@ public sealed unsafe class ActionManagerEx(
     public ActionQueue.Entry AutoQueue { get; private set; }
     public bool MoveMightInterruptCast { get; private set; } // if true, moving now might cause cast interruption (for current or queued cast)
     private ActionID _refusedAutoAction; // auto-queued action whose last execution attempt was refused
+    private bool _executingAutoAction; // true while executing a non-manual action from the queue
+    private bool _lastActionAuto; // whether last requested action was non-manual
     private ActionManager* _inst;
     private readonly ManualActionQueueTweak _manualQueue = new(ws, hints);
     private readonly AnimationLockTweak _animLockTweak = new();
@@ -88,6 +90,8 @@ public sealed unsafe class ActionManagerEx(
     private HookAddress<InstanceContentCrucibleOfTheUnbroken.Delegates.UseItem> _useCrucibleItemHook;
     private HookAddress<ActionEffectHandler.Delegates.Receive> _processPacketActionEffectHook;
     private HookAddress<AutoAttackState.Delegates.SetImpl> _setAutoAttackStateHook;
+    private delegate RecastDetail* StartReplacementRecastDelegate(ActionManager* self, uint actionId, float total);
+    private HookAddress<StartReplacementRecastDelegate> _startReplacementRecastHook;
 
     private delegate void ExecuteCommandGTDelegate(uint commandId, Vector3* position, uint param1, uint param2, uint param3, uint param4);
     private ExecuteCommandGTDelegate _executeCommandGT;
@@ -111,6 +115,7 @@ public sealed unsafe class ActionManagerEx(
         _useCrucibleItemHook = new(InstanceContentCrucibleOfTheUnbroken.Addresses.UseItem, UseCrucibleItemDetour);
         _processPacketActionEffectHook = new(ActionEffectHandler.Addresses.Receive, ProcessPacketActionEffectDetour);
         _setAutoAttackStateHook = new(AutoAttackState.Addresses.SetImpl, SetAutoAttackStateDetour);
+        _startReplacementRecastHook = new("48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC 30 8B F2 0F 29 74 24 ?? 44 8B C2", StartReplacementRecastDetour);
 
         _executeCommandGT = HookAddress<ExecuteCommandGTDelegate>.FnPtr("E8 ?? ?? ?? ?? EB 3D 8B 93 ?? ?? ?? ??");
         _autoSelectTarget = HookAddress<AutoSelectTarget>.FnPtr("E8 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 48 3B C5");
@@ -120,6 +125,7 @@ public sealed unsafe class ActionManagerEx(
 
     public void Dispose()
     {
+        _startReplacementRecastHook.Dispose();
         _setAutoAttackStateHook.Dispose();
         _processPacketActionEffectHook.Dispose();
         _useCrucibleItemHook.Dispose();
@@ -505,7 +511,9 @@ public sealed unsafe class ActionManagerEx(
             {
                 // disable in-game auto rotation, to prevent fucking up with our logic
                 autoRotateConfig->Value.UInt = _smartRotationTweak.Enabled ? 0 : autoRotateOriginal;
+                _executingAutoAction = !AutoQueue.Manual;
                 var res = ExecuteAction(actionAdj, targetID, AutoQueue.TargetPos);
+                _executingAutoAction = false;
                 //Service.Log($"[AMEx] Auto-execute {AutoQueue.Source} action {AutoQueue.Action} (=> {actionAdj}) @ {targetID:X} {Utils.Vec3String(AutoQueue.TargetPos)} => {res}");
             }
             else if (_dismountTweak.IsMountPreventingAction(actionAdj))
@@ -829,6 +837,7 @@ public sealed unsafe class ActionManagerEx(
 
     private void HandleActionRequest(ActionID action, uint seq, ulong targetID, Vector3 targetPos, Angle prevRot, Angle currRot)
     {
+        _lastActionAuto = _executingAutoAction;
         _manualQueue.Pop(action);
         _animLockTweak.RecordRequest(seq, _inst->AnimationLock);
         MoveMightInterruptCast = CastTimeRemaining > 0 && !CanMoveWhileCasting(action);
@@ -847,6 +856,17 @@ public sealed unsafe class ActionManagerEx(
         var (recastElapsed, recastTotal) = recast != null ? (recast->Elapsed, recast->Total) : (0, 0);
         logger.Debug($"[AMEx] UAL #{seq} {action} @ {targetID:X} / {Utils.Vec3String(targetPos)}, ALock={_inst->AnimationLock:f3}, CTR={CastTimeRemaining:f3}, CD={recastElapsed:f3}/{recastTotal:f3}, GCD={GCD():f3}");
         ActionRequestExecuted.Fire(new(action, targetID, targetPos, seq, _inst->AnimationLock, castElapsed, castTotal, recastElapsed, recastTotal));
+    }
+
+    // the replacement happens when resulting status/gauge change is applied, i.e. some time after the action was requested
+    private RecastDetail* StartReplacementRecastDetour(ActionManager* self, uint actionId, float total)
+    {
+        if (_lastActionAuto)
+        {
+            logger.Debug($"[AMEx] Skipped {total:f3}s replacement recast for {new ActionID(ActionType.Spell, actionId)}");
+            return null;
+        }
+        return _startReplacementRecastHook.Original(self, actionId, total);
     }
 
     // note: we can't rely on worldstate target id, it might not be updated when this is called
