@@ -1,6 +1,7 @@
 namespace BossMod.Pathfinding;
 
 // immutable square grid of floor heights around the player; cells without floor and cells that can't be reached from player's position are not walkable
+// grid can be rotated in the same way as pathfinding map, so that their cells match exactly
 public sealed class FloorGrid
 {
     public const float StepHeight = 0.51f; // max height of a stair that character can walk up
@@ -8,41 +9,56 @@ public sealed class FloorGrid
     public const float DefaultMaxDrop = 5; // larger height differences are usually walls with a different storey behind them rather than ledges
     private const float MaxSeedDistance = 2; // if player is further than this from the closest floor, grid is useless
 
-    public readonly WPos Origin;
+    public readonly WPos Origin; // corner of the first cell
+    public readonly Angle Rotation; // ToDirection() is the direction of local z axis
     public readonly int Size;
     public readonly float CellSize;
     public readonly float PlayerHeight; // height of the player at the moment grid was requested
     public readonly float MaxDrop; // how far we can fall when moving to adjacent cell, 0 if we can't walk off ledges
-    public readonly Bitmap Blocked; // set if cell is not walkable
+    public readonly Bitmap Blocked; // set if cell is not walkable; note that bitmap is never rotated, but has same center, size and resolution
     private readonly float[] _heights; // NaN if there is no floor
     private readonly bool[] _reachable;
+    private readonly WDir _dx; // local axes, length is equal to cell size
+    private readonly WDir _dz;
 
     // max height difference that can be walked up when moving by specified distance
     public static float MaxStep(float distance) => StepHeight + MaxSlopeTan * distance;
 
-    private FloorGrid(WPos origin, int size, float cellSize, float[] heights, bool[] reachable, float playerHeight, float maxDrop)
+    private WPos Center => Origin + Size * 0.5f * (_dx + _dz);
+
+    private FloorGrid(WPos origin, Angle rotation, int size, float cellSize, float[] heights, bool[] reachable, float playerHeight, float maxDrop)
     {
         Origin = origin;
+        Rotation = rotation;
         Size = size;
         CellSize = cellSize;
         PlayerHeight = playerHeight;
         MaxDrop = maxDrop;
         _heights = heights;
         _reachable = reachable;
+        (_dx, _dz) = Axes(rotation, cellSize);
+
         Blocked = new(size, size, new(0xffffffff), new(0xff000000), (int)MathF.Round(1024 / cellSize));
+        var corner = Center - new WDir(size, size) * (0.5f * cellSize);
         for (var z = 0; z < size; ++z)
             for (var x = 0; x < size; ++x)
-                if (!reachable[z * size + x])
+                if (CellIndex(corner + new WDir(x + 0.5f, z + 0.5f) * cellSize) is var cell && cell >= 0 && !reachable[cell])
                     Blocked[x, z] = true;
+    }
+
+    private static (WDir dx, WDir dz) Axes(Angle rotation, float cellSize)
+    {
+        var dz = rotation.ToDirection() * cellSize;
+        return (dz.OrthoL(), dz);
     }
 
     // each layer contains heights for the same cells, but sampled at different elevation: if there are multiple floors above each other, different layers can contain different floors
     // since the resulting grid has only one height per cell, we use the floor that is connected to the cell we came from, rather than the one that is closest to the player
     // if several overlapping floors are reachable, the closest one (in terms of walking distance) is used
     // returns null if there is no floor near the player
-    public static FloorGrid? Create(WPos origin, int size, float cellSize, IReadOnlyList<float[]> layers, Vector3 player, float maxDrop)
+    public static FloorGrid? Create(WPos origin, Angle rotation, int size, float cellSize, IReadOnlyList<float[]> layers, Vector3 player, float maxDrop)
     {
-        var (start, startHeight) = FindStart(origin, size, cellSize, layers, player);
+        var (start, startHeight) = FindStart(origin, rotation, size, cellSize, layers, player);
         if (start < 0)
             return null;
 
@@ -79,7 +95,7 @@ public sealed class FloorGrid
                 break;
             }
         }
-        return new(origin, size, cellSize, heights, reachable, player.Y, maxDrop);
+        return new(origin, rotation, size, cellSize, heights, reachable, player.Y, maxDrop);
 
         void Reach(int cell, float height)
         {
@@ -117,11 +133,14 @@ public sealed class FloorGrid
         return !(delta > maxStep || -delta > MathF.Max(maxStep, maxDrop));
     }
 
-    public bool Covers(WPos center, float halfSize)
+    // check whether grid contains the whole map, and whether their cells are the same
+    public bool Matches(WPos mapCenter, Angle mapRotation, float mapResolution, float mapHalfSize)
     {
-        var min = center - Origin;
-        var extent = Size * CellSize;
-        return min.X >= halfSize && min.Z >= halfSize && min.X + halfSize <= extent && min.Z + halfSize <= extent;
+        if (Rotation != mapRotation || CellSize != mapResolution)
+            return false;
+        var offset = ToCells(mapCenter - Center);
+        var max = Size / 2 - mapHalfSize / CellSize;
+        return MathF.Abs(offset.X) <= max && MathF.Abs(offset.Y) <= max && MathF.Abs(offset.X - MathF.Round(offset.X)) < 0.01f && MathF.Abs(offset.Y - MathF.Round(offset.Y)) < 0.01f;
     }
 
     public bool IsReachable(WPos pos) => CellIndex(pos) is var cell && cell >= 0 && _reachable[cell];
@@ -152,21 +171,23 @@ public sealed class FloorGrid
 
     public Bitmap.Region BlockedRegion(WPos center, float halfWidth, float halfHeight)
     {
-        var offset = (center - Origin) / CellSize;
-        var x = (int)MathF.Round(offset.X);
-        var z = (int)MathF.Round(offset.Z);
+        var offset = (center - Center) / CellSize;
+        var x = Size / 2 + (int)MathF.Round(offset.X);
+        var z = Size / 2 + (int)MathF.Round(offset.Z);
         var w = (int)(halfWidth / CellSize);
         var h = (int)(halfHeight / CellSize);
         return new(Blocked, new(x - w, z - h, x + w, z + h));
     }
 
-    public override string ToString() => $"{Origin} + {Size}x{Size} * {CellSize}, height={PlayerHeight:f2}, max drop={MaxDrop}, walkable={_reachable.Count(r => r)}, unreachable={_heights.Count(h => !float.IsNaN(h)) - _reachable.Count(r => r)}";
+    public override string ToString() => $"{Center} +- {Size}x{Size} * {CellSize}, rotation={Rotation}, height={PlayerHeight:f2}, max drop={MaxDrop}, walkable={_reachable.Count(r => r)}, unreachable={_heights.Count(h => !float.IsNaN(h)) - _reachable.Count(r => r)}";
+
+    private Vector2 ToCells(WDir offset) => new Vector2(offset.Dot(_dx), offset.Dot(_dz)) / (CellSize * CellSize);
 
     private int CellIndex(WPos pos)
     {
-        var offset = (pos - Origin) / CellSize;
+        var offset = ToCells(pos - Origin);
         var x = (int)MathF.Floor(offset.X);
-        var z = (int)MathF.Floor(offset.Z);
+        var z = (int)MathF.Floor(offset.Y);
         return x >= 0 && z >= 0 && x < Size && z < Size ? z * Size + x : -1;
     }
 
@@ -181,20 +202,22 @@ public sealed class FloorGrid
     }
 
     // player can stand slightly outside of walkable area (eg right next to a wall or on top of a small object), so look for the closest floor
-    private static (int cell, float height) FindStart(WPos origin, int size, float cellSize, IReadOnlyList<float[]> layers, Vector3 player)
+    private static (int cell, float height) FindStart(WPos origin, Angle rotation, int size, float cellSize, IReadOnlyList<float[]> layers, Vector3 player)
     {
         var best = (-1, float.NaN);
         var bestDistance = float.MaxValue;
-        var offset = (new WPos(player.X, player.Z) - origin) / cellSize;
+        var (dx, dz) = Axes(rotation, cellSize);
+        var offset = new WPos(player.X, player.Z) - origin;
+        var (px, pz) = (offset.Dot(dx) / (cellSize * cellSize), offset.Dot(dz) / (cellSize * cellSize));
         var radius = MaxSeedDistance / cellSize;
-        for (var z = Math.Max(0, (int)(offset.Z - radius)); z <= Math.Min(size - 1, (int)(offset.Z + radius)); ++z)
+        for (var z = Math.Max(0, (int)(pz - radius)); z <= Math.Min(size - 1, (int)(pz + radius)); ++z)
         {
-            for (var x = Math.Max(0, (int)(offset.X - radius)); x <= Math.Min(size - 1, (int)(offset.X + radius)); ++x)
+            for (var x = Math.Max(0, (int)(px - radius)); x <= Math.Min(size - 1, (int)(px + radius)); ++x)
             {
                 var cell = z * size + x;
                 var height = ClosestFloor(layers, cell, player.Y);
-                var center = new Vector3(origin.X + (x + 0.5f) * cellSize, height, origin.Z + (z + 0.5f) * cellSize);
-                var distance = (center - player).LengthSquared();
+                var center = origin + (x + 0.5f) * dx + (z + 0.5f) * dz;
+                var distance = (center.ToVec3(height) - player).LengthSquared();
                 if (distance < bestDistance && distance <= MaxSeedDistance * MaxSeedDistance) // note: always false for NaN
                 {
                     best = (cell, height);

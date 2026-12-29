@@ -19,7 +19,7 @@ public sealed class FloorGridTest
         return res;
     }
 
-    private static FloorGrid? Create(Func<float, float, float> height, Vector3 player, float maxDrop = FloorGrid.DefaultMaxDrop) => FloorGrid.Create(_origin, Size, Cell, [Heights(height)], player, maxDrop);
+    private static FloorGrid? Create(Func<float, float, float> height, Vector3 player, float maxDrop = FloorGrid.DefaultMaxDrop) => FloorGrid.Create(_origin, default, Size, Cell, [Heights(height)], player, maxDrop);
 
     // everything east of x=0 is raised by 3m, there's a ramp along the southern edge
     private static float Platform(float x, float z) => z > 7 ? Math.Clamp((x + 5) * 0.6f, 0, 3) : x > 0 ? 3 : 0;
@@ -120,7 +120,7 @@ public sealed class FloorGridTest
         var player = new Vector3(x, y, 0);
         foreach (var layers in new float[][][] { [Heights(Basement), Heights(Upstairs)], [Heights(Upstairs), Heights(Basement)] })
         {
-            var grid = FloorGrid.Create(_origin, Size, Cell, layers, player, FloorGrid.DefaultMaxDrop)!;
+            var grid = FloorGrid.Create(_origin, default, Size, Cell, layers, player, FloorGrid.DefaultMaxDrop)!;
             var map = new Map(Cell, default, 10, 10);
             grid.Rasterize(map, false);
             Assert.AreEqual(0, map.PixelHeight[map.GridToIndex(map.WorldToGrid(new WPos(6, 0)))]);
@@ -135,10 +135,48 @@ public sealed class FloorGridTest
         var platform = Heights((x, _) => x > 0 ? 0 : float.NaN);
         var middle = Heights((x, _) => x < 0 ? -2 : float.NaN);
         var bottom = Heights((_, _) => -4);
-        var grid = FloorGrid.Create(_origin, Size, Cell, [bottom, middle, platform], new(4, 0, 0), FloorGrid.DefaultMaxDrop)!;
+        var grid = FloorGrid.Create(_origin, default, Size, Cell, [bottom, middle, platform], new(4, 0, 0), FloorGrid.DefaultMaxDrop)!;
         var map = new Map(Cell, default, 10, 10);
         grid.Rasterize(map, false);
         Assert.AreEqual(-2, map.PixelHeight[map.GridToIndex(map.WorldToGrid(new WPos(-4, 0)))]);
+    }
+
+    // same cells as map with same center and rotation, including ones that aren't at round coordinates
+    [TestMethod]
+    [DataRow(0f, 0.5f)]
+    [DataRow(12.5f, 0.5f)]
+    [DataRow(-135f, 0.5f)]
+    [DataRow(90f, 0.3f)]
+    [DataRow(20f, 1f)]
+    public void RotatedGridMatchesMap(float degrees, float cell)
+    {
+        var center = new WPos(747.8959f, -878.8765f);
+        var rotation = degrees.Degrees();
+        var dz = rotation.ToDirection() * cell;
+        var dx = dz.OrthoL();
+        var origin = center - Size / 2 * (dx + dz);
+        var heights = new float[Size * Size];
+        for (var i = 0; i < heights.Length; ++i)
+            heights[i] = i * 0.0001f; // unique for each cell, but still walkable
+        heights[0] = float.NaN;
+        var grid = FloorGrid.Create(origin, rotation, Size, cell, [heights], center.ToVec3(0), 0)!;
+        Assert.IsTrue(grid.Matches(center, rotation, cell, Size / 2 * cell - 0.01f));
+        Assert.IsTrue(grid.Matches(center + 3 * dx - 2 * dz, rotation, cell, 20 * cell));
+        Assert.IsFalse(grid.Matches(center + 0.5f * dx, rotation, cell, 20 * cell));
+        Assert.IsFalse(grid.Matches(center + 11 * dx, rotation, cell, 20 * cell));
+        Assert.IsFalse(grid.Matches(center, rotation + 1.Degrees(), cell, 20 * cell));
+
+        var map = new Map(cell, center, Size / 2 * cell - 0.01f, Size / 2 * cell - 0.01f, rotation);
+        grid.Rasterize(map, false);
+        Assert.AreEqual(Size, map.Width);
+        for (var i = 0; i < heights.Length; ++i)
+            Assert.AreEqual(heights[i], map.PixelHeight[i]);
+        Assert.IsLessThan(0, map.PixelMaxG[0]);
+
+        // bitmap is not rotated
+        var region = grid.BlockedRegion(center, 10 * cell, 10 * cell);
+        Assert.AreEqual(new Bitmap.Rect(Size / 2 - 10, Size / 2 - 10, Size / 2 + 10, Size / 2 + 10), region.Rect);
+        Assert.IsFalse(grid.Blocked[Size / 2, Size / 2]);
     }
 
     [TestMethod]

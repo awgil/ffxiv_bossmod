@@ -13,7 +13,7 @@ namespace BossMod.Services;
 public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, IDalamudPluginInterface dalamud) : IHostedService, IDisposable
 {
     private const float Margin = 15; // request a larger grid than needed, so that we don't have to refresh it every time player moves
-    private const int MaxCells = 1024;
+    private const int MaxHalfCells = 511; // ipc supports at most 1024 cells across, leave some space for rounding errors
     private const float RefreshHeight = 2; // if player's height changes by more than this, refresh the grid, since layers are centered around the player
     private const float LayerSpacing = 3; // each request only returns a single floor per cell, so we make several at different heights to find floors above and below; walkable floors can't be closer to each other than this
     private const int LayersPerSide = 3; // number of extra layers both above and below the player
@@ -21,7 +21,7 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
 
     private readonly DeveloperConfig _config = configRoot.Get<DeveloperConfig>();
     private EventSubscriptions? _subscriptions;
-    private ICallGateSubscriber<Vector3, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>>? _getGrid;
+    private ICallGateSubscriber<Vector3, float, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>>? _getGrid;
     private ICallGateSubscriber<uint, Vector2, Vector2, object>? _groundChanged;
 
     private FloorGrid? _grid;
@@ -41,7 +41,7 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
         if (Service.IsMock)
             return Task.CompletedTask;
 
-        _getGrid = dalamud.GetIpcSubscriber<Vector3, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>>("MappingTheRealm.GetWalkableGrid");
+        _getGrid = dalamud.GetIpcSubscriber<Vector3, float, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>>("MappingTheRealm.GetWalkableGrid");
         _groundChanged = dalamud.GetIpcSubscriber<uint, Vector2, Vector2, object>("MappingTheRealm.GroundChanged");
         _groundChanged.Subscribe(OnGroundChanged);
         _subscriptions = new(
@@ -86,27 +86,24 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
         if (Service.Condition.Any(ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.InFlight, ConditionFlag.Diving))
             return null;
 
-        var rotated = bounds is ArenaBoundsRect { Rotation.Rad: not 0 };
-        var halfSize = MathF.Max(bounds.PfHalfWidth, bounds.PfHalfHeight) * (rotated ? 1.4143f : 1);
-
-        // if pathfinding cells don't match grid cells exactly, use a finer grid to reduce sampling error
-        var aligned = !rotated && bounds.MapResolution == 0.5f && center.X * 2 % 1 == 0 && center.Z * 2 % 1 == 0;
-        var cellSize = aligned || halfSize + Margin > MaxCells * 0.125f ? 0.5f : 0.25f;
-        var radius = MathF.Min(halfSize + Margin, MaxCells * cellSize * 0.5f);
-        halfSize = MathF.Min(halfSize, radius - Margin);
+        // use same cells as pathfinding map, so that we don't lose any precision when rasterizing the grid
+        var cellSize = bounds.MapResolution;
+        var rotation = bounds is ArenaBoundsRect rect ? rect.Rotation : default;
+        var radius = MathF.Min(MathF.Max(bounds.PfHalfWidth, bounds.PfHalfHeight) + Margin, MaxHalfCells * cellSize);
+        var halfSize = MathF.Min(MathF.Max(bounds.PfHalfWidth, bounds.PfHalfHeight), radius);
 
         // position in the air doesn't tell us anything useful, wait until we land
         var airborne = Service.Condition.Any(ConditionFlag.Jumping, (ConditionFlag)47);
-        if (_request == null && !airborne && NeedRefresh(player, center, halfSize, cellSize))
+        if (_request == null && !airborne && NeedRefresh(player, center, rotation, cellSize, halfSize))
         {
             _requestVersion = Volatile.Read(ref _version);
-            _request = Request(_getGrid!, player, center, radius, cellSize, _config.AllowLedgeDrops ? FloorGrid.DefaultMaxDrop : 0, _cancel.Token);
+            _request = Request(_getGrid!, player, center, rotation, cellSize, radius, _config.AllowLedgeDrops ? FloorGrid.DefaultMaxDrop : 0, _cancel.Token);
         }
 
         return _grid != null && MathF.Abs(_grid.PlayerHeight - player.Y) <= MaxHeight ? _grid : null;
     }
 
-    private bool NeedRefresh(Vector3 player, WPos center, float halfSize, float cellSize)
+    private bool NeedRefresh(Vector3 player, WPos center, Angle rotation, float cellSize, float halfSize)
     {
         // if last request failed, retry early if something has changed (eg mesh is ready now)
         var version = Volatile.Read(ref _version);
@@ -116,8 +113,7 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
 
         return _grid == null
             || _gridVersion != version
-            || _grid.CellSize > cellSize
-            || !_grid.Covers(center, halfSize)
+            || !_grid.Matches(center, rotation, cellSize, halfSize)
             || MathF.Abs(_grid.PlayerHeight - player.Y) > RefreshHeight
             || !_grid.IsReachable(new(player.X, player.Z));
     }
@@ -148,12 +144,12 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
         }
     }
 
-    private static async Task<FloorGrid?> Request(ICallGateSubscriber<Vector3, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>> ipc, Vector3 player, WPos center, float radius, float cellSize, float maxDrop, CancellationToken cancel)
+    private static async Task<FloorGrid?> Request(ICallGateSubscriber<Vector3, float, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>> ipc, Vector3 player, WPos center, Angle rotation, float cellSize, float radius, float maxDrop, CancellationToken cancel)
     {
         // note: all requests have to be started from framework thread, ie before first await
         var requests = new Task<(Vector2 Origin, int Size, float[] Heights)?>[2 * LayersPerSide + 1];
         for (var i = 0; i < requests.Length; ++i)
-            requests[i] = ipc.InvokeFunc(new(center.X, player.Y + (i - LayersPerSide) * LayerSpacing, center.Z), radius, cellSize, cancel);
+            requests[i] = ipc.InvokeFunc(new(center.X, player.Y + (i - LayersPerSide) * LayerSpacing, center.Z), radius, cellSize, rotation.Rad, cancel);
 
         var results = await Task.WhenAll(requests).ConfigureAwait(false);
         var layers = results.OfType<(Vector2 Origin, int Size, float[] Heights)>().ToList();
@@ -162,7 +158,7 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
 
         // origin and size depend only on horizontal position, so they are the same for all layers
         var (origin, size, _) = layers[0];
-        return await Task.Run(() => FloorGrid.Create(new(origin), size, cellSize, [.. layers.Select(l => l.Heights)], player, maxDrop), cancel).ConfigureAwait(false);
+        return await Task.Run(() => FloorGrid.Create(new(origin), rotation, size, cellSize, [.. layers.Select(l => l.Heights)], player, maxDrop), cancel).ConfigureAwait(false);
     }
 
     private void Reset()
