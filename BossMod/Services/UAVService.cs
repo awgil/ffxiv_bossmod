@@ -10,7 +10,7 @@ using SceneCamera = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.Camera;
 
 namespace BossMod.Services;
 
-internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModuleManager bossmod) : IHostedService, IDisposable
+internal sealed unsafe class UAVService(ConfigRoot configRoot, WorldState ws, BossModuleManager bossmod) : IHostedService, IDisposable
 {
     private readonly DeveloperConfig _config = configRoot.Get<DeveloperConfig>();
     private Vector3? _savedUpDirection;
@@ -31,25 +31,23 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
     private const float MaxGlideDistance = 200; // if arena center moves further than this, assume it's a completely different arena and jump there immediately
 
     // Client::Graphics::Scene::CameraManager.Update, calculates final view matrix from the state of active camera
-    private unsafe delegate nint UpdateRenderDelegate(SceneCameraManagerEx* self);
+    private delegate nint UpdateRenderDelegate(SceneCameraManagerEx* self);
 
 #nullable disable
     private HookAddress<CameraBase.Delegates.Update> _updateHook;
     private HookAddress<UpdateRenderDelegate> _updateRenderHook;
 #nullable restore
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        unsafe
-        {
-            _updateHook = new((nint)CameraManager.Instance()->Camera->CameraBase.VirtualTable->Update, UpdateDetour);
-            _updateRenderHook = new("4C 8B DC 49 89 5B ?? 49 89 73 ?? 49 89 7B ?? 55 49 8D AB", UpdateRenderDetour);
-        }
+        _updateHook = new((nint)CameraManager.Instance()->Camera->CameraBase.VirtualTable->Update, UpdateDetour);
+        _updateRenderHook = new("4C 8B DC 49 89 5B ?? 49 89 73 ?? 49 89 7B ?? 55 49 8D AB", UpdateRenderDetour);
+        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public unsafe void Dispose()
+    public void Dispose()
     {
         _updateHook.Dispose();
         _updateRenderHook.Dispose();
@@ -61,7 +59,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
     }
 
     // arena center can change at any point during the fight, so this is evaluated every time camera is updated
-    private unsafe Vector3? DesiredPosition(RenderCamera* camera)
+    private Vector3? DesiredPosition(RenderCamera* camera)
     {
         if (!_config.UavEnabled || bossmod.ActiveModule is not { } module)
             return null;
@@ -73,7 +71,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
     // find height at which the whole arena fits on screen
     // a point at offset X from the center of the view and distance D from the camera is projected to X * M11 / D, where 1 is the edge of the screen (same for Y and M22)
     // projection matrix already accounts for fov and aspect ratio: M22 is 1 / tan(fov / 2), M11 is M22 / aspect
-    private unsafe float CameraHeight(RenderCamera* camera)
+    private float CameraHeight(RenderCamera* camera)
     {
         ref var proj = ref camera->ProjectionMatrix;
         return Math.Max(MinCameraHeight, ArenaMargin * Math.Max(_arenaHalfSize.X * proj.M11, _arenaHalfSize.Y * proj.M22));
@@ -143,7 +141,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
         return position;
     }
 
-    private unsafe void UpdateDetour(CameraBase* self)
+    private void UpdateDetour(CameraBase* self)
     {
         _updateHook.Original(self);
 
@@ -176,7 +174,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
         scene.RenderCamera->NearPlane = Math.Max(_savedNearPlane.Value, position.Y - (_floorHeight ?? 0) - VisibleHeight);
     }
 
-    private unsafe void RestoreNearPlane(ref SceneCamera scene)
+    private void RestoreNearPlane(ref SceneCamera scene)
     {
         if (_savedNearPlane is { } near)
             scene.RenderCamera->NearPlane = near;
@@ -185,7 +183,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
 
     // camera shake caused by actions is applied on top of camera position and direction, so it can't be suppressed in UpdateDetour
     // game recalculates these offsets every frame, so there's no need to restore them
-    private unsafe nint UpdateRenderDetour(SceneCameraManagerEx* self)
+    private nint UpdateRenderDetour(SceneCameraManagerEx* self)
     {
         if (_position != null)
         {
