@@ -18,5 +18,7 @@ class P2SuperJump(BossModule module) : Components.GenericBaitAway(module, AID.Su
     {
         if (assignment == PartyRolesConfig.Assignment.R1)
             hints.AddDestinationForced(new(118, 100), actor.Position, _activation);
+        else
+            hints.AddForbiddenZone(ShapeDistance.Circle(new(118, 100), 25.5f), _activation);
     }
 }

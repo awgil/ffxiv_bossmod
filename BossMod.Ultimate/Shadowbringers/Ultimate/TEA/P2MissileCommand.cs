@@ -43,9 +43,9 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
             return null;
 
         if (Raid.TryFindSlot(target, out var slot) && AssignmentsPerSlot.BoundSafeAt(slot) == PartyRolesConfig.Assignment.MT)
-            return (tornado.Position + new WDir(0, -8), 2);
+            return (tornado.Position + new WDir(0, -8.6f), 0);
 
-        return (tornado.Position + new WDir(0, 8), 2);
+        return (tornado.Position + new WDir(0, 8.6f), 0);
     }
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
@@ -86,6 +86,10 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
+
+        if (assignment is PartyRolesConfig.Assignment.MT or PartyRolesConfig.Assignment.OT)
+            foreach (var stack in Stacks)
+                hints.AddForbiddenZone(ShapeDistance.Circle(stack.Target.Position, stack.Radius), stack.Activation);
 
         if (IceTarget == slot)
             // voidzone doesn't spawn for about half a second and its position is pretty important

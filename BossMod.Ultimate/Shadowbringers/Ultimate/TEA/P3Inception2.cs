@@ -41,10 +41,12 @@ class P3Inception2 : Components.GenericBaitAway
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_numAetheroplasmsDone < 4)
+        if (((TEA)Module).BruteJustice() is not { } bj || ((TEA)Module).AlexPrime() is not { } alex)
             return;
 
-        if (((TEA)Module).BruteJustice() is not { } bj || ((TEA)Module).AlexPrime() is not { } alex)
+        hints.GoalZones.Add(AIHints.GoalProximity(bj.Position, 15, 2));
+
+        if (_numAetheroplasmsDone < 4)
             return;
 
         Angle[] baitAngles = [
@@ -59,7 +61,6 @@ class P3Inception2 : Components.GenericBaitAway
         {
             var dest = bj.Position + baiterAngle.ToDirection() * 5;
             hints.AddDestinationForced(dest, actor.Position, _nextBait);
-            hints.GoalZones.Add(AIHints.GoalProximity(dest, 15, 1)); // move close to bait spot while it's covered by tetrashatters
         }
         else
         {

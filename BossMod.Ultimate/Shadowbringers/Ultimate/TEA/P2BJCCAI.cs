@@ -31,7 +31,6 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
     private readonly P2BossPositioning BossPosition;
     private readonly Assignment[] AssignmentsPerSlot;
     private readonly int[] SlotsPerAssignment;
-    bool PassForced;
     private P2Nisi? Nisi;
 
     public P2BJCCAI(BossModule module) : base(module)
@@ -91,7 +90,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             hints.AddForbiddenZone(ShapeDistance.Circle(Arena.Center, 15), NextDeadline);
 
         // for the remainder of the phase until judgment, all actors need to not only have a destination but also know where all of their party members intend to go - naive pathfinding will give us accidental passes
-        if (CurrentState >= State.BlasterBait)
+        if (CurrentState is >= State.BlasterBait and <= State.Gavel)
         {
             var myPartner = Nisi?.PassPartnerSlot(slot) ?? -1;
 
@@ -138,6 +137,8 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
     }
 
     public record MovementDecision(WPos Destination, int Priority = -1, bool ForceStraightLine = false, bool UseForbiddenZone = false, float? DestinationRadius = null, DateTime? Deadline = null);
+
+    private readonly int[] LineupOrder = Utils.MakeArray(PartyState.MaxPartySize, 8);
 
     public MovementDecision? GetNextDestination(int slot, Actor actor)
     {
@@ -186,7 +187,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         if (CurrentState == State.Water1)
         {
             if (myPartner >= 0)
-                return new((180 + Nisi.PairNumber[slot] * 90).Degrees().ToDirection() * 4 + Arena.Center);
+                return new((180 + Nisi.PairNumber[slot] * 90).Degrees().ToDirection() * 4 + Arena.Center, UseForbiddenZone: true);
 
             if (Module.FindComponent<P2CompressedWaterLightning>() is { } stack)
             {
@@ -199,7 +200,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 if (stack.LightningTarget == actor)
                 {
                     if (lightningIsMelee)
-                        return new((BossPosition.DesiredBJ.Position ?? new(100, 96)) + 45.Degrees().ToDirection() * 4, -2, DestinationRadius: 2);
+                        return new((BossPosition.DesiredBJ.Position ?? new(100, 96)) + 45.Degrees().ToDirection() * 4, -2, DestinationRadius: 1);
                     else
                         return new(new(105, 89), -2);
                 }
@@ -226,21 +227,23 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
         if (CurrentState is State.MissileBait or State.EnumAssign)
         {
-            var prioOverride = actor.FindStatus(SID.WaterResistanceDownP2, DateTime.MaxValue) != null ? -1 : 20;
+            int? prioOverride = null;
+            if (actor.FindStatus(SID.WaterResistanceDownP2, DateTime.MaxValue) != null)
+                prioOverride = -1;
 
             switch (assignment)
             {
                 case Assignment.M1:
-                    return new(enumM1, Math.Min(prioOverride, 1));
+                    return new(enumM1, prioOverride ?? 6);
                 case Assignment.M2:
-                    return new(enumM2, Math.Min(prioOverride, 2));
+                    return new(enumM2, prioOverride ?? 7);
                 case Assignment.H1:
-                    return new(enumH1, Math.Min(prioOverride, 5));
+                    return new(enumH1, prioOverride ?? 5);
                 case Assignment.H2:
-                    return new(enumH2, Math.Min(prioOverride, 4));
+                    return new(enumH2, prioOverride ?? 4);
                 // case Assignment.R1: // goes south with OT
                 case Assignment.R2:
-                    return new(enumR2, Math.Min(prioOverride, 3));
+                    return new(enumR2, prioOverride ?? 3);
             }
         }
 
@@ -296,9 +299,9 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 switch (Nisi.PairNumber[slot])
                 {
                     case 0:
-                        return new(new(100, 90), 2);
+                        return new(new(100, 90), 2, UseForbiddenZone: true);
                     case 2:
-                        return new(new(103, 105), 7);
+                        return new(new(103, 105), 7, UseForbiddenZone: true);
                     case 1:
                         return new(enumH1);
                     case 3:
@@ -324,12 +327,12 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                     return new(destOverride ?? new(113, 98), 6);
                 case Assignment.H1:
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                        return new(new(103, 87.5f), -2);
+                        return new(new(97, 86), -4);
 
                     return new(destOverride ?? new(110.5f, 95), -2);
                 case Assignment.H2:
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                        return new(new(103, 87.5f), 5);
+                        return new(new(103, 86), -4);
 
                     return new(destOverride ?? new(110.5f, 95), 5);
             }
@@ -377,38 +380,56 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 var isLightning = actor.FindStatus(SID.CompressedLightning) != null || Raid[myPartner]?.FindStatus(SID.CompressedLightning) != null;
 
                 var partnerAssignment = AssignmentsPerSlot[myPartner];
+                var closePrio = assignment is Assignment.M2 or Assignment.R2 ? 1 : -1;
+                var straight = assignment.GetRole() is Role.Melee or Role.Ranged;
 
                 if (assignment == Assignment.MT || partnerAssignment == Assignment.MT)
-                    return new(new(100, 93), assignment is Assignment.M2 or Assignment.R2 ? 1 : -1);
+                {
+                    LineupOrder[slot] = LineupOrder[myPartner] = 0;
+                    return new(new(100, 93), closePrio, straight);
+                }
 
-                if (assignment == Assignment.OT || partnerAssignment == Assignment.OT)
-                    return new(new(100, 105), assignment is Assignment.M2 or Assignment.R2 ? 1 : -1);
+                if (assignment == Assignment.OT)
+                {
+                    LineupOrder[slot] = 3;
+                    // forbidden zone used to prevent OT from running away with CC
+                    return new(new(100, 105), closePrio, UseForbiddenZone: true, Deadline: WorldState.CurrentTime);
+                }
+                else if (partnerAssignment == Assignment.OT)
+                {
+                    LineupOrder[slot] = 3;
+                    return new(new(100, 105), closePrio, straight);
+                }
 
                 if (isLightning)
-                    return new(new(100, 97), assignment is Assignment.M2 or Assignment.R2 ? 1 : -1);
+                {
+                    LineupOrder[slot] = 1;
+                    return new(new(100, 97), closePrio, straight);
+                }
 
-                return new(new(100, 101), assignment is Assignment.M2 or Assignment.R2 ? 1 : -1);
+                LineupOrder[slot] = 2;
+                return new(new(100, 101), closePrio, straight);
             }
 
             if (Module.FindComponent<P2CompressedWaterLightning>() is { } stack)
             {
                 if (stack.WaterTarget == actor)
-                {
                     // water stack is always on a ranged player so they should move asap
-                    return new(new(113.75f, 91.75f), 5);
-                }
+                    return new(new(113.75f, 91.75f), 5, true);
 
                 if (stack.LightningTarget == actor)
-                {
-                    return new(new(108, 108), 2);
-                }
+                    return new(new(108, 108), 2, true);
             }
 
             // lightning and non water take waters SE
             if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-            {
-                return new(new(104, 108), 1);
-            }
+                return new(new(104, 108), 1, true);
+
+            int buddyOrderNS;
+            int myOrderNS;
+
+            MovementDecision meleeTop = new(new(107, 89.75f), ForceStraightLine: true);
+            MovementDecision meleeBottom = new(new(107, 93.75f), ForceStraightLine: true);
 
             switch (assignment)
             {
@@ -418,11 +439,15 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 case Assignment.H2:
                 case Assignment.R1:
                 case Assignment.R2:
-                    return new(new(111, 97), 4);
+                    return new(new(111, 97), 4, true);
                 case Assignment.M1:
-                    return new(new(107, 93.75f));
+                    buddyOrderNS = LineupOrder[SlotsPerAssignment[(int)Assignment.M2]];
+                    myOrderNS = LineupOrder[slot];
+                    return myOrderNS < buddyOrderNS ? meleeTop : meleeBottom;
                 case Assignment.M2:
-                    return new(new(107, 89.75f), -2);
+                    buddyOrderNS = LineupOrder[SlotsPerAssignment[(int)Assignment.M1]];
+                    myOrderNS = LineupOrder[slot];
+                    return myOrderNS < buddyOrderNS ? meleeTop : meleeBottom;
                 case Assignment.MT:
                     return new(new(98, 92), 2);
             }
@@ -430,10 +455,10 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
         var (lineup, lineupPrio) = Nisi.Judgment[slot] switch
         {
-            P2Nisi.Nisi.Alpha => (new(87.25f, 100), 1),
-            P2Nisi.Nisi.Beta => (new(90.25f, 100), 2),
-            P2Nisi.Nisi.Gamma => (new(93.25f, 100), 3),
-            P2Nisi.Nisi.Delta => ((WPos, int))(new(96.25f, 100), 4),
+            P2Nisi.Nisi.Alpha => (new(87.25f, 100), 4),
+            P2Nisi.Nisi.Beta => (new(90.25f, 100), 3),
+            P2Nisi.Nisi.Gamma => (new(93.25f, 100), 2),
+            P2Nisi.Nisi.Delta => ((WPos, int))(new(96.25f, 100), 1),
             _ => default
         };
 
@@ -443,16 +468,17 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             if (assignment == Assignment.OT)
                 return null;
 
-            if (assignment is Assignment.M1 or Assignment.M2)
+            var isDps = assignment.GetRole() is Role.Melee or Role.Ranged;
+
+            if (isDps)
             {
-                lineup.Z -= 3;
-            }
-            if (assignment is Assignment.R1 or Assignment.R2)
-            {
-                lineup.Z += 3;
+                if (MathF.Abs(actor.Position.X - lineup.X) > 1.5f)
+                    return new(lineup with { Z = BpogLineupZ[slot] }, 0, true);
+                else
+                    return new(lineup with { Z = 97 }, -1, true);
             }
 
-            return new(lineup, lineupPrio - (assignment is Assignment.M1 or Assignment.M2 or Assignment.R1 or Assignment.R2 ? 4 : 0));
+            return new(lineup, lineupPrio);
         }
 
         if (CurrentState == State.Gavel)
@@ -549,7 +575,6 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
     protected override void OnStateChange(State prevState)
     {
-        PassForced = false;
         switch (CurrentState)
         {
             case State.BlasterBait:
@@ -560,17 +585,17 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 BossPosition.DesiredBJ.Position = new(100, 96);
                 break;
             case State.Water2:
-                PassForced = true;
                 BossPosition.DesiredBJ = (new(100, 92), null);
                 BossPosition.DesiredCC = (new WPos(99, 105) + (-45.Degrees()).ToDirection() * 4.25f, 135.Degrees());
                 break;
             case State.Water3:
-                PassForced = true;
                 BossPosition.DesiredCC = (new(84, 100), null);
                 BossPosition.ArcPull = true;
                 break;
             case State.Propeller:
                 BossPosition.DesiredBJ = (new(92, 95.5f), null);
+                foreach (var (slot, player) in Raid.WithSlot(true))
+                    BpogLineupZ[slot] = player.Position.Z;
                 break;
             case State.Gavel:
                 BossPosition.DesiredCC = default;
@@ -578,9 +603,12 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 break;
             case State.DoubleRocketPunch:
                 BossPosition.DesiredCC = (new(92, 98), null);
+                BossPosition.DesiredBJ = default;
                 break;
         }
     }
+
+    private readonly float[] BpogLineupZ = Utils.MakeArray(PartyState.MaxPartySize, 0f);
 
     public void Advance()
     {
