@@ -9,6 +9,8 @@ public class ReplayManagementConfig : ConfigNode
     [PropertyDisplay("Auto record replays on duty start/end or outdoor module start/end")]
     public bool AutoRecord = true;
 
+    public List<uint> AutoRecordDisableCFCs = [];
+
     [PropertyDisplay("Auto record in Duty Recorder replays", depends: nameof(AutoRecord))]
     public bool AutoARR = true;
 

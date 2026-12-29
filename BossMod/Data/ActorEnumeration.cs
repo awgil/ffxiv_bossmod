@@ -4,13 +4,15 @@
 public static class ActorEnumeration
 {
     // build a mask with set bits corresponding to slots in range
-    public static BitMask Mask(this IEnumerable<(int, Actor)> range)
+    public static BitMask Mask<T>(this IEnumerable<(int, T)> range)
     {
         BitMask mask = new();
         foreach ((var i, _) in range)
             mask.Set(i);
         return mask;
     }
+
+    public static BitMask MaskFor<T>(this IEnumerable<T> range, Predicate<T> check) => range.Index().Where(r => check(r.Item)).Mask();
 
     // convert slot+actor range into actor range
     public static IEnumerable<Actor> Actors(this IEnumerable<(int, Actor)> range) => range.Select(indexActor => indexActor.Item2);

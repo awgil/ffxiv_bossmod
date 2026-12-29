@@ -276,8 +276,21 @@ public sealed class RotationModuleManager : IDisposable
         StrategyEnemySelection.HighestCurHP => e => e.Actor.HPMP.CurHP,
         StrategyEnemySelection.LowestMaxHP => e => -e.Actor.HPMP.MaxHP,
         StrategyEnemySelection.HighestMaxHP => e => e.Actor.HPMP.MaxHP,
+        StrategyEnemySelection.HighestCurHPInRange => RateEnemyInRange,
         _ => _ => 0
     };
+
+    private float RateEnemyInRange(AIHints.Enemy enemy)
+    {
+        if (Player == null)
+            return 0;
+
+        var effectiveRange = Player.Role is Role.Melee or Role.Tank ? 3 : 25;
+        if (enemy.Actor.Position.InCircle(Player.Position, effectiveRange + enemy.Actor.HitboxRadius + Player.HitboxRadius))
+            return enemy.Actor.HPMP.CurHP;
+
+        return 0;
+    }
 
     private Plan? CalculateExpectedPlan()
     {

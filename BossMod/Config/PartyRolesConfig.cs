@@ -10,8 +10,9 @@ public class PartyRolesConfig : ConfigNode
     public enum Assignment { MT, OT, H1, H2, M1, M2, R1, R2, Unassigned }
 
     public Dictionary<ulong, Assignment> Assignments = [];
+    internal Dictionary<ulong, Assignment> ReplayAssignments = [];
 
-    public Assignment this[ulong contentID] => Assignments.GetValueOrDefault(contentID, Assignment.Unassigned);
+    public Assignment this[ulong contentID] => ReplayAssignments.TryGetValue(contentID, out var assignment) ? assignment : Assignments.GetValueOrDefault(contentID, Assignment.Unassigned);
 
     // return either array of assigned roles per party slot (if each role is assigned exactly once) or empty array (if assignments are invalid)
     public Assignment[] AssignmentsPerSlot(PartyState party)

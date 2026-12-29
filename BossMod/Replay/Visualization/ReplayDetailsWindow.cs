@@ -598,7 +598,7 @@ class ReplayDetailsWindow : UIWindow
     private static string FormatReplayTime(float seconds) => $"{(int)(seconds / 60)}:{(int)(seconds % 60):d2}";
 
     // the scrub bar, a single row on the horizontal timeline: pull spans, user markers, deaths and the playback cursor; click or drag and release to seek
-    private sealed class ScrubRow(ReplayDetailsWindow w) : BossMod.Dev.TimelineRow
+    private sealed class ScrubRow(ReplayDetailsWindow w) : Dev.TimelineRow
     {
         private readonly record struct Marker(float X, string Label, DateTime? Death);
 
@@ -941,6 +941,10 @@ class ReplayDetailsWindow : UIWindow
             ImGui.TableNextColumn();
             var cid = Player.WorldState.Party.Members[slot].ContentId;
             var currentRole = _roles[cid];
+
+            // FIXME: doesn't touch ReplayAssignments, which overrides this setting, so this dropdown won't do anything for replays with recorded roles
+            // but if we make Assignments take precedence over ReplayAssignments then manually changing roles for a specific player will silently "break" debugging those recorded replays since their roles are overwritten
+            // TODO: needs some kind of temporary assignment UI indicator...or a cloned PartyRolesConfig should be registered to the player scope so it can be modified but not saved? but boss modules see the top-level one...
             if (UICombo.Enum("", ref currentRole))
                 _roles.Assignments[cid] = currentRole;
 
