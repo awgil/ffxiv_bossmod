@@ -37,14 +37,23 @@ public sealed unsafe class MovementOverride(
     public bool IsMoving() => ActualMove != default;
     public bool IsMoveRequested() => UserMove != default;
 
-    public bool IsForceUnblocked() => _tweaksConfig.MoveEscapeHatch switch
+    public bool IsForceUnblocked()
     {
-        ActionTweaksConfig.ModifierKey.Ctrl => ImGui.GetIO().KeyCtrl,
-        ActionTweaksConfig.ModifierKey.Alt => ImGui.GetIO().KeyAlt,
-        ActionTweaksConfig.ModifierKey.Shift => ImGui.GetIO().KeyShift,
-        ActionTweaksConfig.ModifierKey.M12 => UIInputData.Instance()->UIFilteredCursorInputs.MouseButtonHeldFlags.HasFlag(MouseButtonFlags.LBUTTON | MouseButtonFlags.RBUTTON),
-        _ => false,
-    };
+        if (_tweaksConfig.GamepadMoveEscapeHatch && IsCrossHotbarHeld())
+            return true;
+
+        return _tweaksConfig.MoveEscapeHatch switch
+        {
+            ActionTweaksConfig.ModifierKey.Ctrl => ImGui.GetIO().KeyCtrl,
+            ActionTweaksConfig.ModifierKey.Alt => ImGui.GetIO().KeyAlt,
+            ActionTweaksConfig.ModifierKey.Shift => ImGui.GetIO().KeyShift,
+            ActionTweaksConfig.ModifierKey.M12 => UIInputData.Instance()->UIFilteredCursorInputs.MouseButtonHeldFlags.HasFlag(MouseButtonFlags.LBUTTON | MouseButtonFlags.RBUTTON),
+            _ => false,
+        };
+    }
+
+    // L2/R2 activate the cross hotbar
+    private static bool IsCrossHotbarHeld() => (UIInputData.Instance()->GamepadInputs.Buttons & (GamepadButtonsFlags.L2 | GamepadButtonsFlags.R2)) != 0;
 
     public bool MovementBlocked
     {
