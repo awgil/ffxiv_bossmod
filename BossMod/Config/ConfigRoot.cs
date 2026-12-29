@@ -65,8 +65,8 @@ public sealed class ConfigRoot : IDisposable
 
     public ConfigListener<T> GetAndSubscribe<T>(Action<T> modified) where T : ConfigNode => new(Get<T>(), modified);
 
-    private readonly JsonDocument _document;
-    private readonly JsonElement _payload;
+    private JsonDocument _document;
+    private JsonElement _payload;
     private readonly JsonSerializerOptions _opts;
 
     public ConfigRoot(FileInfo file)
@@ -128,6 +128,7 @@ public sealed class ConfigRoot : IDisposable
             if (File.Exists(from))
                 File.Move(from, to);
 
+            (_document, _payload) = ConfigConverter.Schema.Load(tmp);
             tmp.MoveTo(from);
         }
         catch (Exception e)
