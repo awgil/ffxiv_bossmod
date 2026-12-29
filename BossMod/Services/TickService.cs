@@ -42,7 +42,6 @@ internal sealed class TickService(
     AIHintsBuilder hintsBuilder,
     AIHints hintsGlobal,
     ConfigUI globalConfigUi,
-    UAVService uavService,
     IEnumerable<MainDevWindow> devWindow,
     IEnumerable<MainDebugWindow> debugWindow
 ) : DisposableMediatorSubscriberBase(mLogger, mediator), IHostedService
@@ -60,7 +59,6 @@ internal sealed class TickService(
 
     private TimeSpan _prevUpdateTime;
     private readonly DtrConfig _uiConfig = configRoot.Get<DtrConfig>();
-    private readonly EventSubscriptions _subscriptions = new();
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -109,22 +107,6 @@ internal sealed class TickService(
         {
             Service.WindowSystem.Windows.FirstOrDefault(w => w.GetType() == t.WindowType)?.IsOpen ^= true;
         });
-
-        _subscriptions.Add(
-            bossmod.ModuleActivated.Subscribe(bm =>
-            {
-                if (developerConfig.UavEnabled)
-                    uavService.Observe(bm);
-            }),
-            bossmod.ModuleDeactivated.Subscribe(_ => uavService.Position = null),
-            developerConfig.Modified.Subscribe(() =>
-            {
-                if (developerConfig.UavEnabled)
-                    uavService.Observe(bossmod.ActiveModule);
-                else
-                    uavService.Position = null;
-            })
-        );
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
@@ -216,7 +198,6 @@ internal sealed class TickService(
         if (!disposing)
             return;
 
-        _subscriptions.Dispose();
         _wndChangelog.Dispose();
         _wndAI.Dispose();
         _wndRotation.Dispose();

@@ -6,9 +6,11 @@ using System.Threading.Tasks;
 
 namespace BossMod.Services;
 
-internal sealed class UAVService : IHostedService, IDisposable
+internal sealed class UAVService(ConfigRoot configRoot, BossModuleManager bossmod) : IHostedService, IDisposable
 {
-    public Vector3? Position;
+    private readonly DeveloperConfig _config = configRoot.Get<DeveloperConfig>();
+    private readonly EventSubscriptions _subscriptions = new();
+    private Vector3? _position;
     private Vector3? _savedUpDirection;
 
 #nullable disable
@@ -21,21 +23,38 @@ internal sealed class UAVService : IHostedService, IDisposable
         {
             _updateHook = new((nint)CameraManager.Instance()->Camera->CameraBase.VirtualTable->Update, UpdateDetour);
         }
+
+        _subscriptions.Add(
+            bossmod.ModuleActivated.Subscribe(bm =>
+            {
+                if (_config.UavEnabled)
+                    Observe(bm);
+            }),
+            bossmod.ModuleDeactivated.Subscribe(_ => _position = null),
+            _config.Modified.Subscribe(() =>
+            {
+                if (_config.UavEnabled)
+                    Observe(bossmod.ActiveModule);
+                else
+                    _position = null;
+            })
+        );
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public void Dispose()
     {
+        _subscriptions.Dispose();
         _updateHook.Dispose();
     }
 
-    public void Observe(BossModule? module)
+    private void Observe(BossModule? module)
     {
         if (module == null)
             return;
 
-        Position = module.Arena.Center.ToVec3(50);
+        _position = module.Arena.Center.ToVec3(50);
     }
 
     private unsafe void UpdateDetour(CameraBase* self)
@@ -45,7 +64,7 @@ internal sealed class UAVService : IHostedService, IDisposable
         if (self != &CameraManager.Instance()->Camera->CameraBase)
             return;
 
-        if (Position is not { } position)
+        if (_position is not { } position)
         {
             if (_savedUpDirection is { } dir)
                 self->SceneCamera.Vector_1 = dir;
