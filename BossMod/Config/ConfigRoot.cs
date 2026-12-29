@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using System.Threading;
 
 namespace BossMod;
 
@@ -12,7 +13,18 @@ public sealed class ConfigRoot : IDisposable
     record LazyNode(ConfigNode Node, EventSubscription OnModified);
     private readonly Dictionary<Type, LazyNode?> _nodes = []; // node is null if the type has been registered but the node has never been loaded before
 
-    public IEnumerable<Type> Nodes => _nodes.Keys;
+    // hot reload and periodic saving happen on background threads
+    private readonly Lock _lock = new(); // protects _nodes and _payload; the game thread takes it all the time, so don't do any file access while holding it
+    private readonly Lock _saveLock = new(); // prevents overlapping saves; always acquired before _lock
+
+    public IEnumerable<Type> Nodes
+    {
+        get
+        {
+            lock (_lock)
+                return [.. _nodes.Keys];
+        }
+    }
 
     private void ScanAssembly(Assembly assembly)
     {
@@ -23,50 +35,62 @@ public sealed class ConfigRoot : IDisposable
     private void UnloadFrom(Assembly assembly)
     {
         foreach (var k in _nodes.Keys.Where(k => k.Assembly == assembly))
-            if (_nodes.Remove(k, out var node))
-                node?.OnModified.Dispose();
+        {
+            if (_nodes.Remove(k, out var node) && node != null)
+            {
+                node.OnModified.Dispose();
+                // preserve current state, so that it can be restored when the type is loaded again
+                // note: use fresh options, so that we don't cache metadata for types that are being unloaded
+                _payload[k.FullName!] = JsonSerializer.SerializeToElement(node.Node, k, Serialization.BuildSerializationOptions());
+            }
+        }
     }
 
     public void Reload(IEnumerable<Assembly> old, IEnumerable<Assembly> @new)
     {
-        foreach (var a in old)
-            UnloadFrom(a);
+        lock (_lock)
+        {
+            foreach (var a in old)
+                UnloadFrom(a);
 
-        foreach (var a in @new)
-            ScanAssembly(a);
+            foreach (var a in @new)
+                ScanAssembly(a);
+        }
     }
 
     public T Get<T>() where T : ConfigNode => Get<T>(typeof(T));
     public T Get<T>(Type derived) where T : ConfigNode
     {
-        if (!_nodes.TryGetValue(derived, out var node))
-            throw new InvalidOperationException($"{derived} is not a valid config type");
-
-        if (node != null)
-            return (T)node.Node;
-
-        var t = (T)Activator.CreateInstance(derived)!;
-        if (_payload.EnumerateObject().FirstOrNull(o => o.Name == derived.FullName) is { } obj)
+        lock (_lock)
         {
-            try
+            if (!_nodes.TryGetValue(derived, out var node))
+                throw new InvalidOperationException($"{derived} is not a valid config type");
+
+            if (node != null)
+                return (T)node.Node;
+
+            var t = (T)Activator.CreateInstance(derived)!;
+            if (_payload.TryGetValue(derived.FullName!, out var obj))
             {
-                t.Deserialize(obj.Value, _opts);
+                try
+                {
+                    t.Deserialize(obj, _opts);
+                }
+                catch (AggregateException ex)
+                {
+                    Service.PluginLog.Warning(ex, $"An error occurred while deserializing config option '{derived.FullName}'. It will have its default value.");
+                }
             }
-            catch (AggregateException ex)
-            {
-                Service.PluginLog.Warning(ex, $"An error occurred while deserializing config option '{derived.FullName}'. It will have its default value.");
-            }
+
+            _nodes[derived] = new(t, t.Modified.Subscribe(Modified.Fire));
+
+            return t;
         }
-
-        _nodes[derived] = new(t, t.Modified.Subscribe(Modified.Fire));
-
-        return t;
     }
 
     public ConfigListener<T> GetAndSubscribe<T>(Action<T> modified) where T : ConfigNode => new(Get<T>(), modified);
 
-    private JsonDocument _document;
-    private JsonElement _payload;
+    private readonly Dictionary<string, JsonElement> _payload = []; // last known serialized state, only relevant for nodes that aren't currently loaded
     private readonly JsonSerializerOptions _opts;
 
     public ConfigRoot(FileInfo file)
@@ -77,32 +101,60 @@ public sealed class ConfigRoot : IDisposable
         {
             try
             {
-                (_document, _payload) = ConfigConverter.Schema.Load(file);
-                AssemblyVersion = _document.RootElement.TryGetProperty(nameof(AssemblyVersion), out var jver) ? new(jver.GetString() ?? "") : new();
-                return;
+                var (document, payload) = ConfigConverter.Schema.Load(file);
+                using var _ = document;
+                foreach (var prop in payload.EnumerateObject())
+                    _payload[prop.Name] = prop.Value.Clone(); // cloned elements outlive the document
+                AssemblyVersion = document.RootElement.TryGetProperty(nameof(AssemblyVersion), out var jver) ? new(jver.GetString() ?? "") : new();
             }
             catch (Exception ex)
             {
                 Service.PluginLog.Warning(ex, "Unable to load plugin configuration; a blank configuration will be loaded instead");
             }
         }
-
-        // fallback for both missing file (first install) and corrupted config
-        _document = JsonDocument.Parse("""{"payload":{}}""");
-        _payload = _document.RootElement.GetProperty("payload");
     }
 
     public void SaveToFile(FileInfo file)
     {
-        try
+        lock (_saveLock)
         {
-            var tmp = new FileInfo(Path.GetTempFileName());
-
-            // preserve extra properties, as the corresponding nodes temporarily vanish during hotreload
-            var extraProperties = _payload.EnumerateObject().ToDictionary(t => t.Name, t => t.Value);
-
-            ConfigConverter.Schema.Save(tmp, jwriter =>
+            try
             {
+                using var payload = SerializePayload();
+
+                var tmp = new FileInfo(Path.GetTempFileName());
+                ConfigConverter.Schema.Save(tmp, jwriter =>
+                {
+                    payload.WriteTo(jwriter);
+                    jwriter.WriteString(nameof(AssemblyVersion), AssemblyVersion.ToString());
+                });
+
+                var (from, to) = (file.FullName, Path.ChangeExtension(file.FullName, "json.bak"));
+
+                // why not use File.Replace? why, HRESULT 0x00000498 ERROR_UNABLE_TO_MOVE_REPLACEMENT of course!
+                File.Delete(to);
+                if (File.Exists(from))
+                    File.Move(from, to);
+
+                tmp.MoveTo(from);
+            }
+            catch (Exception e)
+            {
+                Service.Log($"Failed to save config to {file.FullName}: {e}");
+            }
+        }
+    }
+
+    private JsonDocument SerializePayload()
+    {
+        using var stream = new MemoryStream();
+        using (var jwriter = Serialization.WriteJson(stream, false))
+        {
+            lock (_lock)
+            {
+                // preserve extra properties, as the corresponding nodes temporarily vanish during hotreload
+                var extraProperties = new Dictionary<string, JsonElement>(_payload);
+
                 jwriter.WriteStartObject();
                 var ser = Serialization.BuildSerializationOptions();
                 foreach (var t in _nodes.Keys)
@@ -118,23 +170,9 @@ public sealed class ConfigRoot : IDisposable
                     vExtra.WriteTo(jwriter);
                 }
                 jwriter.WriteEndObject();
-                jwriter.WriteString(nameof(AssemblyVersion), AssemblyVersion.ToString());
-            });
-
-            var (from, to) = (file.FullName, Path.ChangeExtension(file.FullName, "json.bak"));
-
-            // why not use File.Replace? why, HRESULT 0x00000498 ERROR_UNABLE_TO_MOVE_REPLACEMENT of course!
-            File.Delete(to);
-            if (File.Exists(from))
-                File.Move(from, to);
-
-            (_document, _payload) = ConfigConverter.Schema.Load(tmp);
-            tmp.MoveTo(from);
+            }
         }
-        catch (Exception e)
-        {
-            Service.Log($"Failed to save config to {file.FullName}: {e}");
-        }
+        return JsonDocument.Parse(stream.ToArray());
     }
 
     public List<string> ConsoleCommand(ReadOnlySpan<char> cmd)
@@ -147,14 +185,14 @@ public sealed class ConfigRoot : IDisposable
         {
             result.Add("Usage: /vbm cfg <config-type> <field> <value>");
             result.Add("Both config-type and field can be shortened. Valid config-types:");
-            foreach (var t in _nodes.Keys)
+            foreach (var t in Nodes)
                 result.Add($"- {t.Name}");
         }
         else
         {
             var cmdType = cmd[ranges[0]];
             List<ConfigNode> matchingNodes = [];
-            foreach (var t in _nodes.Keys)
+            foreach (var t in Nodes)
                 if (t.Name.AsSpan().Contains(cmdType, StringComparison.CurrentCultureIgnoreCase))
                 {
                     // check for exact match
@@ -169,7 +207,7 @@ public sealed class ConfigRoot : IDisposable
             if (matchingNodes.Count == 0)
             {
                 result.Add("Config type not found. Valid types:");
-                foreach (var t in _nodes.Keys)
+                foreach (var t in Nodes)
                     result.Add($"- {t.Name}");
             }
             else if (matchingNodes.Count > 1)
@@ -284,11 +322,12 @@ public sealed class ConfigRoot : IDisposable
 
     public void Dispose()
     {
-        foreach (var (_, n) in _nodes)
-            n?.OnModified.Dispose();
+        lock (_lock)
+        {
+            foreach (var (_, n) in _nodes)
+                n?.OnModified.Dispose();
 
-        _nodes.Clear();
-
-        _document.Dispose();
+            _nodes.Clear();
+        }
     }
 }
