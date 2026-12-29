@@ -169,6 +169,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
         scene.Position = position;
         scene.LookAtVector = position - Vector3.UnitY;
         scene.Vector_1 = new(0, 0, -1);
+        CameraManager.Instance()->Camera->DirH = 0; // movement controls are relative to this, 0 is north
 
         // camera is looking straight down, so near plane is parallel to the floor
         _savedNearPlane ??= scene.RenderCamera->NearPlane;
