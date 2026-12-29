@@ -5,7 +5,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin.Ipc;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace BossMod.QuestBattle;
@@ -247,8 +246,6 @@ public abstract class QuestBattle : ZoneModule
     private bool _playerLoaded;
 
     // and these are from QBW
-    private delegate void AbandonDuty(bool a1);
-    private readonly AbandonDuty? _abandonDuty;
     private readonly List<WPos> _debugWaymarks = [];
 
     private static void Log(string msg) => Service.Log($"[QBD] {msg}");
@@ -297,7 +294,6 @@ public abstract class QuestBattle : ZoneModule
         {
             _pathfind = Service.PluginInterface.GetIpcSubscriber<Vector3, Vector3, bool, Task<List<Vector3>>?>("vnavmesh.Nav.Pathfind");
             _meshIsReady = Service.PluginInterface.GetIpcSubscriber<bool>("vnavmesh.Nav.IsReady");
-            _abandonDuty = Marshal.GetDelegateForFunctionPointer<AbandonDuty>(Service.SigScanner.ScanText("E8 ?? ?? ?? ?? 41 B2 01 EB 39"));
         }
     }
 
@@ -414,15 +410,6 @@ public abstract class QuestBattle : ZoneModule
             ImGui.Button("Stuck?");
             return;
         }
-
-        if (ImGui.Button("Leave duty"))
-            _abandonDuty?.Invoke(false);
-        ImGui.SameLine();
-        UIMisc.HelpMarker("Attempt to leave duty by directly sending the \"abandon duty\" packet, which may be able to bypass the out-of-combat restriction. Only works in some duties.");
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
 
         ImGui.TextUnformatted($"Zone: {World.CurrentZone} / CFC: {World.CurrentCFCID}");
         ImGui.SameLine();
