@@ -3,15 +3,19 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using Microsoft.Extensions.Hosting;
 using System.Threading;
 using System.Threading.Tasks;
+using Framework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework;
 
 namespace BossMod.Services;
 
 internal sealed class UAVService(ConfigRoot configRoot, BossModuleManager bossmod) : IHostedService, IDisposable
 {
     private readonly DeveloperConfig _config = configRoot.Get<DeveloperConfig>();
-    private readonly EventSubscriptions _subscriptions = new();
-    private Vector3? _position;
     private Vector3? _savedUpDirection;
+    private Vector3? _position; // current camera position, null if uav mode is not active
+    private Vector3 _velocity;
+
+    private const float GlideSpeed = 4; // higher is faster; camera covers ~95% of the distance in (4.75 / speed) seconds
+    private const float MaxGlideDistance = 200; // if arena center moves further than this, assume it's a completely different arena and jump there immediately
 
 #nullable disable
     private HookAddress<CameraBase.Delegates.Update> _updateHook;
@@ -23,38 +27,36 @@ internal sealed class UAVService(ConfigRoot configRoot, BossModuleManager bossmo
         {
             _updateHook = new((nint)CameraManager.Instance()->Camera->CameraBase.VirtualTable->Update, UpdateDetour);
         }
-
-        _subscriptions.Add(
-            bossmod.ModuleActivated.Subscribe(bm =>
-            {
-                if (_config.UavEnabled)
-                    Observe(bm);
-            }),
-            bossmod.ModuleDeactivated.Subscribe(_ => _position = null),
-            _config.Modified.Subscribe(() =>
-            {
-                if (_config.UavEnabled)
-                    Observe(bossmod.ActiveModule);
-                else
-                    _position = null;
-            })
-        );
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public void Dispose()
     {
-        _subscriptions.Dispose();
         _updateHook.Dispose();
     }
 
-    private void Observe(BossModule? module)
-    {
-        if (module == null)
-            return;
+    // arena center can change at any point during the fight, so this is evaluated every time camera is updated
+    // TODO: figure out how to select height
+    private Vector3? DesiredPosition() => _config.UavEnabled ? bossmod.ActiveModule?.Arena.Center.ToVec3(50) : null;
 
-        _position = module.Arena.Center.ToVec3(50);
+    // critically damped spring: accelerates and slows down smoothly without overshooting, regardless of framerate
+    private Vector3 Glide(Vector3 desired, float dt)
+    {
+        if (_position is not { } current || Vector3.Distance(current, desired) > MaxGlideDistance)
+        {
+            _velocity = default;
+            _position = desired;
+            return desired;
+        }
+
+        var offset = current - desired;
+        var delta = (_velocity + GlideSpeed * offset) * dt;
+        var decay = MathF.Exp(-GlideSpeed * dt);
+        _velocity = (_velocity - GlideSpeed * delta) * decay;
+        var position = desired + (offset + delta) * decay;
+        _position = position;
+        return position;
     }
 
     private unsafe void UpdateDetour(CameraBase* self)
@@ -64,13 +66,16 @@ internal sealed class UAVService(ConfigRoot configRoot, BossModuleManager bossmo
         if (self != &CameraManager.Instance()->Camera->CameraBase)
             return;
 
-        if (_position is not { } position)
+        if (DesiredPosition() is not { } desired)
         {
+            _position = null;
             if (_savedUpDirection is { } dir)
                 self->SceneCamera.Vector_1 = dir;
             _savedUpDirection = null;
             return;
         }
+
+        var position = Glide(desired, Framework.Instance()->FrameDeltaTime);
 
         ref var scene = ref self->SceneCamera;
         _savedUpDirection ??= scene.Vector_1;
