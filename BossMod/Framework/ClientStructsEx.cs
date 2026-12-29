@@ -66,3 +66,15 @@ public struct CharacterEx
     [MarshalAs(UnmanagedType.U1)]
     [FieldOffset(0x3F0)] public bool RotationIsInterpolated;
 }
+
+// Client::Graphics::Scene::CameraManager
+// camera shake offsets are added to the active camera's transform when calculating final view matrix
+// they are recalculated every frame if "Enable camera effects when initiating actions" is enabled
+[StructLayout(LayoutKind.Explicit, Size = 0x130)]
+internal struct SceneCameraManagerEx
+{
+    [FieldOffset(0x10)] public Vector3 VfxShakePosition;
+    [FieldOffset(0x20)] public Vector3 TimelineShakePosition;
+    [FieldOffset(0x30)] public Vector3 VfxShakeRotation;
+    [FieldOffset(0x40)] public Vector3 TimelineShakeRotation;
+}

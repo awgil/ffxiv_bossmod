@@ -5,6 +5,8 @@ using Microsoft.Extensions.Hosting;
 using System.Threading;
 using System.Threading.Tasks;
 using Framework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework;
+using RenderCamera = FFXIVClientStructs.FFXIV.Client.Graphics.Render.Camera;
+using SceneCamera = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.Camera;
 
 namespace BossMod.Services;
 
@@ -12,20 +14,28 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
 {
     private readonly DeveloperConfig _config = configRoot.Get<DeveloperConfig>();
     private Vector3? _savedUpDirection;
+    private float? _savedNearPlane;
     private Vector3? _position; // current camera position, null if uav mode is not active
     private Vector3 _velocity;
     private float? _floorHeight; // height of the arena floor, null if uav mode is not active
     private bool _floorOutdated; // if true, arena has changed since floor height was last measured
     private WPos _lastCenter;
     private ArenaBounds? _lastBounds;
+    private Vector2 _arenaHalfSize; // x is west-east, y is north-south
 
-    private const float CameraHeight = 50; // above the floor
+    private const float MinCameraHeight = 30; // above the floor; for tiny arenas, otherwise camera could end up inside the boss
+    private const float ArenaMargin = 1.1f; // leave some space between arena border and screen edge
+    private const float VisibleHeight = 20; // everything higher than this above the floor is not rendered, otherwise ceiling could block the view
     private const float MaxFloorDistance = 20; // if player is higher than this above the floor (eg still falling), wait before measuring its height
     private const float GlideSpeed = 4; // higher is faster; camera covers ~95% of the distance in (4.75 / speed) seconds
     private const float MaxGlideDistance = 200; // if arena center moves further than this, assume it's a completely different arena and jump there immediately
 
+    // Client::Graphics::Scene::CameraManager.Update, calculates final view matrix from the state of active camera
+    private unsafe delegate nint UpdateRenderDelegate(SceneCameraManagerEx* self);
+
 #nullable disable
     private HookAddress<CameraBase.Delegates.Update> _updateHook;
+    private HookAddress<UpdateRenderDelegate> _updateRenderHook;
 #nullable restore
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -33,24 +43,59 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
         unsafe
         {
             _updateHook = new((nint)CameraManager.Instance()->Camera->CameraBase.VirtualTable->Update, UpdateDetour);
+            _updateRenderHook = new("4C 8B DC 49 89 5B ?? 49 89 73 ?? 49 89 7B ?? 55 49 8D AB", UpdateRenderDetour);
         }
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public void Dispose()
+    public unsafe void Dispose()
     {
         _updateHook.Dispose();
+        _updateRenderHook.Dispose();
+
+        // unlike position and direction, game doesn't recalculate this every frame
+        var camera = CameraManager.Instance()->Camera;
+        if (camera != null)
+            RestoreNearPlane(ref camera->CameraBase.SceneCamera);
     }
 
     // arena center can change at any point during the fight, so this is evaluated every time camera is updated
-    private Vector3? DesiredPosition()
+    private unsafe Vector3? DesiredPosition(RenderCamera* camera)
     {
         if (!_config.UavEnabled || bossmod.ActiveModule is not { } module)
             return null;
 
         UpdateFloorHeight(module.Arena);
-        return _floorHeight is { } floor ? module.Arena.Center.ToVec3(floor + CameraHeight) : null;
+        return _floorHeight is { } floor ? module.Arena.Center.ToVec3(floor + CameraHeight(camera)) : null;
+    }
+
+    // find height at which the whole arena fits on screen
+    // a point at offset X from the center of the view and distance D from the camera is projected to X * M11 / D, where 1 is the edge of the screen (same for Y and M22)
+    // projection matrix already accounts for fov and aspect ratio: M22 is 1 / tan(fov / 2), M11 is M22 / aspect
+    private unsafe float CameraHeight(RenderCamera* camera)
+    {
+        ref var proj = ref camera->ProjectionMatrix;
+        return Math.Max(MinCameraHeight, ArenaMargin * Math.Max(_arenaHalfSize.X * proj.M11, _arenaHalfSize.Y * proj.M22));
+    }
+
+    // arena radius is not enough, since long side of the arena could be along the long side of the screen
+    private static Vector2 ArenaHalfSize(ArenaBounds bounds)
+    {
+        switch (bounds)
+        {
+            case ArenaBoundsRect rect:
+                var dir = Vector2.Abs(rect.Orientation.ToVec2());
+                return new(rect.HalfWidth * dir.Y + rect.HalfHeight * dir.X, rect.HalfWidth * dir.X + rect.HalfHeight * dir.Y);
+            case ArenaBoundsCustom custom:
+                var size = Vector2.Zero;
+                foreach (var part in custom.Poly.Parts)
+                    foreach (var v in part.Exterior)
+                        size = Vector2.Max(size, Vector2.Abs(v.ToVec2()));
+                return size;
+            default:
+                return new(bounds.Radius);
+        }
     }
 
     // some arenas have several floors at very different heights, so don't follow the player - only measure on pull and when arena changes
@@ -60,6 +105,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
         {
             _lastCenter = arena.Center;
             _lastBounds = arena.Bounds;
+            _arenaHalfSize = ArenaHalfSize(arena.Bounds);
             _floorOutdated = true;
         }
 
@@ -104,7 +150,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
         if (self != &CameraManager.Instance()->Camera->CameraBase)
             return;
 
-        if (DesiredPosition() is not { } desired)
+        if (DesiredPosition(self->SceneCamera.RenderCamera) is not { } desired)
         {
             _position = null;
             _floorHeight = null;
@@ -112,6 +158,7 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
             if (_savedUpDirection is { } dir)
                 self->SceneCamera.Vector_1 = dir;
             _savedUpDirection = null;
+            RestoreNearPlane(ref self->SceneCamera);
             return;
         }
 
@@ -122,5 +169,31 @@ internal sealed class UAVService(ConfigRoot configRoot, WorldState ws, BossModul
         scene.Position = position;
         scene.LookAtVector = position - Vector3.UnitY;
         scene.Vector_1 = new(0, 0, -1);
+
+        // camera is looking straight down, so near plane is parallel to the floor
+        _savedNearPlane ??= scene.RenderCamera->NearPlane;
+        scene.RenderCamera->NearPlane = Math.Max(_savedNearPlane.Value, position.Y - (_floorHeight ?? 0) - VisibleHeight);
+    }
+
+    private unsafe void RestoreNearPlane(ref SceneCamera scene)
+    {
+        if (_savedNearPlane is { } near)
+            scene.RenderCamera->NearPlane = near;
+        _savedNearPlane = null;
+    }
+
+    // camera shake caused by actions is applied on top of camera position and direction, so it can't be suppressed in UpdateDetour
+    // game recalculates these offsets every frame, so there's no need to restore them
+    private unsafe nint UpdateRenderDetour(SceneCameraManagerEx* self)
+    {
+        if (_position != null)
+        {
+            self->VfxShakePosition = default;
+            self->VfxShakeRotation = default;
+            self->TimelineShakePosition = default;
+            self->TimelineShakeRotation = default;
+        }
+
+        return _updateRenderHook.Original(self);
     }
 }
