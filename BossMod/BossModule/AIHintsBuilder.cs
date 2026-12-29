@@ -12,7 +12,6 @@ public sealed class AIHintsBuilder : IDisposable
     private readonly SmartRotationConfig _gazeConfig = Service.Config.Get<SmartRotationConfig>();
     private readonly AIHintsConfig _hintConfig = Service.Config.Get<AIHintsConfig>();
 
-    public readonly Pathfinding.ObstacleMapManager Obstacles;
     private readonly Services.FloorGridService _floors;
     private readonly WorldState _ws;
     private readonly BossModuleManager _bmm;
@@ -73,12 +72,11 @@ public sealed class AIHintsBuilder : IDisposable
         3967,
     ];
 
-    public AIHintsBuilder(WorldState ws, BossModuleManager bmm, ZoneModuleManager zmm, Pathfinding.ObstacleMapManager obstacles, Services.FloorGridService floors)
+    public AIHintsBuilder(WorldState ws, BossModuleManager bmm, ZoneModuleManager zmm, Services.FloorGridService floors)
     {
         _ws = ws;
         _bmm = bmm;
         _zmm = zmm;
-        Obstacles = obstacles;
         _floors = floors;
         _subscriptions = new
         (
@@ -110,7 +108,7 @@ public sealed class AIHintsBuilder : IDisposable
             {
                 if (activeModule.Components.Count == 0)
                     CalculateAutoHints(hints, player, false);
-                activeModule.CalculateAIHints(playerSlot, player, playerAssignment, hints, Obstacles, _floors);
+                activeModule.CalculateAIHints(playerSlot, player, playerAssignment, hints, _floors);
             }
             else
             {
@@ -164,37 +162,10 @@ public sealed class AIHintsBuilder : IDisposable
     {
         if (setBounds)
         {
-            var inFate = Utils.IsPlayerSyncedToFate(_ws);
-            var center = inFate ? _ws.Client.ActiveFate.Center : player.PosRot.XYZ();
-            var (e, bitmap) = _floors.Enabled ? default : Obstacles.Find(center);
-            var resolution = bitmap?.PixelSize ?? 0.5f;
-            if (inFate)
+            if (Utils.IsPlayerSyncedToFate(_ws))
             {
                 hints.PathfindMapCenter = new(_ws.Client.ActiveFate.Center.XZ());
-                hints.PathfindMapBounds = (_activeFateBounds ??= new ArenaBoundsCircle(_ws.Client.ActiveFate.Radius, resolution));
-                if (e != null && bitmap != null)
-                {
-                    var originCell = (hints.PathfindMapCenter - e.Origin) / resolution;
-                    var originX = (int)originCell.X;
-                    var originZ = (int)originCell.Z;
-                    var halfSize = (int)(_ws.Client.ActiveFate.Radius / resolution);
-                    hints.PathfindMapObstacles = new(bitmap, new(originX - halfSize, originZ - halfSize, originX + halfSize, originZ + halfSize));
-                }
-            }
-            else if (e != null && bitmap != null)
-            {
-                var originCell = (player.Position - e.Origin) / resolution;
-                var originX = (int)originCell.X;
-                var originZ = (int)originCell.Z;
-                // if player is too close to the border, adjust origin
-                originX = Math.Min(originX, bitmap.Width - e.ViewWidth);
-                originZ = Math.Min(originZ, bitmap.Height - e.ViewHeight);
-                originX = Math.Max(originX, e.ViewWidth);
-                originZ = Math.Max(originZ, e.ViewHeight);
-                // TODO: consider quantizing even more, to reduce jittering when player moves?..
-                hints.PathfindMapCenter = e.Origin + resolution * new WDir(originX, originZ);
-                hints.PathfindMapBounds = new ArenaBoundsRect(e.ViewWidth * resolution, e.ViewHeight * resolution, MapResolution: resolution); // note: we don't bother caching these bounds, they are very lightweight
-                hints.PathfindMapObstacles = new(bitmap, new(originX - e.ViewWidth, originZ - e.ViewHeight, originX + e.ViewWidth, originZ + e.ViewHeight));
+                hints.PathfindMapBounds = _activeFateBounds ??= new ArenaBoundsCircle(_ws.Client.ActiveFate.Radius);
             }
             else
             {

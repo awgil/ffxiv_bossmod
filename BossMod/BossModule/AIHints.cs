@@ -108,8 +108,8 @@ public sealed class AIHints
     // information needed to build base pathfinding map (onto which forbidden/goal zones are later rasterized), if needed (lazy, since it's somewhat expensive and not always needed)
     public WPos PathfindMapCenter;
     public ArenaBounds PathfindMapBounds = DefaultBounds;
-    public Bitmap.Region PathfindMapObstacles;
-    public Pathfinding.FloorGrid? PathfindMapFloors; // if set, used for pathfinding instead of obstacles bitmap
+    public Pathfinding.FloorGrid? PathfindMapFloors; // null if we don't have any data for current zone
+    public Bitmap.Region PathfindMapObstacles; // part of the floors grid that is inside map bounds, used for line of sight checks
     private float PathfindMapResolution;
     private WDir PathfindMapOrientation;
 
@@ -375,20 +375,7 @@ public sealed class AIHints
         foreach (var (from, radius, to) in Portals)
             map.AddPortal(from, radius, to);
 
-        if (PathfindMapFloors != null)
-        {
-            PathfindMapFloors.Rasterize(map, Portals.Count > 0);
-        }
-        else if (PathfindMapObstacles.Bitmap != null)
-        {
-            var offX = -PathfindMapObstacles.Rect.Left;
-            var offY = -PathfindMapObstacles.Rect.Top;
-            var r = PathfindMapObstacles.Rect.Clamped(PathfindMapObstacles.Bitmap.FullRect).Clamped(new(0, 0, map.Width, map.Height), offX, offY);
-            for (var y = r.Top; y < r.Bottom; ++y)
-                for (var x = r.Left; x < r.Right; ++x)
-                    if (PathfindMapObstacles.Bitmap[x, y])
-                        map.PixelMaxG[(y + offY) * map.Width + x + offX] = -900;
-        }
+        PathfindMapFloors?.Rasterize(map, Portals.Count > 0);
     }
 
     public T[] GenerateFromMap<T>(Func<WPos, int, T> init)

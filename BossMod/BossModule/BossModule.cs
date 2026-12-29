@@ -1,4 +1,4 @@
-﻿using BossMod.Pathfinding;
+﻿using BossMod.Services;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 
@@ -270,28 +270,13 @@ public abstract class BossModule : IDisposable
         return hints;
     }
 
-    public void CalculateAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints, ObstacleMapManager obstacles, Services.FloorGridService floors)
+    public void CalculateAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints, FloorGridService floors)
     {
         hints.PathfindMapCenter = Center;
         hints.PathfindMapBounds = Bounds;
 
-        if (Info?.BitmapEnabled == true && floors.Enabled)
-        {
+        if (Info?.BitmapEnabled == true)
             floors.Apply(WorldState, actor, hints);
-        }
-        else if (Info?.BitmapEnabled == true)
-        {
-            var (entry, bitmap) = obstacles.Find(new Vector3(Center.X, actor.PosRot.Y, Center.Z));
-            if (entry != null && bitmap != null && bitmap.PixelSize == Bounds.MapResolution)
-            {
-                var originCell = (Center - entry.Origin) / bitmap.PixelSize;
-                var originX = (int)originCell.X;
-                var originZ = (int)originCell.Z;
-                var halfH = (int)(Bounds.PfHalfHeight / bitmap.PixelSize);
-                var halfW = (int)(Bounds.PfHalfWidth / bitmap.PixelSize);
-                hints.PathfindMapObstacles = new(bitmap, new(originX - halfW, originZ - halfH, originX + halfW, originZ + halfH));
-            }
-        }
 
         foreach (var comp in _components)
         {

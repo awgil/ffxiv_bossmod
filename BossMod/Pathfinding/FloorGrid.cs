@@ -38,7 +38,7 @@ public sealed class FloorGrid
         _reachable = reachable;
         (_dx, _dz) = Axes(rotation, cellSize);
 
-        Blocked = new(size, size, new(0xffffffff), new(0xff000000), (int)MathF.Round(1024 / cellSize));
+        Blocked = new(size, size, cellSize);
         var corner = Center - new WDir(size, size) * (0.5f * cellSize);
         for (var z = 0; z < size; ++z)
             for (var x = 0; x < size; ++x)

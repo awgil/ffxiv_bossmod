@@ -48,7 +48,7 @@ public sealed class FateUtils(RotationModuleManager manager, Actor player) : Rot
         {
             var target = World.Actors.Find(World.Client.ActiveFate.ObjectiveNpc);
             Hints.InteractWithTarget = target;
-            // if the auto generated obstacle map is bad, it'll get stuck so force movement regardless
+            // if the floor grid is bad, it'll get stuck so force movement regardless
             if (target != null && ShouldForceMovement(target))
                 Hints.ForcedMovement = Player.DirectionTo(target).ToVec3(Player.PosRot.Y);
             return;

@@ -63,6 +63,7 @@ internal sealed class TickService(
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         MigratePlans(configDir.FullName);
+        DeleteObstacleMaps(configDir.FullName);
 
         _wndConfig = new(globalConfigUi);
         _wndBossmod = new BossModuleMainWindow(bossmod, zonemod, hintsGlobal);
@@ -81,13 +82,6 @@ internal sealed class TickService(
         var developerConfig = configRoot.Get<DeveloperConfig>();
         if (developerConfig.DebugWindowOpen)
             debugWindow.FirstOrDefault()?.IsOpen = true;
-
-        Version cutoff = new(7, 5, 1, 13);
-        if (configRoot.PreviousAssemblyVersion < cutoff && configRoot.AssemblyVersion >= cutoff)
-        {
-            logger.Info($"Removing potentially broken bitmaps from {hintsBuilder.Obstacles.UserRoot.FullName}");
-            hintsBuilder.Obstacles.ClearGenerated();
-        }
 
         // TODO: this should be in worldstate, but how?
         clientState.Logout += OnLogout;
@@ -189,6 +183,25 @@ internal sealed class TickService(
         File.Create(Path.Join(destination, ".migrate-ok"));
 
         logger.Info($"[Migrator] Done.");
+    }
+
+    // obstacle bitmaps were replaced by floor grids, so existing files are never going to be used again
+    private void DeleteObstacleMaps(string pluginConfigDir)
+    {
+        var dir = Path.Join(pluginConfigDir, "obstacles");
+        if (!Directory.Exists(dir))
+            return;
+
+        try
+        {
+            Directory.Delete(dir, true);
+            logger.Info($"[Migrator] Deleted old obstacle maps from {dir}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // not a big deal, try again on next startup
+            logger.Warning(ex, $"[Migrator] Failed to delete old obstacle maps from {dir}");
+        }
     }
 
     protected override void Dispose(bool disposing)

@@ -30,17 +30,4 @@ public static class Serialization
 
     public static JsonDocument ReadJson(Stream stream) => JsonDocument.Parse(stream, new JsonDocumentOptions() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
     public static Utf8JsonWriter WriteJson(Stream fstream, bool indented = true) => new(fstream, new JsonWriterOptions() { Indented = indented });
-
-    public static unsafe T ReadStruct<T>(this Stream stream) where T : unmanaged
-    {
-        T res = default;
-        stream.ReadExactly(new(&res, sizeof(T)));
-        return res;
-    }
-
-    public static unsafe void WriteStruct<T>(this Stream stream, in T value) where T : unmanaged
-    {
-        fixed (T* ptr = &value)
-            stream.Write(new(ptr, sizeof(T)));
-    }
 }

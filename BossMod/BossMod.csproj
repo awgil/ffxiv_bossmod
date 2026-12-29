@@ -39,7 +39,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Autorotation\OptionRenames.json" />
     <EmbeddedResource Include="Data\EnemyBehavior.tsv" />
-    <EmbeddedResource Include="Pathfinding\ObstacleMaps\*" />
     <EmbeddedResource Include="Dev\Shadowcast\*.json" />
   </ItemGroup>
 

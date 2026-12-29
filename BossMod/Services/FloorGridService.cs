@@ -34,8 +34,6 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
     private int _failedVersion = -1; // if equal to current version, last request failed and nothing has changed since then
     private string _status = "not requested";
 
-    public bool Enabled => _config.UseFloorGrids;
-
     public Task StartAsync(CancellationToken cancellationToken)
     {
         if (Service.IsMock)
@@ -67,7 +65,7 @@ public sealed class FloorGridService(ConfigRoot configRoot, WorldState world, ID
     public void Apply(WorldState ws, Actor player, AIHints hints)
     {
         // when viewing replays, player can be in a completely different zone
-        if (!Enabled || _getGrid == null || ws != world)
+        if (_getGrid == null || ws != world)
             return;
 
         var bounds = hints.PathfindMapBounds;
