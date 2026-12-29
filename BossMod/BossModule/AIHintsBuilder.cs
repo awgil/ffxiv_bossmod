@@ -13,6 +13,7 @@ public sealed class AIHintsBuilder : IDisposable
     private readonly AIHintsConfig _hintConfig = Service.Config.Get<AIHintsConfig>();
 
     public readonly Pathfinding.ObstacleMapManager Obstacles;
+    private readonly Services.FloorGridService _floors;
     private readonly WorldState _ws;
     private readonly BossModuleManager _bmm;
     private readonly ZoneModuleManager _zmm;
@@ -72,12 +73,13 @@ public sealed class AIHintsBuilder : IDisposable
         3967,
     ];
 
-    public AIHintsBuilder(WorldState ws, BossModuleManager bmm, ZoneModuleManager zmm, Pathfinding.ObstacleMapManager obstacles)
+    public AIHintsBuilder(WorldState ws, BossModuleManager bmm, ZoneModuleManager zmm, Pathfinding.ObstacleMapManager obstacles, Services.FloorGridService floors)
     {
         _ws = ws;
         _bmm = bmm;
         _zmm = zmm;
         Obstacles = obstacles;
+        _floors = floors;
         _subscriptions = new
         (
             ws.Actors.CastStarted.Subscribe(OnCastStarted),
@@ -108,7 +110,7 @@ public sealed class AIHintsBuilder : IDisposable
             {
                 if (activeModule.Components.Count == 0)
                     CalculateAutoHints(hints, player, false);
-                activeModule.CalculateAIHints(playerSlot, player, playerAssignment, hints, Obstacles);
+                activeModule.CalculateAIHints(playerSlot, player, playerAssignment, hints, Obstacles, _floors);
             }
             else
             {
@@ -164,7 +166,7 @@ public sealed class AIHintsBuilder : IDisposable
         {
             var inFate = Utils.IsPlayerSyncedToFate(_ws);
             var center = inFate ? _ws.Client.ActiveFate.Center : player.PosRot.XYZ();
-            var (e, bitmap) = Obstacles.Find(center);
+            var (e, bitmap) = _floors.Enabled ? default : Obstacles.Find(center);
             var resolution = bitmap?.PixelSize ?? 0.5f;
             if (inFate)
             {
@@ -209,6 +211,7 @@ public sealed class AIHintsBuilder : IDisposable
                     hints.PathfindMapCenter.Z += 2.5f;
                 // keep default bounds
             }
+            _floors.Apply(_ws, player, hints);
         }
 
         foreach (var aoe in _activeAOEs.Values)

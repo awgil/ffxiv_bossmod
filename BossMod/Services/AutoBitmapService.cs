@@ -42,7 +42,7 @@ internal sealed class AutoBitmapService(
 
     void Update(IFramework framework)
     {
-        if (Paused || world.Party.Player() is not { } player || !config.AutoBitmaps)
+        if (Paused || world.Party.Player() is not { } player || !config.AutoBitmaps || config.UseFloorGrids)
             return;
 
         unsafe

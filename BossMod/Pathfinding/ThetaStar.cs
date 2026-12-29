@@ -122,7 +122,7 @@ public class ThetaStar
             foreach (var n in neighbours)
             {
                 var (nX, nY) = _map.IndexToGrid(n);
-                VisitNeighbour(nextNodeX, nextNodeY, nextNodeIndex, nX, nY, n, CenterToNeighbour);
+                VisitNeighbour(nextNodeX, nextNodeY, nextNodeIndex, nX, nY, n, CenterToNeighbour, true);
             }
         return true;
     }
@@ -253,6 +253,7 @@ public class ThetaStar
         return new(x, y);
     }
 
+    // returns negative infinity if path is blocked by a ledge
     public float LineOfSight(int x1, int y1, Vector2 off1, int x2, int y2, out Vector2 off2, out float length, out float minG)
     {
         var curNodeIndex = _map.GridToIndex(x1, y1);
@@ -288,6 +289,8 @@ public class ThetaStar
         var curOffY = off1.Y;
         while (numIterationsLeft-- > 0)
         {
+            var nextNodeIndex = curNodeIndex;
+
             // TODO: consider somehow removing conditionals here...
             var tx = x1 != x2 ? (hsx - curOffX) * invx : float.MaxValue; // if negative, we'll never intersect it
             var ty = y1 != y2 ? (hsy - curOffY) * invy : float.MaxValue;
@@ -303,7 +306,7 @@ public class ThetaStar
                 curOffX = -hsx;
                 curOffY = Math.Clamp(curOffY + tx * aby, -0.5f, +0.5f);
                 curG += tx * _deltaGSide;
-                curNodeIndex += indexDeltaX;
+                nextNodeIndex += indexDeltaX;
             }
             else
             {
@@ -311,8 +314,12 @@ public class ThetaStar
                 curOffY = -hsy;
                 curOffX = Math.Clamp(curOffX + ty * abx, -0.5f, +0.5f);
                 curG += ty * _deltaGSide;
-                curNodeIndex += indexDeltaY;
+                nextNodeIndex += indexDeltaY;
             }
+
+            if (!_map.CanStep(curNodeIndex, nextNodeIndex))
+                return float.NegativeInfinity;
+            curNodeIndex = nextNodeIndex;
 
             var pixG = _map.PixelMaxG[curNodeIndex];
             minLeeway = Math.Min(minLeeway, Math.Min(pixG, prevPixMaxG) - curG);
@@ -322,7 +329,7 @@ public class ThetaStar
         return minLeeway;
     }
 
-    private void VisitNeighbour(int parentX, int parentY, int parentIndex, int nodeX, int nodeY, int nodeIndex, float deltaGrid)
+    private void VisitNeighbour(int parentX, int parentY, int parentIndex, int nodeX, int nodeY, int nodeIndex, float deltaGrid, bool isPortal = false)
     {
         ref var destNode = ref _nodes[nodeIndex];
         if (destNode.OpenHeapIndex < 0 && destNode.Score >= Score.SemiSafeAsStart)
@@ -336,6 +343,8 @@ public class ThetaStar
         var parentPixG = _map.PixelMaxG[parentIndex];
         if (destPixG < 0 && parentPixG >= 0)
             return; // don't try to enter impassable area (TODO: do we need parent-G check? it's not needed if starting point is on impassable border pixel, but is needed if it's deep inside impassable area)
+        if (!isPortal && !_map.CanStep(parentIndex, nodeIndex))
+            return; // ledge
         var deltaG = _deltaGSide * deltaGrid;
         var destGScore = _nodes[parentIndex].GScore + deltaG;
         var destLeeway = MathF.Min(_nodes[parentIndex].PathLeeway, Math.Min(destPixG, parentPixG) - destGScore);
@@ -362,7 +371,7 @@ public class ThetaStar
             var losLeeway = LineOfSight(grandParentX, grandParentY, _nodes[grandParentIndex].EnterOffset, nodeX, nodeY, out var grandParentOffset, out var grandParentDist, out var losMinG);
             var losScore = CalculateScore(destPixG, losMinG, losLeeway, nodeIndex);
             // accept direct route either if score is better, score is same and leeway is better, or score is safe and leeway is good enough
-            if (losScore > altNode.Score || losScore == altNode.Score && losLeeway >= (losScore >= Score.Safe ? 0 : altNode.PathLeeway))
+            if (losLeeway > float.NegativeInfinity && (losScore > altNode.Score || losScore == altNode.Score && losLeeway >= (losScore >= Score.Safe ? 0 : altNode.PathLeeway)))
             {
                 parentIndex = grandParentIndex;
                 altNode.GScore = _nodes[parentIndex].GScore + _deltaGSide * grandParentDist;

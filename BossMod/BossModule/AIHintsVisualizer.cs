@@ -75,6 +75,7 @@ public class AIHintsVisualizer(AIHints hints, WorldState ws, Actor player, float
         {
             ImGui.TextUnformatted($"Center={hints.PathfindMapCenter}, Bounds={hints.PathfindMapBounds}");
             ImGui.TextUnformatted($"Obstacles={hints.PathfindMapObstacles}");
+            ImGui.TextUnformatted($"Floors={hints.PathfindMapFloors?.ToString() ?? "none"}");
             _pathfindVisualizer ??= BuildPathfindingVisualizer();
             _pathfindVisualizer!.Draw();
             ImGui.TextUnformatted($"Rasterize Time={_naviTime:f3}");

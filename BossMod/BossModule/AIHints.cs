@@ -109,6 +109,7 @@ public sealed class AIHints
     public WPos PathfindMapCenter;
     public ArenaBounds PathfindMapBounds = DefaultBounds;
     public Bitmap.Region PathfindMapObstacles;
+    public Pathfinding.FloorGrid? PathfindMapFloors; // if set, used for pathfinding instead of obstacles bitmap
     private float PathfindMapResolution;
     private WDir PathfindMapOrientation;
 
@@ -253,6 +254,7 @@ public sealed class AIHints
         PathfindMapCenter = default;
         PathfindMapBounds = DefaultBounds;
         PathfindMapObstacles = default;
+        PathfindMapFloors = null;
         PathfindMapResolution = 0.5f;
         PathfindMapOrientation = new(0, 1);
         Array.Fill(Enemies, null);
@@ -373,7 +375,11 @@ public sealed class AIHints
         foreach (var (from, radius, to) in Portals)
             map.AddPortal(from, radius, to);
 
-        if (PathfindMapObstacles.Bitmap != null)
+        if (PathfindMapFloors != null)
+        {
+            PathfindMapFloors.Rasterize(map, Portals.Count > 0);
+        }
+        else if (PathfindMapObstacles.Bitmap != null)
         {
             var offX = -PathfindMapObstacles.Rect.Left;
             var offY = -PathfindMapObstacles.Rect.Top;

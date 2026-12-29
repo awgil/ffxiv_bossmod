@@ -270,12 +270,16 @@ public abstract class BossModule : IDisposable
         return hints;
     }
 
-    public void CalculateAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints, ObstacleMapManager obstacles)
+    public void CalculateAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints, ObstacleMapManager obstacles, Services.FloorGridService floors)
     {
         hints.PathfindMapCenter = Center;
         hints.PathfindMapBounds = Bounds;
 
-        if (Info?.BitmapEnabled == true)
+        if (Info?.BitmapEnabled == true && floors.Enabled)
+        {
+            floors.Apply(WorldState, actor, hints);
+        }
+        else if (Info?.BitmapEnabled == true)
         {
             var (entry, bitmap) = obstacles.Find(new Vector3(Center.X, actor.PosRot.Y, Center.Z));
             if (entry != null && bitmap != null && bitmap.PixelSize == Bounds.MapResolution)

@@ -17,6 +17,7 @@ internal sealed class SlashCommandService(
     MediatorService mediator,
     AutoBitmapService bitmaps,
     ObstacleMapManager obstacles,
+    FloorGridService floors,
     AIHints hintsGlobal,
     IAmex amex,
     RotationModuleManager rotation,
@@ -385,6 +386,9 @@ internal sealed class SlashCommandService(
 
         if (player != null)
         {
+            diag.AppendLine();
+            diag.AppendLine($"floors: {(floors.Enabled ? floors : "disabled")}");
+
             diag.AppendLine();
             diag.AppendLine("bitmap:");
 

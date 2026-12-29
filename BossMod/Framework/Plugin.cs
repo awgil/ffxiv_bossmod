@@ -74,6 +74,7 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
         containerBuilder.RegisterSingletonSelfAndInterfaces<PlanDatabase>().WithAttributeFiltering();
         containerBuilder.RegisterSingletonSelf<RotationDatabase>();
         containerBuilder.RegisterSingletonSelf<ObstacleMapManager>();
+        containerBuilder.RegisterSingletonSelfAndInterfaces<FloorGridService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<ReplayManager>().WithAttributeFiltering();
 
         // everything defined in this section is created on demand during replay parsing/viewing
