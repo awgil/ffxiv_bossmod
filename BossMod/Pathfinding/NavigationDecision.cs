@@ -86,7 +86,7 @@ public struct NavigationDecision
         return Task.Run(() => Build(ctx, currentTime, hintsCopy, playerPos, playerSpeed, rtt, spaceCushion));
     }
 
-    public static void RasterizeForbiddenZones(Map map, List<(Sdf distance, DateTime activation, ulong source)> zones, DateTime current, float rtt, float cushion, List<float>? producedScratch = null)
+    public static void RasterizeForbiddenZones(Map map, List<(Sdf distance, DateTime activation, ulong tag, string? source)> zones, DateTime current, float rtt, float cushion, List<float>? producedScratch = null)
     {
         // very slight difference in activation times cause issues for pathfinding - cluster them together
         var zonesFixed = new (Sdf distance, float g)[zones.Count];
@@ -233,7 +233,7 @@ public struct NavigationDecision
         ArrayPool<float>.Shared.Return(gScratch);
     }
 
-    public static void RasterizeForbiddenZonesOld(Map map, List<(Sdf distance, DateTime activation, ulong source)> zones, DateTime current, float rtt, float cushion)
+    public static void RasterizeForbiddenZonesOld(Map map, List<(Sdf distance, DateTime activation, ulong tag, string? source)> zones, DateTime current, float rtt, float cushion)
     {
         // very slight difference in activation times cause issues for pathfinding - cluster them together
         var zonesFixed = new (Sdf distance, float g)[zones.Count];

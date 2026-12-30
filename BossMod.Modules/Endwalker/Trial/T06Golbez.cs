@@ -154,13 +154,13 @@ class CauterizeBait(BossModule module) : Components.GenericBaitAway(module, AID.
 {
     private static readonly AOEShapeRect _shape = new(50, 6);
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Cauterize && WorldState.Actors.Find(tether.Target) is { } target)
             CurrentBaits.Add(new(source, target, _shape, WorldState.FutureTime(8.1f)));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Cauterize)
             CurrentBaits.Clear();

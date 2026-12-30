@@ -76,7 +76,7 @@ class AetherExplosion(BossModule module) : Components.GenericAOEs(module, AID.Po
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (actor == Module.PrimaryActor && (SID)status.ID == SID.AetherExplosion)
         {

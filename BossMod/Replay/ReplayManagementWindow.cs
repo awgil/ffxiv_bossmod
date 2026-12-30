@@ -243,7 +243,7 @@ public class ReplayManagementWindow : UIWindow
             return false; // don't care
 
         var isDuty = cfcId != 0;
-        if (_recordingDuty == isDuty)
+        if (_recordingDuty == isDuty || _config.AutoRecordDisableCFCs.Contains(cfcId))
             return false; // don't care
         _recordingDuty = isDuty;
 

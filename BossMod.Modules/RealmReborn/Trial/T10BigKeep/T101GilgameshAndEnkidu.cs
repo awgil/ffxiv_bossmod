@@ -110,7 +110,7 @@ class Minimum(BossModule module) : BossComponent(module)
             Arena.AddLine(pc.Position, p.Position, ArenaColor.Safe);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Minimum && WorldState.Actors.Find(tether.Target) is var t && t != null && t.Type == ActorType.Player)
         {
@@ -119,7 +119,7 @@ class Minimum(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Minimum && _partners.Remove(source.InstanceID, out var other))
             _partners.Remove(other);

@@ -166,7 +166,7 @@ public sealed class RotationModuleManager : IDisposable
     {
         StrategyTarget.Self => Player,
         StrategyTarget.PartyByAssignment => _prc.SlotsPerAssignment(WorldState.Party) is var spa && param < spa.Length ? WorldState.Party[spa[param]] : null,
-        StrategyTarget.PartyWithLowestHP => FilteredPartyMembers((StrategyPartyFiltering)param).MinBy(a => a.HPMP.CurHP),
+        StrategyTarget.PartyWithLowestHP => FilteredPartyMembers((StrategyPartyFiltering)param).Actors().MinBy(a => a.HPMP.CurHP),
         StrategyTarget.EnemyWithHighestPriority => Hints.PriorityTargets.MaxBy(RateEnemy((StrategyEnemySelection)param))?.Actor,
         StrategyTarget.EnemyByOID => Player != null && (uint)param is var oid && oid != 0 ? Hints.PotentialTargets.Where(e => e.Actor.OID == oid).MinBy(e => (e.Actor.Position - Player.Position).LengthSq())?.Actor : null,
         _ => null
@@ -175,7 +175,7 @@ public sealed class RotationModuleManager : IDisposable
     public IEnumerable<Actor> ResolvePartyMembers(StrategyTarget strategy, int param) => strategy switch
     {
         StrategyTarget.Self or StrategyTarget.PartyByAssignment or StrategyTarget.PartyWithLowestHP => ResolveTargetOverride(strategy, param) is { } tar ? [tar] : [],
-        StrategyTarget.PartyByFilter => FilteredPartyMembers((StrategyPartyFiltering)param),
+        StrategyTarget.PartyByFilter => FilteredPartyMembers((StrategyPartyFiltering)param).Actors(),
         StrategyTarget.Automatic => WorldState.Party.WithoutSlot(),
         _ => []
     };
@@ -240,7 +240,7 @@ public sealed class RotationModuleManager : IDisposable
         DirtyActiveModules(true);
     }
 
-    private IEnumerable<Actor> FilteredPartyMembers(StrategyPartyFiltering filter)
+    public IEnumerable<(int, Actor)> FilteredPartyMembers(StrategyPartyFiltering filter)
     {
         var fullMask = new BitMask(~0ul);
         var allowedMask = fullMask;
@@ -254,10 +254,10 @@ public sealed class RotationModuleManager : IDisposable
 
         if (allowedMask.None())
             return [];
-        var players = allowedMask != fullMask ? WorldState.Party.WithSlot().IncludedInMask(allowedMask).Actors() : WorldState.Party.WithoutSlot();
+        var players = allowedMask != fullMask ? WorldState.Party.WithSlot().IncludedInMask(allowedMask) : WorldState.Party.WithSlot();
         if ((filter & (StrategyPartyFiltering.ExcludeTanks | StrategyPartyFiltering.ExcludeHealers | StrategyPartyFiltering.ExcludeMelee | StrategyPartyFiltering.ExcludeRanged)) != StrategyPartyFiltering.None)
         {
-            players = players.Where(p => p.Role switch
+            players = players.WhereActor(p => p.Role switch
             {
                 Role.Tank => !filter.HasFlag(StrategyPartyFiltering.ExcludeTanks),
                 Role.Healer => !filter.HasFlag(StrategyPartyFiltering.ExcludeHealers),
@@ -276,8 +276,21 @@ public sealed class RotationModuleManager : IDisposable
         StrategyEnemySelection.HighestCurHP => e => e.Actor.HPMP.CurHP,
         StrategyEnemySelection.LowestMaxHP => e => -e.Actor.HPMP.MaxHP,
         StrategyEnemySelection.HighestMaxHP => e => e.Actor.HPMP.MaxHP,
+        StrategyEnemySelection.HighestCurHPInRange => RateEnemyInRange,
         _ => _ => 0
     };
+
+    private float RateEnemyInRange(AIHints.Enemy enemy)
+    {
+        if (Player == null)
+            return 0;
+
+        var effectiveRange = Player.Role is Role.Melee or Role.Tank ? 3 : 25;
+        if (enemy.Actor.Position.InCircle(Player.Position, effectiveRange + enemy.Actor.HitboxRadius + Player.HitboxRadius))
+            return enemy.Actor.HPMP.CurHP;
+
+        return 0;
+    }
 
     private Plan? CalculateExpectedPlan()
     {
@@ -334,6 +347,11 @@ public sealed class RotationModuleManager : IDisposable
 
     private void OnCombatChanged(Actor actor)
     {
+        // some jank: when recording is automatically initiated on combat start, the InCombat op (part of ActorState) fires before PartyState is initialized (as PartyState depends on ActorState)
+        // this is easy to detect because PlayerInstanceId is never 0 except in edge cases like this, or when the client is logged out (in which case nobody can be in combat)
+        if (PlayerInstanceId == 0 && actor.InCombat && actor.OID == 0)
+            CombatStart = WorldState.CurrentTime;
+
         if (PlayerInstanceId != actor.InstanceID)
             return; // don't care
 

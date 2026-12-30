@@ -131,13 +131,15 @@ public sealed class MCH(RotationModuleManager manager, Actor player) : Attackxan
             return;
         }
 
-        // minion chooses target based on the first target hit with any non-autoattack action after summon
+        // minion chooses the first target we hit after the summon action, including autos
         // ideally the summon is early-weaved, so we can immediately leg graze and then switch back to chosen target
-        // TODO: this obviously won't work properly if the next action is a GCD that is cdplanned to hit something else; a consistent solution would be to force a clip with Leg Graze, but that sounds really frustrating for users
         if (Manager.LastCast.Data?.Action.ID is (uint)AID.AutomatonQueen or (uint)AID.RookAutoturret)
         {
             if (ResolveTarget(strategy.Queen.TrackRaw) is { } target)
             {
+                if (primaryTarget?.Actor != target)
+                    Hints.WantDisableAutos = true; // stop autoing while we wait for leg graze or next GCD to apply
+
                 primaryTarget = Hints.FindEnemy(target);
                 PushOGCD(AID.LegGraze, target);
             }

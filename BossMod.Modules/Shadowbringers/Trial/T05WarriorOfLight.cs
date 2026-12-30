@@ -362,13 +362,13 @@ class AbsoluteFireIce(BossModule module) : Components.StayMove(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Pyretic)
             SetState(Raid.FindSlot(actor.InstanceID), new(Requirement.Stay, WorldState.CurrentTime, 1));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Pyretic)
             ClearState(Raid.FindSlot(actor.InstanceID), 1);

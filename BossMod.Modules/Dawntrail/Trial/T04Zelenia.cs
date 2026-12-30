@@ -255,7 +255,7 @@ class RoseTiles(BossModule module) : BossComponent(module)
             Lit.Clear(tile);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.RosebloodDrop && WorldState.Actors.Find(tether.Target) is { } drop)
             Lit.Set(TileAt(Angle.FromDirection(drop.Position + DropRoll * drop.Rotation.ToDirection() - Arena.Center)));

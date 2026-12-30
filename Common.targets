@@ -27,7 +27,7 @@
 
   <PropertyGroup>
     <LocalCS>false</LocalCS>
-    <LocalDalamock>false</LocalDalamock>
+    <LocalDalamock>true</LocalDalamock>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(LocalCS)' == 'true'">

@@ -41,5 +41,14 @@ class ApocalypticRay(BossModule module, bool faceCenter) : Components.GenericAOE
     }
 }
 
-class P2ApocalypticRay(BossModule module) : ApocalypticRay(module, false);
+class P2ApocalypticRay(BossModule module) : ApocalypticRay(module, false)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (Source == null)
+            hints.AddForbiddenZone(ShapeDistance.Cone(new(118, 100), 25.5f, -90.Degrees(), 70.Degrees()));
+        else
+            base.AddAIHints(slot, actor, assignment, hints);
+    }
+}
 class P3ApocalypticRay(BossModule module) : ApocalypticRay(module, true);

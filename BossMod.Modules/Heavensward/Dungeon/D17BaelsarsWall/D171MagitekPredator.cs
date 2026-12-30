@@ -30,7 +30,7 @@ class SkyArmorReinforcement(BossModule module) : Components.Adds(module, (uint)O
 
 class MagitekMissile(BossModule module) : Components.SingleTargetInstant(module, AID.MagitekMissile, 0, "Prey")
 {
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Prey && Raid.TryFindSlot(actor, out var slot))
             Targets.Add((slot, status.ExpireAt));

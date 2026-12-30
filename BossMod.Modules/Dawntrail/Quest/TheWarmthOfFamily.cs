@@ -89,7 +89,7 @@ class Orb(BossModule module) : BossComponent(module)
             Arena.ZoneCircle(orb.Position, 2, ArenaColor.SafeFromAOE);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Orb && source.OID == 0x463A)
             _orbs.Add(source);

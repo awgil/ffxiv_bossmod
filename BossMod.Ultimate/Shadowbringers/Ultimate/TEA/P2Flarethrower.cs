@@ -20,6 +20,8 @@ class P2Flarethrower(BossModule module) : Components.GenericBaitAway(module, AID
             hints.Add("Aim towards tornado!");
     }
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
+
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if ((AID)spell.Action.ID == AID.FlarethrowerP2)

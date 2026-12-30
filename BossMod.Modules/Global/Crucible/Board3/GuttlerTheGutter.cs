@@ -165,7 +165,7 @@ class Thunderbolt(BossModule module) : Components.BaitAwayCast(module, AID.Thund
 
 class OverpoweringBait(BossModule module) : Components.GenericBaitAway(module, AID.OverpoweringPoint)
 {
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.OverpoweringPoint && WorldState.Actors.Find(tether.Target) is { } target)
             CurrentBaits.Add(new(source, target, new AOEShapeRect(60, 3), WorldState.FutureTime(5.1f)));

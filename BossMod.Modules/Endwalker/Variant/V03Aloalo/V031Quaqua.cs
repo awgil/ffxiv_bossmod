@@ -366,7 +366,7 @@ class ArcaneArmaments(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (!_active || tether.ID == 0)
             return;

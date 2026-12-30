@@ -72,7 +72,7 @@ class BubbleBurst(BossModule module) : Components.GenericAOEs(module, AID.Bubble
             Arena.AddLineWithShadow(from.Position, to.Position, ArenaColor.Danger);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Water)
             _sources.Add((source, WorldState.Actors.Find(tether.Target)!, WorldState.FutureTime(11)));

@@ -33,6 +33,10 @@ public sealed class AutoAutosTweak(WorldState ws, AIHints hints)
         if (_config.AutoPyretic && hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoActions) && hints.ImminentSpecialMode.activation < ws.FutureTime(_config.PyreticThreshold))
             return false; // pyretic => disable autos
 
+        // explicitly requested
+        if (hints.WantDisableAutos)
+            return false;
+
         var enemy = hints.FindEnemy(target);
 
         if (enemy?.Priority == AIHints.Enemy.PriorityForbidden || enemy?.Spikes == true)

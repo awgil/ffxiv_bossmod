@@ -180,13 +180,13 @@ class Fodder(BossModule module) : BossComponent(module)
     private bool Runner(Actor actor, WPos at)
         => actor.Role != Role.Healer && Raid.WithoutSlot().Where(p => p.Role != Role.Healer).MinBy(p => (p.Position - at).LengthSq()) == actor;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Carrying && actor.Type == ActorType.Player)
             _spot = FeedSpot(actor);
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Carrying && actor.Type == ActorType.Player)
         {
@@ -244,7 +244,7 @@ class WormSurfacing(BossModule module) : Components.GenericAOEs(module, AID.Eart
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _spots.Select(s => new AOEInstance(_shape, s.Spot, default, s.Placed.AddSeconds(5)));
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Carrying && actor.Type == ActorType.Player)
             _lastDrop = WorldState.CurrentTime;

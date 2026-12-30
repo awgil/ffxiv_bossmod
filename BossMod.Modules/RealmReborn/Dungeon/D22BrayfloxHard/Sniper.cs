@@ -4,13 +4,13 @@ class Snipers(BossModule module, uint oid) : Components.Adds(module, oid, 2)
 {
     private readonly Dictionary<ulong, Actor> _targets = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == 84 && WorldState.Actors.Find(tether.Target) is { } t)
             _targets[source.InstanceID] = t;
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == 84)
             _targets.Remove(source.InstanceID);

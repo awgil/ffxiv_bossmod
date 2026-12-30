@@ -145,7 +145,7 @@ class P3HelloWorld(BossModule module) : Components.GenericTowers(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {

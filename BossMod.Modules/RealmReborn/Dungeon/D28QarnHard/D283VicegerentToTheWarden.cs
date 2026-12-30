@@ -87,7 +87,7 @@ class MummifiedPlayers(BossModule module) : Components.GenericAOEs(module)
                 yield return new(new AOEShapeRect((to - from).Length(), Mummies.HalfWidth), from, Angle.FromDirection(to - from));
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Mummification)
         {
@@ -96,7 +96,7 @@ class MummifiedPlayers(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Mummification)
             _paths.Remove(actor.InstanceID);
@@ -107,13 +107,13 @@ class Chain(BossModule module) : BossComponent(module)
 {
     private Actor? _target;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Chain)
             _target = WorldState.Actors.Find(tether.Target);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Chain)
             _target = null;

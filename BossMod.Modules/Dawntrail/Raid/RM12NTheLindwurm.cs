@@ -250,13 +250,13 @@ class BurstingGrotesquerie(BossModule module) : Components.GenericStackSpread(mo
         _pending.RemoveAll(s => s.Activation <= show);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.BurstingGrotesquerie)
             _pending.Add(new(actor, 6, status.ExpireAt));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.BurstingGrotesquerie)
         {
@@ -285,13 +285,13 @@ class SharedGrotesquerie(BossModule module) : Components.GenericStackSpread(modu
         _pending.RemoveAll(s => s.Activation <= show);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.SharedGrotesquerie)
             _pending.Add(new(actor, 6, activation: status.ExpireAt));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.SharedGrotesquerie)
         {
@@ -312,7 +312,7 @@ class SharedGrotesquerie(BossModule module) : Components.GenericStackSpread(modu
 
 class DirectedGrotesquerie(BossModule module) : Components.GenericBaitAway(module, AID.HemorrhagicProjection, centerAtTarget: true)
 {
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Direction && status.Extra is >= 0x408 and <= 0x40B)
         {
@@ -391,7 +391,7 @@ class FleshKnockback(BossModule module) : Components.Knockback(module, AID.Shock
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID is SID.FleshForward or SID.FleshBack && Raid.FindSlot(actor.InstanceID) is var slot && slot >= 0 && slot < _activation.Length)
         {

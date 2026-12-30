@@ -9,5 +9,10 @@ public sealed class DeveloperConfig : ConfigNode
     [PropertyDisplay("Obstacle map auto-generation")]
     public bool AutoBitmaps = true;
 
+    [PropertyDisplay("Enable UAV mode on module activation")]
+    public bool UavMode;
+
+    public bool UavEnabled => Service.PluginInterface.IsDev && UavMode;
+
     public bool DebugWindowOpen;
 }

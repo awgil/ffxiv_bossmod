@@ -179,13 +179,13 @@ class Archaeodemon(BossModule module) : Components.Adds(module, (uint)OID.Archae
             Arena.AddLineWithShadow(f.Position, t.Position, ArenaColor.Danger);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Demon && WorldState.Actors.Find(tether.Target) is { } target)
             _tethered.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         var tt = tether.Target;
         if ((TetherID)tether.ID == TetherID.Demon)

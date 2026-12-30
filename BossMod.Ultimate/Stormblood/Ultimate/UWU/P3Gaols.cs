@@ -64,7 +64,7 @@ class P3Gaols(BossModule module) : Components.GenericAOEs(module)
                 Arena.AddCircleWithShadow(target.Position, 6, ArenaColor.Danger);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Fetters)
         {

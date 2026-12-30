@@ -13,7 +13,8 @@ class P1ProteanWaveLiquidInvisFixed(BossModule module) : Components.GenericAOEs(
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         if (_source != null)
-            yield return new(_shape, _source.Position, _source.Rotation);
+            // max activation so it doesn't interfere with fixed protean bait spots
+            yield return new(_shape, _source.Position, _source.Rotation, DateTime.MaxValue);
     }
 }
 
@@ -23,6 +24,8 @@ class P1ProteanWaveLiquidInvisBaited(BossModule module) : Components.GenericBait
     private readonly Actor? _source = module.Enemies(OID.BossP1).FirstOrDefault();
 
     private static readonly AOEShapeCone _shape = new(40, 15.Degrees());
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
 
     public override void Update()
     {

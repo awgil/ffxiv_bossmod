@@ -240,7 +240,7 @@ class TrophyWeapons(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID != 249 || _apex)
             return;
@@ -392,13 +392,13 @@ class MassiveMeteor(BossModule module) : Components.StackWithCastTargets(module,
             Stacks.Ref(i).ForbiddenPlayers = forbidden;
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.TankInterceptTether && Raid.FindSlot(tether.Target) is var slot && slot >= 0)
             _tethered.Set(slot);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.TankInterceptTether && Raid.FindSlot(tether.Target) is var slot && slot >= 0)
             _tethered.Clear(slot);
@@ -495,7 +495,7 @@ class ForegoneFatality(BossModule module) : Components.TankbusterTether(module, 
             Arena.AddLineWithShadow(source.Position, target.Position, ArenaColor.Danger);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == TID && (OID)source.OID == OID.TheTyrant2 && WorldState.Actors.Find(tether.Target) is { OID: (uint)OID.Comet } target)
         {
@@ -507,7 +507,7 @@ class ForegoneFatality(BossModule module) : Components.TankbusterTether(module, 
             base.OnTethered(source, tether);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         var targetID = tether.Target;
         if (tether.ID != TID || _cometTethers.RemoveAll(t => t.Source == source && t.Target.InstanceID == targetID) == 0)

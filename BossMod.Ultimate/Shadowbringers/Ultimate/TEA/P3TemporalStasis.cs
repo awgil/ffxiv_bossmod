@@ -36,6 +36,11 @@ class P3TemporalStasis(BossModule module) : Components.GenericBaitAway(module, A
         }
     }
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        hints.AddDestinationForced(SafeSpot(slot, actor), actor.Position, DateTime.MaxValue);
+    }
+
     public override void AddMovementHints(int slot, Actor actor, MovementHints movementHints)
     {
         movementHints.Add(actor.Position, SafeSpot(slot, actor), ArenaColor.Safe);
@@ -62,7 +67,7 @@ class P3TemporalStasis(BossModule module) : Components.GenericBaitAway(module, A
         Arena.AddCircle(SafeSpot(pcSlot, pc), 1, ArenaColor.Safe);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {
@@ -102,9 +107,9 @@ class P3TemporalStasis(BossModule module) : Components.GenericBaitAway(module, A
         var bjLeft = BJ()?.Position.X < Module.Center.X;
         return Module.Center + _playerMechanics[slot] switch
         {
-            Mechanic.AvoidDamage => new WDir(bjLeft ? -20 : +20, 0),
+            Mechanic.AvoidDamage => new WDir(bjLeft ? -18 : +18, 0),
             Mechanic.StayClose => new WDir(6, actor.Class.IsSupport() ? -2 : +2),
-            Mechanic.StayFar => new WDir(actor.Class.IsSupport() ? (bjLeft ? 15 : 20) : (bjLeft ? -20 : -15), 0),
+            Mechanic.StayFar => new WDir(actor.Class.IsSupport() ? (bjLeft ? 13.75f : 18) : (bjLeft ? -18 : -13.75f), 0),
             _ => new WDir(-6, actor.Class.IsSupport() ? -2 : +2)
         };
     }

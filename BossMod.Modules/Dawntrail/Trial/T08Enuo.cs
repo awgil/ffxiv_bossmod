@@ -129,7 +129,7 @@ class EndlessChase(BossModule module) : Components.GenericChasingAOEs(module, AI
     private readonly Dictionary<ulong, Actor> _passes = [];
     private readonly List<Chaser> _pendingPass = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (WorldState.Actors.Find(tether.Target) is not { } target)
             return;

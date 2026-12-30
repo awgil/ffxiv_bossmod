@@ -9,34 +9,31 @@ class TEAStates : StateMachineBuilder
         _module = module;
         SimplePhase(0, Phase1LivingLiquid, "P1: Living Liquid")
             .ActivateOnEnter<P1HandOfPain>()
-            .Raw.Update = () => Module.PrimaryActor.IsDeadOrDestroyed; // phase 1 ends either with wipe (everything destroyed) or success (boss dies, then is destroyed few seconds into next phase)
+            .ActivateOnEnter<P1Cascade>()
+            .ActivateOnEnter<PartyPositioning>()
+            .ActivateOnEnter<P1BossPositioning>()
+            .Raw.Update = () => Module.PrimaryActor.IsDead;
         SimplePhase(1, Phase2BruteJusticeCruiseChaser, "P2: BJ+CC")
+            .ActivateOnEnter<P2BossPositioning>()
+            .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () =>
             {
                 var bj = _module.BruteJustice();
                 var cc = _module.CruiseChaser();
                 if (bj == null || cc == null)
                     return true; // shouldn't happen - BJ & CC should exist from the start
-                if (Module.PrimaryActor.IsDestroyed && bj.IsDestroyed && cc.IsDestroyed)
-                    return true; // wipe in p1/p2 => all actors are destroyed; BJ/CC are not destroyed otherwise
                 // BJ/CC start untargetable, then both become targetable after intermission and stay targetable until the end
                 // when either reaches 1hp, it becomes untargetable, and the remaining one starts casting enrage
                 // some time after becoming untargetable, BJ/CC get healed to full - so the pass condition is: both untargetable and at least one at non-full hp (this prevents triggering during intermission)
-                return !bj.IsTargetable && !cc.IsTargetable && (bj.HPMP.CurHP < bj.HPMP.MaxHP || cc.HPMP.CurHP < cc.HPMP.MaxHP);
+                return !bj.IsTargetable && !cc.IsTargetable && (bj.HPRatio < 1 || cc.HPRatio < 1);
             };
         SimplePhase(2, Phase3AlexanderPrime, "P3: Alex Prime")
-            .Raw.Update = () =>
-            {
-                var alex = _module.AlexPrime();
-                if (alex == null)
-                    return true; // shouldn't happen - alex should exist from the start
-                if (Module.PrimaryActor.IsDestroyed && alex.IsDestroyed)
-                    return true; // wipe in p1/p2/p3 => all actors are destroyed; alex is not destroyed otherwise
-                // alex swaps between targetable and untargetable state; consider that state transition happens at 1hp when enrage cast is interrupted
-                return alex.HPMP.CurHP <= 1 && alex.CastInfo == null;
-            };
+            .ActivateOnEnter<P34BossPositioning>()
+            .ActivateOnEnter<P3AlexPrimeAI>()
+            .SetHint(StateMachine.PhaseHint.StartWithDowntime)
+            .Raw.Update = () => _module.AlexPrime() is { HPMP.CurHP: 1, CastInfo: null };
         SimplePhase(3, Phase4PerfectAlexander, "P4: Perfect Alex")
-            .Raw.Update = () => Module.PrimaryActor.IsDestroyed && (_module.PerfectAlex()?.IsDestroyed ?? true) || (_module.PerfectAlex()?.IsDead ?? false); // perfect alex should not be destroyed until either wipe or kill
+            .Raw.Update = () => _module.PerfectAlex() is { IsDead: true };
     }
 
     private void Phase1LivingLiquid(uint id)
@@ -56,20 +53,17 @@ class TEAStates : StateMachineBuilder
     {
         ComponentCondition<P1FluidSwing>(id, delay, comp => comp.NumCasts > 0, "Cleave")
             .ActivateOnEnter<P1FluidSwing>()
+            .ExecOnEnter<P1FluidSwing>(p => p.NextExpected = Module.WorldState.FutureTime(delay))
             .DeactivateOnExit<P1FluidSwing>()
-            .SetHint(StateMachine.StateHint.Tankbuster)
-            .ExecOnEnter<P1BossPositioning>(p =>
-            {
-                p.DesiredLiquidPosition = Module.Arena.Center;
-                p.DesiredLiquidRotation = 180.Degrees();
-            });
+            .SetHint(StateMachine.StateHint.Tankbuster);
     }
 
     // keeps cascade component active
     private void P1Cascade(uint id, float delay)
     {
         ActorCast(id, _module.BossP1, AID.Cascade, delay, 4, true, "Raidwide")
-            .ActivateOnEnter<P1Cascade>()
+            .ActivateOnEnter<P1LiquidRage>()
+            .ActivateOnEnter<P1LivingLiquidAI>()
             .SetHint(StateMachine.StateHint.Raidwide);
     }
 
@@ -156,8 +150,7 @@ class TEAStates : StateMachineBuilder
     private void P1Throttle(uint id, float delay)
     {
         ComponentCondition<P1Throttle>(id, delay, comp => comp.Applied, "Debuffs")
-            .ActivateOnEnter<P1Throttle>()
-            .DeactivateOnExit<P1Throttle>();
+            .ActivateOnEnter<P1Throttle>();
     }
 
     private void P1ProteansBoth(uint id, float delay)
@@ -190,7 +183,8 @@ class TEAStates : StateMachineBuilder
         Condition(id + 0x40, 3.9f, () => (_module.LiquidHand()?.ModelState.ModelState ?? 0) != 0, "Hand of parting/prayer bait");
         ComponentCondition<P1HandOfPartingPrayer>(id + 0x41, 5.1f, comp => comp.Resolved, "Resolve")
             .ActivateOnEnter<P1HandOfPartingPrayer>()
-            .DeactivateOnExit<P1HandOfPartingPrayer>();
+            .DeactivateOnExit<P1HandOfPartingPrayer>()
+            .DeactivateOnExit<P1Throttle>();
     }
 
     private void P1PainSplashCleaves(uint id, float delay)
@@ -228,22 +222,27 @@ class TEAStates : StateMachineBuilder
 
     private void P2Intermission(uint id, float delay)
     {
-        Timeout(id, delay)
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+        Timeout(id, delay);
         ComponentCondition<P2IntermissionHawkBlaster>(id + 0x10, 5.2f, comp => comp.NumCasts > 0, "First aoe")
             .ActivateOnEnter<P2IntermissionLimitCut>()
-            .ActivateOnEnter<P2IntermissionHawkBlaster>();
+            .ActivateOnEnter<P2IntermissionHawkBlaster>()
+            .ActivateOnEnter<P2IntermissionAI>()
+            .ExecOnEnter<P2IntermissionHawkBlaster>(p => p.NextExpected = Module.WorldState.FutureTime(5.2f));
         ComponentCondition<P2IntermissionLimitCut>(id + 0x20, 7.4f, comp => comp.NumCasts >= 1, "Hit 1");
         ComponentCondition<P2IntermissionLimitCut>(id + 0x30, 4.6f, comp => comp.NumCasts >= 3, "Hit 3");
         ComponentCondition<P2IntermissionLimitCut>(id + 0x40, 4.6f, comp => comp.NumCasts >= 5, "Hit 5");
-        ComponentCondition<P2IntermissionLimitCut>(id + 0x50, 4.6f, comp => comp.NumCasts >= 7, "Hit 7");
+        ComponentCondition<P2IntermissionLimitCut>(id + 0x50, 4.6f, comp => comp.NumCasts >= 7, "Hit 7")
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 4));
         ComponentCondition<P2JKick>(id + 0x100, 4.6f, comp => comp.NumCasts > 0)
             .ActivateOnEnter<P2JKick>()
             .DeactivateOnExit<P2IntermissionHawkBlaster>()
             .DeactivateOnExit<P2IntermissionLimitCut>()
+            .DeactivateOnExit<P2IntermissionAI>()
             .DeactivateOnExit<P2JKick>()
             .SetHint(StateMachine.StateHint.Raidwide);
         ActorTargetable(id + 0x101, _module.BruteJustice, true, 3, "Intermission end")
+            .ActivateOnEnter<P2BJCCAI>()
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null)
             .SetHint(StateMachine.StateHint.DowntimeEnd);
     }
 
@@ -267,16 +266,17 @@ class TEAStates : StateMachineBuilder
         ActorCastEnd(id + 1, _module.CruiseChaser, 2);
         ComponentCondition<P2EyeOfTheChakram>(id + 2, 0.9f, comp => comp.NumCasts > 0, "Chakrams")
             .ActivateOnEnter<P2HawkBlasterOpticalSight>()
+            .ExecOnExit<P2HawkBlasterOpticalSight>(p => p.Risky = true)
             .DeactivateOnExit<P2EyeOfTheChakram>();
         ActorCastStart(id + 0x10, _module.CruiseChaser, AID.Photon, 3.3f);
         ComponentCondition<P2HawkBlasterOpticalSight>(id + 0x11, 1.1f, comp => comp.NumCasts > 0, "Puddles")
             .DeactivateOnExit<P2HawkBlasterOpticalSight>();
-        ActorCastEnd(id + 0x12, _module.CruiseChaser, 1.9f)
-            .ExecOnEnter<P2Nisi>(comp => comp.ShowPassHint = 1) // first nisi pass should happen around photon cast end
-            .ExecOnExit<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true); // should start moving to debuff stacks after nisi pass
+        ActorCastEnd(id + 0x12, _module.CruiseChaser, 1.9f);
         ComponentCondition<P2Photon>(id + 0x13, 0.3f, comp => comp.NumCasts > 0, "Photon")
             .ActivateOnEnter<P2Photon>()
             .DeactivateOnExit<P2Photon>()
+            .ExecOnExit<P2Nisi>(comp => comp.ShowPassHint = 1)
+            .ExecOnExit<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true) // should start moving to debuff stacks after nisi pass
             .SetHint(StateMachine.StateHint.Raidwide);
     }
 
@@ -306,8 +306,9 @@ class TEAStates : StateMachineBuilder
         ComponentCondition<P2HiddenMinefield>(id + 0x50, 2.0f, comp => comp.Casters.Count == 0);
         ComponentCondition<P2Enumeration>(id + 0x60, 2.1f, comp => !comp.Active, "Enumerations + Ice")
             .ActivateOnEnter<P2EarthMissileIce>()
+            .ExecOnExit<P2HiddenMinefield>(p => p.EnableSoakHint = true);
+        ComponentCondition<P2EarthMissileIce>(id + 0x70, 0.8f, comp => comp.Sources.Any())
             .DeactivateOnExit<P2Enumeration>();
-        ComponentCondition<P2EarthMissileIce>(id + 0x70, 0.8f, comp => comp.Sources.Any());
         // +4.0s: ice voidzone grows
         // +5.6s: gelid gaol spawns where tornado is (assuming it is in ice voidzone)
         // +6.3s: tornado is destroyed
@@ -316,6 +317,7 @@ class TEAStates : StateMachineBuilder
         // +7.7s: fire voidzones disappear (eventstate 7)
         ComponentCondition<P2EarthMissileIce>(id + 0x80, 9.8f, comp => !comp.Sources.Any(), "Voidzones disappear")
             .ExecOnEnter<P2Nisi>(comp => comp.ShowPassHint = 2) // second nisi pass should happen after enumerations are resolved
+            .ExecOnEnter<P2BJCCAI>(p => p.Advance())
             .ExecOnEnter<P2CompressedWaterLightning>(comp => comp.ResolveImminent = true) // should start moving to debuff stacks after nisi pass
             .DeactivateOnExit<P2Drainage>()
             .DeactivateOnExit<P2EarthMissileBaited>()
@@ -356,7 +358,8 @@ class TEAStates : StateMachineBuilder
         ActorCastEnd(id + 0x303, _module.BruteJustice, 2, false, "Gavel");
         ComponentCondition<P2Nisi>(id + 0x304, 2, comp => comp.NumActiveNisi == 0, "Nisi resolve")
             .DeactivateOnExit<P2Nisi>()
-            .DeactivateOnExit<P2Drainage>();
+            .DeactivateOnExit<P2Drainage>()
+            .ExecOnExit<P2BJCCAI>(p => p.Advance());
     }
 
     private void P2PhotonDoubleRocketPunch(uint id, float delay)
@@ -374,9 +377,9 @@ class TEAStates : StateMachineBuilder
 
     private void P2SuperJumpApocalypticRay(uint id, float delay)
     {
-        ActorCast(id, _module.BruteJustice, AID.SuperJump, delay, 3.9f)
+        ActorCastStart(id, _module.BruteJustice, AID.SuperJump, delay)
             .ActivateOnEnter<P2SuperJump>();
-        ComponentCondition<P2SuperJump>(id + 2, 0.4f, comp => comp.NumCasts > 0, "Jump")
+        ComponentCondition<P2SuperJump>(id + 2, 4.3f, comp => comp.NumCasts > 0, "Jump")
             .DeactivateOnExit<P2SuperJump>();
 
         ComponentCondition<P2ApocalypticRay>(id + 0x10, 2.3f, comp => comp.Source != null)
@@ -404,12 +407,12 @@ class TEAStates : StateMachineBuilder
 
     private void P3TemporalStasis(uint id, float delay)
     {
-        ActorTargetable(id, _module.AlexPrime, false, delay)
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+        ActorTargetable(id, _module.AlexPrime, false, delay);
         ActorCast(id + 0x10, _module.AlexPrime, AID.TemporalStasis, 7.5f, 8, true)
             .ActivateOnEnter<P3TemporalStasis>();
         ComponentCondition<P3TemporalStasis>(id + 0x20, 1.2f, comp => comp.Frozen, "Temporal stasis");
         ComponentCondition<P3TemporalStasis>(id + 0x30, 6.4f, comp => comp.NumCasts >= 2)
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (_module.Arena.Center, _module.AlexPrime()!.HitboxRadius + 3))
             .DeactivateOnExit<P3TemporalStasis>();
         ActorTargetable(id + 0x40, _module.AlexPrime, true, 3.7f, "Boss appears")
             .SetHint(StateMachine.StateHint.DowntimeEnd);
@@ -435,9 +438,11 @@ class TEAStates : StateMachineBuilder
     {
         ActorCast(id, _module.AlexPrime, AID.InceptionFormation, delay, 4, true);
         ActorTargetable(id + 0x10, _module.AlexPrime, false, 3.1f, "Inception formation")
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+            .SetHint(StateMachine.StateHint.DowntimeStart)
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null);
         ComponentCondition<P3Inception1>(id + 0x20, 4.2f, comp => comp.AllSpheresSpawned)
             .ActivateOnEnter<P3Inception1>()
+            .ActivateOnEnter<P3Tetrashatter>()
             .ActivateOnEnter<P3Inception2>(); // note: activated early, since spheres potentially could be intercepted early, and we track their casts to start showing hints
         ActorCast(id + 0x30, _module.AlexPrime, AID.JudgmentCrystal, 4.2f, 3, true);
         // +0.7s: remaining 4 players get icon 96

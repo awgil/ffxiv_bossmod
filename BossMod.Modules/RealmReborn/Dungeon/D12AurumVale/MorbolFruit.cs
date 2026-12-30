@@ -16,7 +16,7 @@ public abstract class MorbolFruitCleanse(BossModule module, uint stackSID, uint[
         return _stacks[slot] >= threshold;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (!Raid.TryFindSlot(actor, out var slot) || slot >= _stacks.Length)
             return;
@@ -26,7 +26,7 @@ public abstract class MorbolFruitCleanse(BossModule module, uint stackSID, uint[
             _lockedUntil[slot] = status.ExpireAt;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (!Raid.TryFindSlot(actor, out var slot) || slot >= _stacks.Length)
             return;

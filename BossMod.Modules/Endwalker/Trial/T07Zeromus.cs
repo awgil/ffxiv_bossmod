@@ -162,13 +162,13 @@ class AbyssalNoxDoom(BossModule module) : BossComponent(module)
     public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor)
         => _doomed[playerSlot] && player.HPMP.CurHP < player.HPMP.MaxHP ? PlayerPriority.Interesting : PlayerPriority.Irrelevant;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Doom)
             _doomed.Set(Raid.FindSlot(actor.InstanceID));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Doom)
             _doomed.Clear(Raid.FindSlot(actor.InstanceID));
@@ -344,13 +344,13 @@ class NoxBait(BossModule module) : Components.UniformStackSpread(module, 0, 10, 
 
 class AccelerationBomb(BossModule module) : Components.StayMove(module, 3)
 {
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.AccelerationBomb)
             SetState(Raid.FindSlot(actor.InstanceID), new(Requirement.Stay, status.ExpireAt));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.AccelerationBomb)
             ClearState(Raid.FindSlot(actor.InstanceID));
@@ -366,7 +366,7 @@ class DarkBeckons : Components.UniformStackSpread
                 AddStack(p, s.Value.ExpireAt);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.BeckoningDark)
             AddStack(actor, status.ExpireAt);
@@ -496,7 +496,7 @@ class MeteorImpactCharge(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID is TetherID.VoidMeteorCloseClipping or TetherID.VoidMeteorCloseGood or TetherID.VoidMeteorStretchedClipping or TetherID.VoidMeteorStretchedGood && Raid.TryFindSlot(tether.Target, out var slot))
         {

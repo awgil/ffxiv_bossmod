@@ -1,10 +1,24 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
-class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpread(module)
+class P2CompressedWaterLightning : Components.GenericStackSpread
 {
     public bool ResolveImminent; // we want to show hints shortly before next resolve
-    private BitMask _forbiddenWater;
-    private BitMask _forbiddenLighting;
+
+    private readonly DateTime[] _waterVuln = new DateTime[PartyState.MaxPartySize];
+    private readonly int[] SlotsPerAssignment;
+
+    public Actor? WaterTarget { get; private set; }
+    public Actor? LightningTarget { get; private set; }
+
+    int NumLightnings;
+    bool TornadoSpawnPending;
+
+    public P2CompressedWaterLightning(BossModule module) : base(module)
+    {
+        SlotsPerAssignment = [.. Service.Config.Get<PartyRolesConfig>().SlotsPerAssignment(Raid)];
+        if (SlotsPerAssignment.Length == 0)
+            SlotsPerAssignment = Utils.MakeArray(PartyState.MaxPartySize, -1);
+    }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
@@ -15,7 +29,11 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (ResolveImminent)
-            base.AddAIHints(slot, actor, assignment, hints);
+            foreach (var stack in Stacks.Where(s => s.ForbiddenPlayers[slot] && s.Activation < WorldState.FutureTime(4)))
+                hints.AddForbiddenZone(ShapeDistance.Circle(stack.Target.Position, stack.Radius), stack.Activation);
+
+        if (actor == WaterTarget && TornadoSpawnPending)
+            hints.ForcedMovement = new(0);
     }
 
     public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => ResolveImminent ? base.CalcPriority(pcSlot, pc, playerSlot, player, ref customColor) : PlayerPriority.Irrelevant;
@@ -26,17 +44,29 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
             base.DrawArenaForeground(pcSlot, pc);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnActorCreated(Actor actor)
+    {
+        if ((OID)actor.OID == OID.LiquidRage)
+            TornadoSpawnPending = false;
+    }
+
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {
+            case SID.WaterResistanceDownP2:
+                SetSlot(_waterVuln, actor, status.ExpireAt);
+                UpdateMasks();
+                break;
             case SID.CompressedWater:
-                Stacks.Add(new(actor, 8, 3, 6, status.ExpireAt, _forbiddenWater));
-                _forbiddenWater.Reset();
+                WaterTarget = actor;
+                Stacks.Add(new(actor, 8, 3, 6, status.ExpireAt));
+                UpdateMasks();
                 break;
             case SID.CompressedLightning:
-                Stacks.Add(new(actor, 8, 2, 2, status.ExpireAt, _forbiddenLighting));
-                _forbiddenLighting.Reset();
+                LightningTarget = actor;
+                Stacks.Add(new(actor, 8, 2, 2, status.ExpireAt));
+                UpdateMasks();
                 break;
         }
     }
@@ -48,21 +78,47 @@ class P2CompressedWaterLightning(BossModule module) : Components.GenericStackSpr
         switch ((AID)spell.Action.ID)
         {
             case AID.CrashingWave:
-                Stacks.RemoveAll(s => CheckAndRecord(s, 6, ref _forbiddenWater));
+                TornadoSpawnPending = true;
+                Stacks.RemoveAll(s => s.MaxSize == 6);
                 ResolveImminent = false; // auto disable on resolve
                 break;
             case AID.CrashingThunder:
-                Stacks.RemoveAll(s => CheckAndRecord(s, 2, ref _forbiddenLighting));
+                NumLightnings++;
+                Stacks.RemoveAll(s => s.MaxSize == 2);
                 ResolveImminent = false; // auto disable on resolve
                 break;
         }
     }
 
-    private bool CheckAndRecord(Stack s, int maxSize, ref BitMask mask)
+    void UpdateMasks()
     {
-        if (s.MaxSize != maxSize)
-            return false;
-        mask.Set(Raid.FindSlot(s.Target.InstanceID));
-        return true;
+        foreach (ref var s in Stacks.AsSpan())
+        {
+            var activation = s.Activation;
+            s.ForbiddenPlayers = ~BitMask.Build(Raid.FindSlot(s.Target.InstanceID));
+            if (s.MaxSize == 2)
+            {
+                switch (NumLightnings)
+                {
+                    case 0:
+                        s.ForbiddenPlayers.Clear(SlotsPerAssignment[(int)PartyRolesConfig.Assignment.MT]);
+                        break;
+                    case 1:
+                        s.ForbiddenPlayers ^= _waterVuln.Index().Where(v => v.Item != default).Mask();
+                        break;
+                }
+            }
+            else
+            {
+                s.ForbiddenPlayers = _waterVuln.Index().Where(v => v.Item > activation).Mask();
+                s.ForbiddenPlayers.Set(SlotsPerAssignment[(int)PartyRolesConfig.Assignment.MT]);
+                s.ForbiddenPlayers.Set(SlotsPerAssignment[(int)PartyRolesConfig.Assignment.OT]);
+                if (NumLightnings < 2)
+                {
+                    s.ForbiddenPlayers.Set(SlotsPerAssignment[(int)PartyRolesConfig.Assignment.M1]);
+                    s.ForbiddenPlayers.Set(SlotsPerAssignment[(int)PartyRolesConfig.Assignment.M2]);
+                }
+            }
+        }
     }
 }

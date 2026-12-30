@@ -49,10 +49,10 @@ public class BossComponent(BossModule module)
     public virtual void OnTargetable(Actor actor) { }
     public virtual void OnUntargetable(Actor actor) { }
     public virtual void OnIsDeadChanged(Actor actor) { }
-    public virtual void OnStatusGain(Actor actor, in ActorStatus status) { } // note: also called for status-change events; if component needs to distinguish between lose+gain and change, it can use the fact that 'lose' is not called for change
-    public virtual void OnStatusLose(Actor actor, in ActorStatus status) { }
-    public virtual void OnTethered(Actor source, in ActorTetherInfo tether) { }
-    public virtual void OnUntethered(Actor source, in ActorTetherInfo tether) { }
+    public virtual void OnStatusGain(Actor actor, ActorStatus status) { } // note: also called for status-change events; if component needs to distinguish between lose+gain and change, it can use the fact that 'lose' is not called for change
+    public virtual void OnStatusLose(Actor actor, ActorStatus status) { }
+    public virtual void OnTethered(Actor source, ActorTetherInfo tether) { }
+    public virtual void OnUntethered(Actor source, ActorTetherInfo tether) { }
     public virtual void OnCastStarted(Actor caster, ActorCastInfo spell) { } // note: action is always a spell; not called for player spells
     public virtual void OnCastFinished(Actor caster, ActorCastInfo spell) { } // note: action is always a spell; not called for player spells
     public virtual void OnEventCast(Actor caster, ActorCastEvent spell) { } // note: action is always a spell; not called for player spells
@@ -73,6 +73,13 @@ public class BossComponent(BossModule module)
     protected WorldState WorldState => Module.WorldState;
     protected PartyState Raid => Module.Raid;
     protected void ReportError(string message) => Module.ReportError(this, message);
+
+    protected void SetSlot<T>(T[] values, Actor actor, T toSet) => SetSlot(values, actor.InstanceID, toSet);
+    protected void SetSlot<T>(T[] values, ulong instanceID, T toSet)
+    {
+        if (Raid.TryFindSlot(instanceID, out var slot))
+            values[slot] = toSet;
+    }
 
     // utility to try to determine who has the highest enmity in the party
     // this is useful for a lot of savage mechanics, but we only get this information if the player is currently targeting the relevant enemy (:/), so we allow fallback behavior of returning players in order tank -> dps -> healer -> (other)

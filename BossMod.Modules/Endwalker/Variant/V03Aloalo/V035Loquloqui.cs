@@ -116,7 +116,7 @@ class PliantPetals(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((OID)source.OID != OID.PetalMarkerA || tether.ID != (uint)TetherID.Flourish)
             return;

@@ -109,6 +109,8 @@ public sealed class AIHints
     public WPos PathfindMapCenter;
     public ArenaBounds PathfindMapBounds = DefaultBounds;
     public Bitmap.Region PathfindMapObstacles;
+    private float PathfindMapResolution;
+    private WDir PathfindMapOrientation;
 
     // list of potential targets
     public readonly Enemy?[] Enemies = new Enemy?[100];
@@ -124,6 +126,7 @@ public sealed class AIHints
     public Actor? ForcedFocusTarget;
     public bool WantClearTarget;
     public bool WantClearFocusTarget;
+    public bool WantDisableAutos;
 
     // low-level forced movement - if set, character will move in specified direction (ignoring casts, uptime, forbidden zones, etc), or stay in place if set to default
     public Vector3? ForcedMovement;
@@ -137,7 +140,7 @@ public sealed class AIHints
     // positioning: list of shapes that are either forbidden to stand in now or will be in near future
     // AI will try to move in such a way to avoid standing in any forbidden zone after its activation or outside of some restricted zone after its activation, even at the cost of uptime
     // zone might be tagged with an arbitrary non-unique id for convenience. for generic solver zones, tag = caster's instanceid
-    public List<(Sdf shape, DateTime activation, ulong tag)> ForbiddenZones = [];
+    public List<(Sdf shape, DateTime activation, ulong tag, string? source)> ForbiddenZones = [];
 
     // positioning: list of goal functions
     // AI will try to move to reach non-forbidden point with highest goal value (sum of values returned by all functions)
@@ -145,15 +148,24 @@ public sealed class AIHints
     // other parts of the code can return small (e.g. 0.01) values to slightly (de)prioritize some positions, or large (e.g. 1000) values to effectively soft-override target position (but still utilize pathfinding)
     public GoalList GoalZones = [];
 
-    public class GoalList : List<(GoalFn, string[])>
+    // name of whatever is adding zones right now, stored on every zone added while it is set (e.g. for the replay viewer)
+    public string? ZoneSource
     {
+        get;
+        set => field = GoalZones.Source = value;
+    }
+
+    public class GoalList : List<(GoalFn, string[], string? source)>
+    {
+        internal string? Source;
+
         public void AddSimple(PointTest fun, float value) => AddSimple(fun.Call, value);
         public void AddSimple(Func<WVec, VBool> fun, float value) => Add(p => fun(p).WithValue(VV.Create(value)));
         public void Add(Func<WVec, VFloat> f) => Add(new GoalFn(f));
 #if DEBUG
-        public void Add(GoalFn f) => Add((f, new StackTrace(1, true).GetFrames().Take(10).Select(f => f.ToString()).ToArray()));
+        public void Add(GoalFn f) => Add((f, new StackTrace(1, true).GetFrames().Take(10).Select(f => f.ToString()).ToArray(), Source));
 #else
-        public void Add(GoalFn f) => Add((f, []));
+        public void Add(GoalFn f) => Add((f, [], Source));
 #endif
     }
 
@@ -241,6 +253,8 @@ public sealed class AIHints
         PathfindMapCenter = default;
         PathfindMapBounds = DefaultBounds;
         PathfindMapObstacles = default;
+        PathfindMapResolution = 0.5f;
+        PathfindMapOrientation = new(0, 1);
         Array.Fill(Enemies, null);
         PotentialTargets.Clear();
         ForcedTarget = null;
@@ -250,6 +264,7 @@ public sealed class AIHints
         InteractWithTarget = null;
         ForbiddenZones.Clear();
         GoalZones.Clear();
+        ZoneSource = null;
         Voidzones.Clear();
         TemporaryObstacles.Clear();
         Portals.Clear();
@@ -265,6 +280,7 @@ public sealed class AIHints
         WantCancelStatus.Clear();
         WantClearTarget = false;
         WantClearFocusTarget = false;
+        WantDisableAutos = false;
         ScriptedDeath = false;
         WantJump = false;
         WantDismount = false;
@@ -303,10 +319,19 @@ public sealed class AIHints
     public void InteractWithOID(WorldState ws, uint oid) => InteractWithTarget = ws.Actors.FirstOrDefault(a => a.OID == oid && a.IsTargetable);
     public void InteractWithOID<OID>(WorldState ws, OID oid) where OID : Enum => InteractWithOID(ws, (uint)(object)oid);
 
-    public void AddForbiddenZone(Func<WVec, VFloat> containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source));
-    public void AddForbiddenZone(DistFn containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source));
-    public void AddForbiddenZone(Sdf sdf, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((sdf, activation, source));
-    public void AddForbiddenZone(AOEShape shape, WPos origin, Angle rot = new(), DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((shape.GetSdf(origin, rot), activation, source));
+    public void AddForbiddenZone(Func<WVec, VFloat> containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source, ZoneSource));
+    public void AddForbiddenZone(DistFn containsFn, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((Sdf.Continuous(containsFn), activation, source, ZoneSource));
+    public void AddForbiddenZone(Sdf sdf, DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((sdf, activation, source, ZoneSource));
+    public void AddForbiddenZone(AOEShape shape, WPos origin, Angle rot = new(), DateTime activation = new(), ulong source = 0) => ForbiddenZones.Add((shape.GetSdf(origin, rot), activation, source, ZoneSource));
+
+    public void AddDestinationForced(WPos destination, WPos starting, DateTime activation = new(), float tolerance = 0.1f) => ForbiddenZones.Add((Sdf.Continuous(ShapeDistance.PrecisePosition(destination, PathfindMapOrientation, PathfindMapResolution, starting, tolerance)), activation, 0, ZoneSource));
+    public void AddDestinationGoal(WPos destination, WPos starting, float gValue, float tolerance = 0.1f)
+    {
+        var sh = ShapeDistance.PrecisePosition(destination, PathfindMapOrientation, PathfindMapResolution, starting, tolerance);
+        var gv = VV.Create(gValue);
+
+        GoalZones.Add(p => VV.ConditionalSelect(sh.Call(p) >= VFloat.Zero, gv, VFloat.Zero));
+    }
 
     public void AddPredictedDamage(BitMask players, DateTime activation, PredictedDamageType type = PredictedDamageType.Raidwide, int hits = 1, DateTime lastHit = default) => PredictedDamage.Add(new(players, activation, type, hits, lastHit));
 
@@ -339,6 +364,8 @@ public sealed class AIHints
 
     public void InitPathfindMap(Pathfinding.Map map)
     {
+        PathfindMapResolution = map.Resolution;
+        PathfindMapOrientation = map.Rotation.ToDirection();
         PathfindMapBounds.PathfindMap(map, PathfindMapCenter);
 
         Pathfinding.NavigationDecision.RasterizeRaw(map, [.. TemporaryObstacles.Select(o => (o, -1000f))], 0);

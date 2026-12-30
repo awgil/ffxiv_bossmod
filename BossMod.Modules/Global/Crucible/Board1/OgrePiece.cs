@@ -58,7 +58,7 @@ class BallOfFire(BossModule module) : Components.StandardAOEs(module, AID.ArmOfP
             yield return new(Shape, src.Position, default, WorldState.FutureTime(1));
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.BallOfFire)
             _sources.Add(source);

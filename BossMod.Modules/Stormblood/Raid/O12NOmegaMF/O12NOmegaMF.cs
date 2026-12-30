@@ -282,7 +282,7 @@ class PacketFilter(BossModule module) : BossComponent(module)
     private enum Attack { None, M, F }
     private Attack _attack;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (actor != Raid.Player())
             return;
@@ -292,7 +292,7 @@ class PacketFilter(BossModule module) : BossComponent(module)
             _attack = Attack.F;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (actor == Raid.Player() && status.ID is (uint)SID.PacketFilterF or (uint)SID.PacketFilterM)
             _attack = Attack.None;

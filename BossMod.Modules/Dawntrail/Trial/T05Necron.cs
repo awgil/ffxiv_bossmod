@@ -218,7 +218,7 @@ class GrandCrossLaser(BossModule module) : Components.GenericAOEs(module, AID.Gr
             yield return new(_shape, Arena.Center, rot, t);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         var angle = (Arena.Center - source.Position).ToAngle();
         if (tether.ID == 344)

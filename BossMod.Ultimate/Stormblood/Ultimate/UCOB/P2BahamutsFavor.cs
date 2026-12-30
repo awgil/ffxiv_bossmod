@@ -77,7 +77,7 @@ class P2HugNael(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         base.OnStatusGain(actor, status);
 
@@ -112,7 +112,7 @@ class P2BahamutsFavorFireball(BossModule module) : Components.StrictUniformStack
 
     BitMask Forbidden => FireOut ? ~_ice : _fire;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Firescorched)
         {
@@ -129,7 +129,7 @@ class P2BahamutsFavorFireball(BossModule module) : Components.StrictUniformStack
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Firescorched)
         {
@@ -146,7 +146,7 @@ class P2BahamutsFavorFireball(BossModule module) : Components.StrictUniformStack
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Fireball)
         {
@@ -203,7 +203,7 @@ class P2BahamutsFavorChainLightning : Components.StrictUniformStackSpread
 
     public bool ActiveOrSkipped() => Active || _pendingTargets.Any() && WorldState.CurrentTime >= _expectedStatuses && Raid.WithSlot(true).IncludedInMask(_pendingTargets).All(ip => ip.Item2.IsDead);
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Thunderstruck)
         {
@@ -349,7 +349,7 @@ class P2BahamutsFavorDeathstorm(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Doom)
         {
@@ -369,7 +369,7 @@ class P2BahamutsFavorDeathstorm(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Doom)
         {

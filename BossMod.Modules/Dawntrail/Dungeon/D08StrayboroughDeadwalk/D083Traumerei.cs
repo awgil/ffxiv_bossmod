@@ -132,13 +132,13 @@ class GhostlyGuise(BossModule module) : Components.GenericAOEs(module)
             _fleshbuster = false;
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.GhostlyGuise)
             Ghostly.Set(Raid.FindSlot(actor.InstanceID));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.GhostlyGuise)
             Ghostly.Clear(Raid.FindSlot(actor.InstanceID));
@@ -171,13 +171,13 @@ class IllIntentTethers(BossModule module) : BossComponent(module)
 
     public bool Active => _tethers.Count > 0;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((OID)source.OID == OID.StrayGeist && WorldState.Actors.Find(tether.Target) is { Type: ActorType.Player } target)
             _tethers.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         _tethers.RemoveAll(t => t.Source == source);
     }

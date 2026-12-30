@@ -78,7 +78,7 @@ class TwinBolt(BossModule module) : Components.CastHint(module, AID.TwinBolt, "T
     private readonly List<(Actor Source, Actor Target)> _tethers = [];
     private DateTime _activation;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID != (uint)TetherID.TwinBolt || WorldState.Actors.Find(tether.Target) is not { } target)
             return;
@@ -87,7 +87,7 @@ class TwinBolt(BossModule module) : Components.CastHint(module, AID.TwinBolt, "T
             _activation = WorldState.FutureTime(5.7f);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID != (uint)TetherID.TwinBolt)
             return;

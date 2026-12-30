@@ -384,6 +384,6 @@ public sealed class SMN(RotationModuleManager manager, Actor player) : Castxan<A
         if (CombatTimer < 10)
             return SummonLeft < 13;
 
-        return SearingLightLeft == 0;
+        return SearingLightLeft == 0 && DowntimeIn > AnimLock + 20;
     }
 }

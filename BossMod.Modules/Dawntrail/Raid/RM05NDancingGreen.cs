@@ -294,7 +294,7 @@ class Spotlight(BossModule module) : Components.GenericAOEs(module)
             Resolve();
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.BurnBabyBurn && _active && WorldState.CurrentTime >= _lastResolve.AddSeconds(2))
             Resolve();

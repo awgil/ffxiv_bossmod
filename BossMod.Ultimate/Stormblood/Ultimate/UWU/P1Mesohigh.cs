@@ -7,7 +7,7 @@ class Mesohigh(BossModule module) : Components.CastCounter(module, AID.Mesohigh)
     private const float _radius = 3;
     protected DateTime Activation;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Mesohigh && Activation == default)
             Activation = WorldState.FutureTime(5.1f);

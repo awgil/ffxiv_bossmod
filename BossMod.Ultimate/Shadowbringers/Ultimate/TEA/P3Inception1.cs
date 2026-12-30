@@ -5,6 +5,7 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
     private readonly List<Actor> _plasmaspheres = [];
     private readonly Actor?[] _tetherSources = new Actor?[PartyState.MaxPartySize];
     private readonly WPos[] _assignedPositions = new WPos[PartyState.MaxPartySize];
+    private readonly WPos[] _adHocCrystalPositions = new WPos[PartyState.MaxPartySize];
 
     public bool AllSpheresSpawned => _plasmaspheres.Count == 4;
     public bool CrystalsDone => NumCasts > 0;
@@ -32,10 +33,23 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        if (_tetherSources[slot] is { IsDead: false })
+            hints.AddDestinationForced(_assignedPositions[slot], actor.Position);
+
+        if (_adHocCrystalPositions[slot] != default)
+        {
+            if (!CrystalsDone)
+                hints.AddDestinationForced(_adHocCrystalPositions[slot], actor.Position);
+
+            foreach (var (pSlot, pActor) in Raid.WithSlot(true).WhereSlot(s => _tetherSources[s] is { IsDead: false }))
+                hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, _sphereRadius), DateTime.MaxValue);
+        }
+
         if (hints.FindEnemy(((TEA)Module).TrueHeart()) is { } heart)
         {
             heart.ForbidDOTs = true;
             // hitting heart advances combo
+            heart.ShouldBeTargeted = true;
             heart.Priority = -1;
         }
     }
@@ -68,19 +82,19 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
         {
             if (!pcSphere.IsDead)
             {
-                Arena.AddCircle(_assignedPositions[pcSlot], 1, ArenaColor.Safe);
+                Arena.AddCircle(_assignedPositions[pcSlot], 0.75f, ArenaColor.Safe);
             }
         }
         else if (!CrystalsDone)
         {
-            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(-5, -5), 1, ArenaColor.Safe);
-            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(-5, +5), 1, ArenaColor.Safe);
-            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(+5, -5), 1, ArenaColor.Safe);
-            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(+5, +5), 1, ArenaColor.Safe);
+            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(-5, -5), 0.75f, ArenaColor.Safe);
+            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(-5, +5), 0.75f, ArenaColor.Safe);
+            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(+5, -5), 0.75f, ArenaColor.Safe);
+            Arena.AddCircle(_assignedPositions[pcSlot] + new WDir(+5, +5), 0.75f, ArenaColor.Safe);
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Plasmasphere && (OID)source.OID == OID.Plasmasphere)
         {
@@ -99,6 +113,7 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
         // for tethered player, assign 45-degree spot on alex's side, as far away from source as possible
         var alexNorth = ((TEA)Module).AlexPrime()?.Position.Z < Module.Center.Z;
         var boxPos = Module.Center + new WDir(0, alexNorth ? 13 : -13);
+
         for (var slot = 0; slot < _tetherSources.Length; ++slot)
         {
             var sphere = _tetherSources[slot];
@@ -119,5 +134,40 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
                 _assignedPositions[slot] = boxPos;
             }
         }
+
+        foreach (var ((slot, _), offset) in Raid.WithSlot().WhereSlot(slot => _tetherSources[slot] == null).OrderBy(a => a.Item2.InstanceID).Zip(CurveApprox.Rect(new(5.2f, 0), new(0, 5.2f))))
+            _adHocCrystalPositions[slot] = boxPos + offset;
+    }
+}
+
+class P3Tetrashatter(BossModule module) : Components.GenericAOEs(module)
+{
+    readonly List<AOEInstance> _sources = [];
+    const float _falloffRadius = 20;
+
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _sources;
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if ((AID)spell.Action.ID == AID.JudgmentCrystalAOE)
+        {
+            _sources.Add(new(new AOEShapeCircle(_falloffRadius), spell.TargetXZ, default, WorldState.FutureTime(5.8f)));
+            if (_sources.Count == 4)
+            {
+                _sources.SortBy(s => (s.Origin - Arena.Center).LengthSq());
+                _sources.Ref(0).Activation = _sources.Ref(1).Activation = WorldState.FutureTime(6.7f);
+            }
+        }
+
+        if ((AID)spell.Action.ID is AID.Tetrashatter or AID.TetrashatterFail)
+            _sources.RemoveAll(c => c.Origin.AlmostEqual(caster.Position, 1));
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        foreach (var s in _sources)
+            hints.AddPredictedDamage(new(0xFF), s.Activation);
     }
 }

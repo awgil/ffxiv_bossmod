@@ -127,13 +127,13 @@ class FloatingBounds(BossModule module) : BossComponent(module)
 {
     private BitMask _floating;
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.GravitationalAnomaly && Raid.TryFindSlot(actor, out var slot))
             _floating.Set(slot);
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.GravitationalAnomaly && Raid.TryFindSlot(actor, out var slot))
             _floating.Clear(slot);
@@ -167,7 +167,7 @@ class GravityGap(BossModule module) : Components.GenericAOEs(module)
             hints.AddForbiddenZone(Sdf.Discrete(p => ~T03QueenEternal.SplitPlatforms.Contains(p - T03QueenEternal.SplitArenaCenter)), _end);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.GravitationalAnomaly && _end == default)
             _end = WorldState.FutureTime(_numApplications++ == 0 ? 21.2f : 15f);
@@ -384,13 +384,13 @@ class AuthoritysGaze(BossModule module) : Components.GenericGaze(module)
                 yield return new(carrier.Position, expires);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.AuthoritysGaze)
             _carriers[actor.InstanceID] = status.ExpireAt;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.AuthoritysGaze)
             _carriers.Remove(actor.InstanceID);

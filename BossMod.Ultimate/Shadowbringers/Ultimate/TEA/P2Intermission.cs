@@ -4,17 +4,28 @@ class P2IntermissionLimitCut(BossModule module) : LimitCut(module, 3.2f);
 
 class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(module, AID.HawkBlasterIntermission)
 {
-    private Angle _blasterStartingDirection;
+    public Angle BlasterStartingDirection { get; private set; }
 
     private const float _blasterOffset = 14;
     private static readonly AOEShapeCircle _blasterShape = new(10);
 
+    public DateTime NextExpected;
+
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         foreach (var c in FutureBlasterCenters())
-            yield return new(_blasterShape, c, Risky: false);
+            yield return new(_blasterShape, c, Activation: NextExpected.AddSeconds(2.2f), Risky: false);
         foreach (var c in ImminentBlasterCenters())
-            yield return new(_blasterShape, c, Color: ArenaColor.Danger);
+            yield return new(_blasterShape, c, Activation: NextExpected, Color: ArenaColor.Danger);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var aoe in ActiveAOEs(slot, actor))
+            hints.AddForbiddenZone(aoe.DistV, aoe.Activation); // add normal hints for non-risky blasters
+
+        if (NumCasts == 0)
+            hints.AddForbiddenZone(ShapeDistance.InvertedCircle(Arena.Center, 4), NextExpected);
     }
 
     // TODO: reconsider
@@ -42,14 +53,15 @@ class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(modu
                 var invert = Math.Abs(offset.Z) < 2 ? offset.X > 0 : offset.Z > 0;
                 if (invert)
                     offset = -offset;
-                _blasterStartingDirection = Angle.FromDirection(offset);
+                BlasterStartingDirection = Angle.FromDirection(offset);
             }
             ++NumCasts;
+            NextExpected = WorldState.FutureTime(2.2f);
         }
     }
 
     // 0,1,2,3 - offset aoes, 4 - center aoe
-    private int NextBlasterIndex => NumCasts switch
+    public int NextBlasterIndex => NumCasts switch
     {
         0 or 1 => 0,
         2 or 3 => 1,
@@ -64,7 +76,7 @@ class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(modu
         _ => 10
     };
 
-    private IEnumerable<WPos> BlasterCenters(int index)
+    public IEnumerable<WPos> BlasterCenters(int index)
     {
         switch (index)
         {
@@ -73,7 +85,7 @@ class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(modu
             case 2:
             case 3:
                 {
-                    var dir = (_blasterStartingDirection - index * 45.Degrees()).ToDirection();
+                    var dir = (BlasterStartingDirection - index * 45.Degrees()).ToDirection();
                     yield return Module.Center + _blasterOffset * dir;
                     yield return Module.Center - _blasterOffset * dir;
                 }
@@ -83,7 +95,7 @@ class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(modu
             case 7:
             case 8:
                 {
-                    var dir = (_blasterStartingDirection - (index - 5) * 45.Degrees()).ToDirection();
+                    var dir = (BlasterStartingDirection - (index - 1) * 45.Degrees()).ToDirection();
                     yield return Module.Center + _blasterOffset * dir;
                     yield return Module.Center - _blasterOffset * dir;
                 }
@@ -95,8 +107,8 @@ class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(modu
         }
     }
 
-    private IEnumerable<WPos> ImminentBlasterCenters() => NumCasts > 0 ? BlasterCenters(NextBlasterIndex) : [];
-    private IEnumerable<WPos> FutureBlasterCenters() => NumCasts > 0 ? BlasterCenters(NextBlasterIndex + 1) : [];
+    public IEnumerable<WPos> ImminentBlasterCenters() => NumCasts > 0 ? BlasterCenters(NextBlasterIndex) : [];
+    public IEnumerable<WPos> FutureBlasterCenters() => NumCasts > 0 ? BlasterCenters(NextBlasterIndex + 1) : [];
 
     // TODO: reconsider
     private WPos? SafeSpotHint(int slot)
@@ -116,7 +128,85 @@ class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(modu
             return null;
 
         var invert = strategy == TEAConfig.P2Intermission.FirstForOddPairs && (Module.FindComponent<LimitCut>()?.PlayerOrder[slot] is 3 or 4 or 7 or 8);
-        var offset = _blasterOffset * _blasterStartingDirection.ToDirection();
+        var offset = _blasterOffset * BlasterStartingDirection.ToDirection();
         return Module.Center + (invert ? -offset : offset);
+    }
+}
+
+class P2IntermissionAI(BossModule module) : BossComponent(module)
+{
+    readonly P2IntermissionLimitCut LimitCut = module.FindComponent<P2IntermissionLimitCut>()!;
+    readonly P2IntermissionHawkBlaster Blaster = module.FindComponent<P2IntermissionHawkBlaster>()!;
+
+    // "mario kart" strat where the whole party picks one side
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        var rotationStart = Blaster.BlasterStartingDirection;
+        var order = LimitCut.PlayerOrder[slot];
+        var counter = LimitCut.NumCasts;
+
+        var nextBlasterIndex = Blaster.NextBlasterIndex;
+        if (nextBlasterIndex == 4)
+            nextBlasterIndex++;
+
+        var nextOuter = Blaster.BlasterCenters(nextBlasterIndex).FirstOrNull();
+
+        // everyone should move to safe cone asap
+        if (Blaster.NumCasts == 2)
+            hints.AddForbiddenZone(ShapeDistance.DonutSector(Arena.Center, 10, 100, rotationStart, 80.Degrees()).Inverted(), Blaster.NextExpected.AddSeconds(2.2f));
+        else if (Blaster.NumCasts > 2 && LimitCut.NumCasts < 8)
+            hints.AddForbiddenZone(ShapeDistance.Circle(Arena.Center, 10));
+
+        void BaitSwordAt(Angle angle, int predictionLength = 0)
+        {
+            var baitPos = Arena.Center + angle.ToDirection() * 19;
+            hints.AddForbiddenZone(ShapeDistance.PrecisePosition(baitPos, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), LimitCut.NextTeleport);
+            hints.ForbiddenDirections.Add(((angle + 180.Degrees()).Normalized(), 175.Degrees(), LimitCut.NextTeleport.AddSeconds(predictionLength * 4.6f)));
+        }
+
+        void BaitChargeAt(Angle angle, int predictionLength = 0)
+        {
+            var baitPos = Arena.Center + angle.ToDirection() * 19;
+            hints.AddForbiddenZone(ShapeDistance.PrecisePosition(baitPos, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), LimitCut.NextHit.AddSeconds(predictionLength * 4.6f).AddSeconds(1));
+        }
+
+        var (currentBaitAngle, nextBaitAngle) = LimitCut.NumCasts switch
+        {
+            < 2 => (rotationStart - 45.Degrees(), rotationStart - 135.Degrees()),
+            < 4 => (rotationStart - 135.Degrees(), rotationStart - 180.Degrees()),
+            < 6 => (rotationStart - 180.Degrees(), rotationStart - 225.Degrees()),
+            _ => (rotationStart - 225.Degrees(), rotationStart - 270.Degrees())
+        };
+
+        if (nextOuter != null)
+            hints.GoalZones.AddSimple(ShapeDistance.Circle(nextOuter.Value, 12).Discretize(), 1);
+
+        var orderRelative = order - counter;
+        switch (LimitCut.NextState)
+        {
+            case Ultimate.TEA.LimitCut.State.Teleport:
+            case Ultimate.TEA.LimitCut.State.Alpha:
+                if (orderRelative == 1)
+                    BaitSwordAt(currentBaitAngle - 10.Degrees());
+                if (orderRelative == 2)
+                    BaitChargeAt(currentBaitAngle);
+                // if (orderRelative == 3)
+                //     BaitSwordAt(nextBaitAngle - 10.Degrees(), 1);
+                // if (orderRelative == 4)
+                //     BaitChargeAt(nextBaitAngle, 1);
+                break;
+            case Ultimate.TEA.LimitCut.State.Blasty:
+                if (orderRelative == 1 && ((TEA)Module).CruiseChaser() is { } cc)
+                {
+                    var ortho = (cc.Position - Arena.Center).Normalized().OrthoL() * 3;
+                    hints.AddForbiddenZone(ShapeDistance.PrecisePosition(cc.Position + ortho, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), LimitCut.NextHit);
+                }
+
+                if (orderRelative == 2)
+                    BaitSwordAt(nextBaitAngle - 10.Degrees(), 1);
+                if (orderRelative == 3)
+                    BaitChargeAt(nextBaitAngle, 1);
+                break;
+        }
     }
 }

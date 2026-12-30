@@ -77,7 +77,7 @@ public class VoidzoneAtCastTarget(BossModule module, float radius, Enum aid, uin
         foreach (var p in _predictedByCast)
         {
             var target = WorldState.Actors.Find(p.caster.CastInfo!.TargetID);
-            yield return new(Shape, target?.Position ?? p.caster.CastInfo.LocXZ, Activation: p.time, Risky: target == null);
+            yield return new(Shape, target?.Position ?? p.caster.CastInfo.LocXZ, Activation: p.time);
         }
         foreach (var (z, spawn) in _sources)
             yield return new(Shape, z.Position, Activation: spawn.AddSeconds(ActivationDelay));

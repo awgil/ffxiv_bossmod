@@ -4,7 +4,7 @@ using BossMod.Autorotation;
 namespace BossMod;
 
 // utility for applying replay operations to world state, accurate scrolling, etc.
-public sealed class ReplayPlayer(Replay replay, WorldState ws, RotationModuleManager rmm) : IDisposable
+public sealed class ReplayPlayer(Replay replay, WorldState ws, RotationModuleManager rmm, ConfigRoot configRoot) : IDisposable
 {
     private int _nextOp; // first unexecuted operation; note that it corresponds to first operation with timestamp > that worldstate's current
     public readonly Replay Replay = replay;
@@ -34,6 +34,18 @@ public sealed class ReplayPlayer(Replay replay, WorldState ws, RotationModuleMan
             rmm.Clear();
             foreach (var active in p.Presets)
                 rmm.Activate(active);
+        }));
+
+        _replayEvents.Add(WorldState.ReplayState.RoleAssignmentsChanged.Subscribe(p =>
+        {
+            foreach (var (i, assignment) in p.Assignments.Index())
+            {
+                if (assignment == PartyRolesConfig.Assignment.Unassigned)
+                    continue;
+
+                if (WorldState.Party.Members[i] is { ContentId: > 0 and var cid })
+                    configRoot.Get<PartyRolesConfig>().ReplayAssignments[cid] = assignment;
+            }
         }));
     }
 

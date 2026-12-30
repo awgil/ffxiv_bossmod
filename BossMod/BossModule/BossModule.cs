@@ -241,8 +241,6 @@ public abstract class BossModule : IDisposable
 
         // draw enemies & player
         DrawEnemies(pcSlot, pc);
-        if (DebugOpts.DrawAllActors)
-            DrawAllActors();
         if (WindowConfig.ShowPullDebug)
             DrawPulls(hints);
         Arena.Actor(pc, ArenaColor.PC, true);
@@ -292,8 +290,13 @@ public abstract class BossModule : IDisposable
         }
 
         foreach (var comp in _components)
+        {
+            hints.ZoneSource = comp.GetType().Name;
             comp.AddAIHints(slot, actor, assignment, hints);
+        }
+        hints.ZoneSource = GetType().Name;
         CalculateModuleAIHints(slot, actor, assignment, hints);
+        hints.ZoneSource = null;
 
         if (!WindowConfig.AllowAutomaticActions)
             hints.ActionsToExecute.Clear();
@@ -360,30 +363,6 @@ public abstract class BossModule : IDisposable
     protected virtual void DrawEnemies(int pcSlot, Actor pc)
     {
         Arena.Actor(PrimaryActor, ArenaColor.Enemy);
-    }
-
-    private void DrawAllActors()
-    {
-        List<string> tooltip = [];
-        var cursor = ImGui.GetMousePos();
-
-        foreach (var actor in WorldState.Actors)
-        {
-            Arena.ActorInsideBounds(actor.Position, actor.Rotation, ArenaColor.Object);
-            var s = Arena.WorldPositionToScreenPosition(actor.Position);
-            if ((s - cursor).LengthSquared() < 100)
-            {
-                tooltip.Add(actor.ToString());
-                if (actor.CastInfo is { } ci)
-                {
-                    tooltip.Add($"> {ci}");
-                    Arena.AddLine(actor.Position, ci.LocXZ, Color.FromComponents(0, 255, 255).ABGR);
-                }
-            }
-        }
-
-        if (tooltip.Count > 0)
-            ImGui.SetTooltip(string.Join("\n", tooltip));
     }
 
     private void DrawPulls(AIHints hints)
@@ -484,7 +463,7 @@ public abstract class BossModule : IDisposable
             {
                 var wrap = tex.GetWrapOrEmpty();
                 var pos = Arena.WorldPositionToScreenPosition(actor.Position);
-                var scale = WindowConfig.EffectiveArenaScale * 24;
+                var scale = Arena.EffectiveScale * 24;
 
                 ImGui.GetWindowDrawList().AddImage(wrap.Handle, pos - new Vector2(scale), pos);
             }
@@ -703,11 +682,4 @@ public abstract class BossModule : IDisposable
         foreach (var comp in _components)
             comp.OnEventDirectorUpdate(op.UpdateID, op.Param1, op.Param2, op.Param3, op.Param4);
     }
-
-    public struct DebugOptions()
-    {
-        public bool DrawAllActors = false;
-    }
-
-    internal DebugOptions DebugOpts;
 }

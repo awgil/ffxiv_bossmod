@@ -2,13 +2,13 @@
 
 class AetherstreamTether(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(50, 2), (uint)TetherID.Noulith)
 {
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == TID && WorldState.Actors.Find(tether.Target) is { } target)
             CurrentBaits.Add(new(source, target, Shape));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         var targetID = tether.Target;
         if (tether.ID == TID)
@@ -57,13 +57,13 @@ class LeftRightScalpel2(BossModule module) : Components.StandardAOEs(module, AID
 class EnhancedNoulith(BossModule module) : Components.Adds(module, (uint)OID.EnhancedNoulith)
 {
     private readonly List<(Actor, Actor)> Tethers = [];
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Craniotomy && WorldState.Actors.Find(tether.Target) is Actor target)
             Tethers.Add((source, target));
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.Craniotomy)
             Tethers.RemoveAll(t => t.Item2 == actor);

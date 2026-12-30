@@ -159,7 +159,7 @@ class SeedTethers(BossModule module) : BossComponent(module)
 {
     private readonly List<(Actor Source, Actor Target, uint ID)> _tethers = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (source.OID != (uint)OID.StygianTendrils)
             return;
@@ -171,7 +171,7 @@ class SeedTethers(BossModule module) : BossComponent(module)
                 _tethers.Add((source, target, tether.ID));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (source.OID == (uint)OID.StygianTendrils)
             _tethers.RemoveAll(t => t.Source == source);

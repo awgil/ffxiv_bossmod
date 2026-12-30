@@ -50,13 +50,13 @@ class ThalsScepter(BossModule module) : BossComponent(module)
     private Actor? Scepter => _scepters.SelectMany(o => Module.Enemies(o)).FirstOrDefault(s => s.IsTargetable);
     public bool ShouldTouch(int slot, Actor actor) => _bound.Any() && !_bound[slot] && !actor.IsDead && Scepter != null;
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.AbsoluteBind && Raid.TryFindSlot(source, out var slot))
             _bound.Set(slot);
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.AbsoluteBind && Raid.TryFindSlot(source, out var slot))
             _bound.Clear(slot);

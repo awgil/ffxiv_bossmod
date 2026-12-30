@@ -37,7 +37,7 @@ public class ResistHelper(BossModule module) : BossComponent(module)
 
     public DateTime this[Resistance index] => StatusExpire[(int)index];
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (actor.Type != ActorType.Player)
             return;
@@ -60,7 +60,7 @@ public class ResistHelper(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (actor.Type != ActorType.Player)
             return;

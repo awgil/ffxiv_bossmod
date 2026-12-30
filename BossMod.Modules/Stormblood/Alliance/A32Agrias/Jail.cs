@@ -38,7 +38,7 @@ class Jail : BossComponent
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Doom && Raid.TryFindSlot(actor, out var slot))
             Prisoners.Clear(slot);

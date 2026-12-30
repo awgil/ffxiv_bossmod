@@ -56,7 +56,7 @@ class HeavenlyShield(BossModule module) : BossComponent(module)
             Danger.Add((Module.PrimaryActor, actor, 100, WorldState.FutureTime(8.2f)));
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Shieldbearer && Raid.TryFindSlot(actor, out var slot))
             ShieldBearer.Set(slot);
@@ -64,7 +64,7 @@ class HeavenlyShield(BossModule module) : BossComponent(module)
             SwordBearer.Set(slot2);
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Shieldbearer && Raid.TryFindSlot(actor, out var slot))
             ShieldBearer.Clear(slot);

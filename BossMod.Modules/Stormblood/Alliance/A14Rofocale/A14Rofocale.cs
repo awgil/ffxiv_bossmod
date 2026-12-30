@@ -151,7 +151,7 @@ class Spinny(BossModule module) : Components.GenericAOEs(module)
             Activation = WorldState.FutureTime(3.6f);
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Sprint && (OID)actor.OID == OID.Boss)
             Activation = default;

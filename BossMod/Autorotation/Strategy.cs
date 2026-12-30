@@ -50,6 +50,7 @@ public enum StrategyEnemySelection : int
     HighestCurHP = 2,
     LowestMaxHP = 3,
     HighestMaxHP = 4,
+    HighestCurHPInRange = 5
 }
 
 public enum StrategyCondition : int

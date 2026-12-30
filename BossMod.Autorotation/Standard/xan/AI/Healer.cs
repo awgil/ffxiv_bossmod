@@ -108,6 +108,8 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
     private readonly int[] _predictedHits = new int[PartyState.MaxAllies];
     private readonly Dictionary<ulong, float> _ratioCache = [];
 
+    private readonly List<Actor> Esunas = [];
+
     public override void Execute(in Strategy strategy, ref Actor? primaryTarget, float estimatedAnimLockDelay, bool isMoving)
     {
         Health.Update(Hints);
@@ -155,9 +157,28 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
 
         var esuna = strategy.Esuna.Value;
         if (esuna.IsEnabled())
+        {
+            Esunas.Clear();
+
             foreach (var st in Health.PartyMemberStates)
-                if (st.EsunableStatusRemaining > GCD + 1.14f && esuna.Check(Hints.ShouldCleanse(st.Slot, out _)))
-                    UseGCD(BossMod.WHM.AID.Esuna, World.Party[st.Slot], 50);
+                if (st.EsunableStatusRemaining > GCD + 1.14f && esuna.Check(Hints.ShouldCleanse(st.Slot, out _)) && World.Party[st.Slot] is { } ally)
+                    Esunas.Add(ally);
+
+            if (Esunas.Count > 0)
+            {
+                var direction = Player.Class switch
+                {
+                    Class.CNJ or Class.WHM or Class.AST => 1,
+                    Class.SCH or Class.SGE => -1,
+                    _ => 0
+                };
+
+                Esunas.SortBy(e => (long)e.InstanceID * direction);
+
+                foreach (var e in Esunas)
+                    UseGCD(BossMod.WHM.AID.Esuna, e, 50);
+            }
+        }
 
         switch (Player.Class)
         {
@@ -667,7 +688,7 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
 
     private IEnumerable<Actor> LightParty => _lightParty;
 
-    private int ResolveHealTarget(in Strategy strategy)
+    private BitMask ResolveHealTarget(in Strategy strategy)
     {
         var track = strategy.Heal.TrackRaw;
 
@@ -675,32 +696,36 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
         {
             // target of our target
             case StrategyTarget.Automatic:
-                return World.Actors.Find(Player.TargetID) is { } t ? World.Party.FindSlot(t.TargetID) : -1;
+                return World.Actors.Find(Player.TargetID) is { } t ? BitMask.Build(World.Party.FindSlot(t.TargetID)) : default;
 
             // target of a specific target (e.g. main tank during some adds phase)
             case StrategyTarget.EnemyByOID:
             case StrategyTarget.EnemyWithHighestPriority:
                 var enemy = Manager.ResolveTargetOverride(track.Target, track.TargetParam);
-                return enemy == null ? -1 : World.Party.FindSlot(enemy.TargetID);
+                return enemy == null ? default : BitMask.Build(World.Party.FindSlot(enemy.TargetID));
+
+            case StrategyTarget.PartyByFilter:
+                return Manager.FilteredPartyMembers((StrategyPartyFiltering)track.TargetParam).Mask();
 
             // party member
             default:
-                return World.Party.FindSlot(Manager.ResolveTargetOverride(strategy.Heal.TrackRaw.Target, strategy.Heal.TrackRaw.TargetParam)?.InstanceID ?? 0);
+                return BitMask.Build(World.Party.FindSlot(Manager.ResolveTargetOverride(strategy.Heal.TrackRaw.Target, strategy.Heal.TrackRaw.TargetParam)?.InstanceID ?? 0));
         }
     }
 
     private void HealLowest(in Strategy strategy, Action<Actor, float> healFun)
     {
+        var targetsMask = new BitMask(~0ul);
+
         switch (strategy.Heal.Value)
         {
             case HealMode.Babysit:
-                var targetSlot = ResolveHealTarget(strategy);
-                if (targetSlot >= 0 && World.Party[targetSlot] is { IsDead: false } babysit && Health.PartyMemberStates[targetSlot].NoHealStatusRemaining < 1.5f)
-                    healFun(babysit, HealRatio(targetSlot) - ThresholdShift(babysit, targetSlot));
-                return;
+                targetsMask = ResolveHealTarget(strategy);
+                break;
             case HealMode.Enabled:
                 // banner of noble ends
                 // spirit of the profane
+                // these prevent the *user* from applying any heals, not the target from receiving them
                 if (Player.Statuses.Any(s => s.ID is 2320 or 2326))
                     return;
                 break;
@@ -719,6 +744,9 @@ public class HealerAI(RotationModuleManager manager, Actor player) : AIBase<Heal
         var bestRatio = float.MaxValue;
         foreach (var (slot, _) in Health.TrackedMembers)
         {
+            if (!targetsMask[slot])
+                continue;
+
             var st = Health.PartyMemberStates[slot];
             if (st.NoHealStatusRemaining > 1.5f && st.DoomRemaining == 0)
                 continue;

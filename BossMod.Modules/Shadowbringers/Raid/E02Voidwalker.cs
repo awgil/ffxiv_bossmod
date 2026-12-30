@@ -108,7 +108,7 @@ class SpellInWaitingShadowEye(BossModule module) : Components.GenericGaze(module
         }
         return activeEyes;
     }
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.SpellInWaitingShadoweye)
         {
@@ -116,7 +116,7 @@ class SpellInWaitingShadowEye(BossModule module) : Components.GenericGaze(module
             Activation = status.ExpireAt;
         }
     }
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if (status.ID == (uint)SID.SpellInWaitingShadoweye)
         {
@@ -138,7 +138,7 @@ class SpellInWaitingStackSpread(BossModule module) : Components.GenericStackSpre
     public void AddStack(Actor target, DateTime activation = default, BitMask forbiddenPlayers = default) => Stacks.Add(new(target, StackRadius, MinStackSize, MaxStackSize, activation, forbiddenPlayers));
     public void AddSpread(Actor target, DateTime activation = default) => Spreads.Add(new(target, SpreadRadius, activation));
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {
@@ -150,7 +150,7 @@ class SpellInWaitingStackSpread(BossModule module) : Components.GenericStackSpre
                 break;
         }
     }
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         switch ((SID)status.ID)
         {

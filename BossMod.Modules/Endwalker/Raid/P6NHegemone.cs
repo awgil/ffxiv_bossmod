@@ -118,13 +118,13 @@ class Polyominoid(BossModule module) : Components.GenericAOEs(module, AID.Polyom
             _activation = WorldState.FutureTime(8.1f);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.PolyExchange && WorldState.Actors.Find(tether.Target) is var target && target != null)
             _tethers.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.PolyExchange)
             _tethers.RemoveAll(t => t.from == source);
@@ -193,7 +193,7 @@ class Transmission(BossModule module) : Components.GenericAOEs(module)
             _shape.Outline(Arena, pc.Position, pc.Rotation);
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (!Raid.TryFindSlot(actor, out var slot))
             return;
@@ -210,7 +210,7 @@ class Transmission(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID is SID.Glossomorph or SID.OutOfControl && Raid.TryFindSlot(actor, out var slot))
         {

@@ -310,6 +310,22 @@ public static class ShapeDistance
         };
     }
 
+    public static PointTest CountMoreThan(List<DistFn> fs, uint value)
+    {
+        var count = Count(fs);
+        var threshold = VV.Create(value);
+
+        return new(p => VV.GreaterThan(count(p), threshold).As<uint, int>());
+    }
+
+    public static PointTest CountLessThan(List<DistFn> fs, uint value)
+    {
+        var count = Count(fs);
+        var threshold = VV.Create(value);
+
+        return new(p => VV.LessThan(count(p), threshold).As<uint, int>());
+    }
+
     // special distance function for precise positioning, finer than map resolution
     // it's an inverted rect of a size equal to one grid cell, with a special adjustment if starting position is in the same cell, but farther than tolerance
     public static DistFn PrecisePosition(WPos origin, WDir dir, float cellSize, WPos starting, float tolerance)

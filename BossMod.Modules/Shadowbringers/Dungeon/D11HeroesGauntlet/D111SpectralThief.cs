@@ -47,7 +47,7 @@ class Markers(BossModule module) : Components.GenericAOEs(module)
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _nextShape is { } s ? _actors.Select(m => new AOEInstance(_nextShape, m.Position, default, _activation)) : [];
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.DashStatus)
         {
@@ -61,7 +61,7 @@ class Markers(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.Dash && tether.Target == Module.PrimaryActor.InstanceID && !_actors.Contains(source))
         {

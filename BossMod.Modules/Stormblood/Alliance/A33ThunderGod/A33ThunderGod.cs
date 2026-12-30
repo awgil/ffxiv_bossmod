@@ -252,7 +252,7 @@ class CrushArmor(BossModule module) : BossComponent(module)
 
     readonly List<(Actor From, Actor To)> Tethers = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.CrushArmor)
         {
@@ -264,7 +264,7 @@ class CrushArmor(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID.CrushArmor)
         {
@@ -274,13 +274,13 @@ class CrushArmor(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.PhysicalVulnerabilityUp2 && Raid.TryFindSlot(actor, out var slot))
             ExpireAt[slot] = status.ExpireAt;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.PhysicalVulnerabilityUp2 && Raid.TryFindSlot(actor, out var slot))
             ExpireAt[slot] = default;

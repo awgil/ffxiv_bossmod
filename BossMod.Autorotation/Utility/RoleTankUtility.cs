@@ -6,6 +6,7 @@ public abstract class RoleTankUtility(RotationModuleManager manager, Actor playe
     public enum SharedTrack { Sprint, LB, Rampart, LowBlow, Provoke, Interject, Reprisal, Shirk, ArmsLength, Stance, Count }
     public enum ReprisalOption { None, Use, UseEx }
     public enum StanceOption { None, Apply, Remove }
+    public enum ProvokeOption { None, Use, UseOptional }
 
     protected static void DefineShared(RotationModuleDefinition def, ActionID lb3, ActionID stanceApply, ActionID stanceRemove)
     {
@@ -17,7 +18,13 @@ public abstract class RoleTankUtility(RotationModuleManager manager, Actor playe
 
         DefineSimpleConfig(def, SharedTrack.Rampart, "Rampart", "", 500, ClassShared.AID.Rampart, 20);
         DefineSimpleConfig(def, SharedTrack.LowBlow, "LowBlow", "Stun", -100, ClassShared.AID.LowBlow, 5);
-        DefineSimpleConfig(def, SharedTrack.Provoke, "Provoke", "", 200, ClassShared.AID.Provoke);
+
+        def.Define(SharedTrack.Provoke).As<ProvokeOption>("Provoke", "", 200)
+            .AddOption(ProvokeOption.None, "Do not use automatically")
+            .AddOption(ProvokeOption.Use, "Use Provoke", cooldown: 30)
+            .AddOption(ProvokeOption.UseOptional, "Use Provoke if the module suggests it", cooldown: 30)
+            .AddAssociatedActions(ClassShared.AID.Provoke);
+
         DefineSimpleConfig(def, SharedTrack.Interject, "Interject", "Interrupt", -50, ClassShared.AID.Interject);
 
         // TODO: combine standard/ex options
@@ -43,11 +50,21 @@ public abstract class RoleTankUtility(RotationModuleManager manager, Actor playe
     {
         ExecuteSimple(strategy.Option(SharedTrack.Sprint), ClassShared.AID.Sprint, Player);
         ExecuteSimple(strategy.Option(SharedTrack.Rampart), ClassShared.AID.Rampart, Player);
-        ExecuteSimple(strategy.Option(SharedTrack.LowBlow), ClassShared.AID.LowBlow, primaryTarget);
-        ExecuteSimple(strategy.Option(SharedTrack.Provoke), ClassShared.AID.Provoke, primaryTarget);
-        ExecuteSimple(strategy.Option(SharedTrack.Interject), ClassShared.AID.Interject, primaryTarget);
+        ExecuteSimple(strategy.Option(SharedTrack.LowBlow), ClassShared.AID.LowBlow, null);
+        ExecuteSimple(strategy.Option(SharedTrack.Interject), ClassShared.AID.Interject, null);
         ExecuteSimple(strategy.Option(SharedTrack.Shirk), ClassShared.AID.Shirk, CoTank());
         ExecuteSimple(strategy.Option(SharedTrack.ArmsLength), ClassShared.AID.ArmsLength, Player);
+
+        var provoke = strategy.Option(SharedTrack.Provoke);
+        var provokeOption = provoke.As<ProvokeOption>();
+        if (provokeOption == ProvokeOption.Use)
+            Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Provoke), ResolveTarget(provoke.Value) ?? primaryTarget, provoke.Priority());
+        if (provokeOption == ProvokeOption.UseOptional)
+        {
+            var target = ResolveTarget(provoke.Value) ?? primaryTarget;
+            if (Hints.FindEnemy(target)?.PreferProvoking == true)
+                Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Provoke), target, provoke.Priority());
+        }
 
         var stance = strategy.Option(SharedTrack.Stance);
         var stanceOption = stance.As<StanceOption>();

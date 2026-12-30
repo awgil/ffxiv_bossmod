@@ -188,7 +188,7 @@ class ShadowLimbTether(BossModule module) : BossComponent(module)
 {
     readonly List<(Actor Hand, Actor Player)> Tethers = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID._Gen_Tether_chn_dark001f)
         {

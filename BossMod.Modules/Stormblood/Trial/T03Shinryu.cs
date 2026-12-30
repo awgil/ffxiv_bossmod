@@ -276,7 +276,7 @@ class WaterPuddles(BossModule module) : BossComponent(module)
 
 class Fetters(BossModule module) : BossComponent(module)
 {
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID == SID.Fetters && Raid.TryFindSlot(actor, out _))
             Arena.Bounds = new ArenaBoundsSquare(30);

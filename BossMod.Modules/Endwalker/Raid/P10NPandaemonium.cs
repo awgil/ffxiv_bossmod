@@ -266,13 +266,13 @@ class WebLines(BossModule module) : Components.GenericAOEs(module, default, "Don
             Arena.AddLine(w.from.Position, w.to.Position, ArenaColor.Safe, 2);
     }
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Web && WorldState.Actors.Find(tether.Target) is var target && target != null)
             _webs.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.Web)
             _webs.RemoveAll(w => w.from == source);

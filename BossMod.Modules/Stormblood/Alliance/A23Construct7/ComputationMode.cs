@@ -41,7 +41,7 @@ class ComputationMode(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnStatusGain(Actor actor, in ActorStatus status)
+    public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         var id = (SID)status.ID switch
         {
@@ -55,7 +55,7 @@ class ComputationMode(BossModule module) : BossComponent(module)
             HPBoost[slot] = id;
     }
 
-    public override void OnStatusLose(Actor actor, in ActorStatus status)
+    public override void OnStatusLose(Actor actor, ActorStatus status)
     {
         if ((SID)status.ID is SID.HPBoost1 or SID.HPBoost2 or SID.HPBoost3 or SID.HPBoost4 && Raid.TryFindSlot(actor, out var slot))
             HPBoost[slot] = 0;

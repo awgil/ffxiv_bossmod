@@ -92,13 +92,13 @@ class Seized(BossModule module) : BossComponent(module)
 {
     readonly List<(Actor From, Actor To)> Tethers = [];
 
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID._Gen_Tether_chn_m0070_1c && WorldState.Actors.Find(tether.Target) is { } target)
             Tethers.Add((source, target));
     }
 
-    public override void OnUntethered(Actor source, in ActorTetherInfo tether)
+    public override void OnUntethered(Actor source, ActorTetherInfo tether)
     {
         if ((TetherID)tether.ID == TetherID._Gen_Tether_chn_m0070_1c)
         {
