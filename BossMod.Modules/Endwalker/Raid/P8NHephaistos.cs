@@ -112,20 +112,20 @@ class Petrifaction(BossModule module) : Components.GenericGaze(module, AID.Petri
 class ChthonicVent(BossModule module) : Components.GenericAOEs(module)
 {
     private static readonly AOEShapeCircle _shape = new(23);
-    private readonly List<WPos> _centers = [];
+    private readonly List<AOEInstance> _aoes = [];
 
-    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _centers.Select(c => new AOEInstance(_shape, c));
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes;
 
     public override void OnTethered(Actor source, ActorTetherInfo tether)
     {
         if (tether.ID == (uint)TetherID.ChthonicVent)
-            Add(source.Position);
+            Add(source.Position, WorldState.FutureTime(8.9f));
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if ((AID)spell.Action.ID is AID.ChthonicVentAOE1 or AID.ChthonicVentAOE2 or AID.ChthonicVentAOE3)
-            Add(caster.Position);
+            Add(caster.Position, Module.CastFinishAt(spell));
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
@@ -133,24 +133,24 @@ class ChthonicVent(BossModule module) : Components.GenericAOEs(module)
         switch ((AID)spell.Action.ID)
         {
             case AID.ChthonicVentMoveNear:
-                Add(caster.Position + caster.Rotation.ToDirection() * 30);
+                Add(caster.Position + caster.Rotation.ToDirection() * 30, WorldState.FutureTime(7.9f));
                 break;
             case AID.ChthonicVentMoveDiag:
-                Add(caster.Position + caster.Rotation.ToDirection() * 42.426407f);
+                Add(caster.Position + caster.Rotation.ToDirection() * 42.426407f, WorldState.FutureTime(7.9f));
                 break;
             case AID.ChthonicVentAOE1:
             case AID.ChthonicVentAOE2:
             case AID.ChthonicVentAOE3:
                 ++NumCasts;
-                _centers.RemoveAll(c => c.AlmostEqual(caster.Position, 2));
+                _aoes.RemoveAll(a => a.Origin.AlmostEqual(caster.Position, 2));
                 break;
         }
     }
 
-    private void Add(WPos pos)
+    private void Add(WPos pos, DateTime activation)
     {
-        if (!_centers.Any(c => c.AlmostEqual(pos, 2)))
-            _centers.Add(pos);
+        if (!_aoes.Any(a => a.Origin.AlmostEqual(pos, 2)))
+            _aoes.Add(new(_shape, pos, default, activation));
     }
 }
 
@@ -169,11 +169,11 @@ class BlazingFootfalls(BossModule module) : Components.Knockback(module)
             yield return new(mid + 10.5f * dir.ToDirection().OrthoR(), 10, activation, _side, dir, Kind.DirRight);
         }
         foreach (var s in _spots)
-            yield return new(s.pos, 20, s.activation);
+            yield return new(s.pos, 22, s.activation);
     }
 
     private const float LaneHalfWidth = 1.5f;
-    private const float LaneOffset = 3.5f;
+    private const float LaneOffset = 5;
     private const float WallMargin = 3;
 
     private (WPos mid, WDir normal, float side)? Lane()

@@ -35,17 +35,17 @@ class AerialBlast(BossModule module) : Components.Knockback(module, AID.AerialBl
     public override IEnumerable<Source> Sources(int slot, Actor actor)
     {
         if (_activation != default && WorldState.CurrentTime <= _activation)
-            yield return new(_origin, 15, _activation);
+            yield return new(_origin, 20, _activation);
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (_activation == default || WorldState.CurrentTime > _activation.AddSeconds(0.5f) || IsImmune(slot, _activation))
             return;
-        hints.AddForbiddenZone(ShapeDistance.InvertedCircle(_origin, 10), _positionDeadline);
+        hints.AddForbiddenZone(ShapeDistance.InvertedCircle(_origin, 8), _positionDeadline);
         if (Module.FindComponent<ArenaChanges>() is not { } arena)
             return;
         var origin = _origin;
-        hints.AddForbiddenZone(Sdf.Discrete(p => arena.Broken.Call(AwayFromSource(p, origin, 15))), _positionDeadline);
+        hints.AddForbiddenZone(Sdf.Discrete(p => arena.Broken.Call(AwayFromSource(p, origin, 20))), _positionDeadline);
     }
 }
