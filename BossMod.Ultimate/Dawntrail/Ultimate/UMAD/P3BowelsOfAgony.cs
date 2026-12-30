@@ -274,7 +274,7 @@ class P3LatLongShockwave(BossModule module) : Components.GenericAOEs(module, AID
 
     public static readonly AOEShapeCone Shape = new(40, 45.Degrees());
 
-    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _predicted.Take(2);
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _predicted.Take(2).Select(p => p with { Color = ArenaColor.Danger });
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
