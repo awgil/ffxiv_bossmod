@@ -97,6 +97,67 @@ public sealed class FloorGridTest
         Assert.IsFalse(Create(height, new(-4, 0, 0))!.IsReachable(new(4, 0)));
     }
 
+    // same as raised platform in the middle of the arena, with a gap in floor data around it
+    [TestMethod]
+    [DataRow(3f, false)]
+    [DataRow(3f, true)]
+    [DataRow(0.8f, true)]
+    public void JumpEdgeAllowsClimbing(float platformHeight, bool gap)
+    {
+        float height(float x, float z) => Math.Max(MathF.Abs(x), MathF.Abs(z)) is var d && d < 3 ? platformHeight : gap && d < 3.5f ? float.NaN : 0;
+        var edges = JumpEdge.Platform([new(-3, -3), new(3, -3), new(3, 3), new(-3, 3)]).ToList();
+        foreach (var (from, to, wantJump) in new[] { (new WPos(-8, 0), new WPos(0.25f, 0.25f), true), (new WPos(0, 0), new WPos(-8, 0), false) })
+        {
+            var grid = Create(height, from.ToVec3(height(from.X, from.Z)))!;
+            if (gap && wantJump)
+                Assert.IsFalse(grid.IsReachable(to));
+            var map = new Map(Cell, default, 10, 10);
+            grid.Rasterize(map, false, edges);
+            var goal = map.GridToIndex(map.WorldToGrid(to));
+            map.PixelPriority[goal] = map.MaxPriority = 1;
+            var pf = new ThetaStar();
+            pf.Start(map, from, 1f / 6);
+            Assert.AreEqual(goal, pf.Execute());
+            Assert.AreEqual(wantJump, edges.Any(e => e.Crosses(from, to)));
+        }
+    }
+
+    // room is completely separated by a wall, and can only be entered by jumping through a window
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RoomBehindWindow(bool allowJump)
+    {
+        static float height(float x, float z) => MathF.Abs(x) < 1 ? float.NaN : 0;
+        JumpEdge[] edges = allowJump ? [new(new(0, 4), new(0, 7))] : [];
+        var grid = Create(height, new(-6, 0, -4))!;
+        var map = new Map(Cell, default, 10, 10);
+        grid.Rasterize(map, false, edges);
+        var goal = map.GridToIndex(map.WorldToGrid(new WPos(6, 0)));
+        map.PixelPriority[goal] = map.MaxPriority = 1;
+        var pf = new ThetaStar();
+        pf.Start(map, new(-6, -4), 1f / 6);
+        var cell = pf.Execute();
+        Assert.AreEqual(allowJump, cell == goal);
+        var jumps = 0;
+        for (; cell != pf.StartNodeIndex; cell = pf.NodeByIndex(cell).ParentIndex)
+            jumps += edges.Count(e => e.Crosses(pf.CellCenter(pf.NodeByIndex(cell).ParentIndex), pf.CellCenter(cell)));
+        Assert.AreEqual(allowJump ? 1 : 0, jumps);
+    }
+
+    [TestMethod]
+    public void JumpOnlyWhenCloseToEdge()
+    {
+        JumpEdge[] edges = [new(new(0, -5), new(0, 5))];
+        Assert.IsTrue(JumpEdge.NeedJump(edges, new(-2, 0), new(10, 0)));
+        Assert.IsTrue(JumpEdge.NeedJump(edges, new(2, 0), new(-10, 0)));
+        Assert.IsFalse(JumpEdge.NeedJump(edges, new(-4, 0), new(10, 0))); // too far
+        Assert.IsFalse(JumpEdge.NeedJump(edges, new(-2, 0), new(1, 0))); // stops before the edge
+        Assert.IsFalse(JumpEdge.NeedJump(edges, new(-2, 0), new(-10, 0))); // moving away
+        Assert.IsFalse(JumpEdge.NeedJump(edges, new(-2, 6), new(10, 0))); // passes next to the edge
+        Assert.IsFalse(JumpEdge.NeedJump(edges, new(-2, 0), default));
+    }
+
     [TestMethod]
     public void HoleIsBlocked()
     {

@@ -518,8 +518,14 @@ public abstract class QuestBattle : ZoneModule
             }
 
             var ptVecs = await task.ConfigureAwait(true);
-            // returned path always contains the destination point twice for whatever reason
-            ptVecs.RemoveAt(ptVecs.Count - 1);
+            if (ptVecs.Count == 0)
+            {
+                Log($"No path from {start.Position} to {end.Position}");
+                return [];
+            }
+            // vnavmesh returns destination point twice for whatever reason, MappingTheRealm doesn't
+            if (ptVecs.Count > 1 && ptVecs[^1] == ptVecs[^2])
+                ptVecs.RemoveAt(ptVecs.Count - 1);
 
             Log(string.Join(", ", ptVecs.Select(Utils.Vec3String)));
             thesePoints = [.. ptVecs.Take(ptVecs.Count - 1).Select(p => new NavigationWaypoint(p, false))];

@@ -380,6 +380,9 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
             Hints.ForcedMovement = allowMovement ? dir.ToVec3() : default;
         }
 
+        if (Hints.ForcedMovement is { } movement)
+            Hints.WantJump |= JumpEdge.NeedJump(Hints.JumpEdges, Player.Position, new(movement.XZ()));
+
         var maxCastTime = castStrategy switch
         {
             CastStrategy.Leeway => navi.LeewaySeconds,

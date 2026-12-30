@@ -81,6 +81,7 @@ public struct NavigationDecision
             PathfindMapFloors = hints.PathfindMapFloors,
             TemporaryObstacles = [.. hints.TemporaryObstacles],
             Portals = [.. hints.Portals],
+            JumpEdges = [.. hints.JumpEdges],
             ForbiddenZones = [.. hints.ForbiddenZones],
             GoalZones = [.. hints.GoalZones],
         };

@@ -197,6 +197,7 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
             .Named("Wounded Imperial")
             .Hints((player, hints) => {
                 hints.GoalZones.Add(AIHints.GoalSingleTarget(new WPos(105, -259), 3));
+                hints.JumpEdges.Add(new(new(110, -260), new(110, -257.25f))); // window, sill is 1.6y above the floor on both sides
                 if (player.Position.AlmostEqual(new WPos(111.218f, -257.802f), 2))
                     hints.WantJump = true;
             })

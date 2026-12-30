@@ -1,4 +1,6 @@
 ﻿#pragma warning disable CA1707 // Identifiers should not contain underscores
+using BossMod.Pathfinding;
+
 namespace BossMod.Heavensward.Alliance.A13Cuchulainn;
 
 public enum OID : uint
@@ -88,6 +90,19 @@ class Stoneskin(BossModule module) : BossComponent(module)
     }
 }
 
+// raised platforms can be dropped off, but it's not possible to walk back up
+class Platforms(BossModule module) : BossComponent(module)
+{
+    public const float CenterOffset = 13.9f;
+    public const float HalfSide = 3.35f;
+
+    private readonly List<JumpEdge> _edges = [.. new WDir[] { new(-1, -1), new(1, -1), new(1, 1), new(-1, 1) }.SelectMany(dir => PlatformEdges(module.Center + dir * CenterOffset))];
+
+    private static IEnumerable<JumpEdge> PlatformEdges(WPos center) => JumpEdge.Platform([center + new WDir(-HalfSide, -HalfSide), center + new WDir(HalfSide, -HalfSide), center + new WDir(HalfSide, HalfSide), center + new WDir(-HalfSide, HalfSide)]);
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) => hints.JumpEdges.AddRange(_edges);
+}
+
 class Pestilence(BossModule module) : Components.RaidwideCast(module, AID._Weaponskill_Pestilence);
 class BlackLung(BossModule module) : Components.RaidwideCast(module, AID._Weaponskill_BlackLung);
 
@@ -96,6 +111,7 @@ class A13CuchulainnStates : StateMachineBuilder
     public A13CuchulainnStates(BossModule module) : base(module)
     {
         TrivialPhase()
+            .ActivateOnEnter<Platforms>()
             .ActivateOnEnter<CorrosiveBile>()
             .ActivateOnEnter<BileBombardment>()
             .ActivateOnEnter<FlailingTentacles>()

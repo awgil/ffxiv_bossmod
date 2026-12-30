@@ -146,9 +146,10 @@ public sealed class FloorGrid
     public bool IsReachable(WPos pos) => CellIndex(pos) is var cell && cell >= 0 && _reachable[cell];
 
     // mark non-walkable cells as impassable and fill in height of everything else; parts of the map that are not covered by the grid are left as is
-    // note: some places can only be reached through portals, which grid doesn't know about
-    public void Rasterize(Map map, bool ignoreReachability)
+    // note: some places can only be reached through portals or by jumping, which grid doesn't know about
+    public void Rasterize(Map map, bool ignoreReachability, IReadOnlyList<JumpEdge>? jumpEdges = null)
     {
+        ignoreReachability |= jumpEdges?.Count > 0;
         map.EnableHeights(MaxStep(map.Resolution), MaxDrop);
 
         var dy = map.LocalZDivRes * map.Resolution * map.Resolution;
@@ -159,8 +160,9 @@ public sealed class FloorGrid
         {
             for (var x = 0; x < map.Width; ++x, ++pixel)
             {
-                var cell = CellIndex(row + x * dx);
-                if (cell < 0)
+                var center = row + x * dx;
+                var cell = CellIndex(center);
+                if (cell < 0 || jumpEdges?.Any(e => e.IsNear(center)) == true) // unknown height doesn't restrict movement
                     continue;
                 var height = map.PixelHeight[pixel] = _heights[cell];
                 if (ignoreReachability ? float.IsNaN(height) : !_reachable[cell])

@@ -179,6 +179,8 @@ public sealed class AIHints
     public TempObstaclesList TemporaryObstacles = [];
     // teleporters for pathfind
     public List<(WPos from, float fromRadius, WPos to)> Portals = [];
+    // lines that pathfinder is allowed to cross regardless of height difference, by jumping over them
+    public List<Pathfinding.JumpEdge> JumpEdges = [];
 
     // only used for "dash safety" functionality, not read by pathfinder
     public List<(WPos Center, float Radius)> Voidzones = [];
@@ -270,6 +272,7 @@ public sealed class AIHints
         Voidzones.Clear();
         TemporaryObstacles.Clear();
         Portals.Clear();
+        JumpEdges.Clear();
         RecommendedPositional = default;
         ForbiddenDirections.Clear();
         ImminentSpecialMode = default;
@@ -375,7 +378,7 @@ public sealed class AIHints
         foreach (var (from, radius, to) in Portals)
             map.AddPortal(from, radius, to);
 
-        PathfindMapFloors?.Rasterize(map, Portals.Count > 0);
+        PathfindMapFloors?.Rasterize(map, Portals.Count > 0, JumpEdges);
     }
 
     public T[] GenerateFromMap<T>(Func<WPos, int, T> init)

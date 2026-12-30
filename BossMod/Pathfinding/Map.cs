@@ -60,6 +60,7 @@ public class Map
         MaxG = 0;
         MaxPriority = 0;
         HasHeights = false;
+        Portals.Clear();
 
         MinX = MinY = 0;
         MaxX = Width - 1;
@@ -87,6 +88,7 @@ public class Map
         MaxG = source.MaxG;
         MaxPriority = source.MaxPriority;
         HasHeights = false;
+        Portals.Clear();
 
         MinX = source.MinX;
         MinY = source.MinY;
