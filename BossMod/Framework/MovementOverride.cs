@@ -182,6 +182,12 @@ public sealed unsafe class MovementOverride(
             }
         }
 
+        // crawling override logic
+        // while this status is active, game moves the player in a fixed direction for as long as 'is input active' function returns true, and cancels movement otherwise
+        // note: input isn't read while crawling, so movementAllowed is only true on the first frame
+        if (DirectionToDestination(false) != null && PlayerIsCrawling())
+            _forcedControlState = true;
+
         // finally, update output
         var output = !misdirectionMode ? ActualMove // standard mode - just return desired movement
             : !movementAllowed ? default // misdirection and already moving - always return 0, as game does
@@ -241,6 +247,19 @@ public sealed unsafe class MovementOverride(
             return false;
         for (var i = 0; i < sm->NumValidStatuses; ++i)
             if (sm->Status[i].StatusId is 1422 or 2936 or 3694 or 3909)
+                return true;
+        return false;
+    }
+
+    // At Death's Door, used at the end of In from the Cold
+    private bool PlayerIsCrawling()
+    {
+        var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
+        var sm = player != null && player->IsCharacter() ? player->GetStatusManager() : null;
+        if (sm == null)
+            return false;
+        for (var i = 0; i < sm->NumValidStatuses; ++i)
+            if (sm->Status[i].StatusId == 2738)
                 return true;
         return false;
     }
