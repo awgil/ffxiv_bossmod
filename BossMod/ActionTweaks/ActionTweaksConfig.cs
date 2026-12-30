@@ -36,7 +36,7 @@ public sealed class ActionTweaksConfig : ConfigNode
     [PropertyDisplay("Hold to unlock movement", depends: nameof(PreventMovingWhileCasting), tags: ["slidecast"])]
     public ModifierKey MoveEscapeHatch = ModifierKey.None;
 
-    [PropertyDisplay("L2 or R2 (gamepad) unlocks movement", tooltip: "Note that this includes holding a trigger to use the cross hotbar, so moving at the same time can interrupt your cast.", depends: nameof(PreventMovingWhileCasting), tags: ["slidecast", "gamepad"], since: "7.5.8.31")]
+    [PropertyDisplay("L2 or R2 (gamepad) unlocks movement", tooltip: "Note that this includes holding a trigger to use the cross hotbar, so moving at the same time can interrupt your cast.", depends: nameof(PreventMovingWhileCasting), tags: ["slidecast", "gamepad"], since: "7.5.8.32")]
     public bool GamepadMoveEscapeHatch = true;
 
     [PropertyDisplay("Automatically cancel cast if target dies")]
