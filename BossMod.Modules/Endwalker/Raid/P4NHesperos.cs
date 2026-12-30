@@ -80,7 +80,11 @@ class Bloodrake(BossModule module) : Components.RaidwideCast(module, AID.Bloodra
 class Decollation(BossModule module) : Components.RaidwideCast(module, AID.Decollation);
 class HellSkewer(BossModule module) : Components.StandardAOEs(module, AID.HellSkewer, new AOEShapeRect(60, 3));
 class ShiftingStrikeSword(BossModule module) : Components.StandardAOEs(module, AID.ShiftingStrikeSword, new AOEShapeCone(60, 60.Degrees()));
-class ShiftingStrikeCloak(BossModule module) : Components.KnockbackFromCastTarget(module, AID.ShiftingStrikeCloak, 25);
+class ShiftingStrikeCloak(BossModule module) : Components.KnockbackFromCastTarget(module, AID.ShiftingStrikeCloak, 25)
+{
+    public override PointTest DestinationOutOfBounds(int slot, Actor actor) => ShapeDistance.InvertedRect(Module.Center, default(Angle), 18.5f, 18.5f, 18.5f).Discretize();
+}
+
 class ShiftDirection(BossModule module) : BossComponent(module)
 {
     private string? _hint;
@@ -177,6 +181,8 @@ class WellMekhane(BossModule module) : Components.Knockback(module, AID.WellMekh
         if (_activation != default)
             yield return new(Module.Center, 15, _activation);
     }
+
+    public override PointTest DestinationOutOfBounds(int slot, Actor actor) => ShapeDistance.InvertedRect(Module.Center, default(Angle), 18.5f, 18.5f, 18.5f).Discretize();
 
     public override RayTest TrajectoryUnsafe(int slot, Actor actor)
     {
