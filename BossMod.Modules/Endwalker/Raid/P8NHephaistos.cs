@@ -169,11 +169,11 @@ class BlazingFootfalls(BossModule module) : Components.Knockback(module)
             yield return new(mid + 10.5f * dir.ToDirection().OrthoR(), 10, activation, _side, dir, Kind.DirRight);
         }
         foreach (var s in _spots)
-            yield return new(s.pos, 20, s.activation);
+            yield return new(s.pos, 22, s.activation);
     }
 
     private const float LaneHalfWidth = 1.5f;
-    private const float LaneOffset = 3.5f;
+    private const float LaneOffset = 5;
     private const float WallMargin = 3;
 
     private (WPos mid, WDir normal, float side)? Lane()
