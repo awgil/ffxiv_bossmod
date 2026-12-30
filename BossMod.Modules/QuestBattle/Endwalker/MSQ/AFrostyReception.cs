@@ -77,6 +77,10 @@ internal class AFrostyReception(WorldState ws) : QuestBattle(ws)
     private QuestObjective Dog(Vector3 destination) => new QuestObjective(World)
         .Hints((player, hints) =>
         {
+            // bomb has 6y radius, wait for patrols to leave
+            if (hints.PotentialTargets.Any(h => h.Actor.OID != 0x362A && h.Actor.Position.InCircle(new WPos(destination.XZ()), 6.5f + h.Actor.HitboxRadius)))
+                return;
+
             hints.ActionsToExecute.Push(ActionID.MakeSpell(Roleplay.AID.BewildermentBomb), null, ActionQueue.Priority.High, targetPos: destination);
         })
         .With(obj =>
@@ -148,6 +152,10 @@ internal class AFrostyReception(WorldState ws) : QuestBattle(ws)
             .MoveHint(new WPos(-9.75f, -359.75f), 0.5f)
             .MoveHint(new WPos(-32.25f, -378.75f), 0.75f),
 
+        // almost everything within interact range of the gate is also in range of the dog
+        // bomb is aimed to the side, since there's a patrol that stops right next to the dog
+        Dog(new Vector3(-24, 0.3f, -381.5f)).Named("Dog 2"),
+
         QuestObjective.StandardInteract(ws, 0x1EB46D).Named("Gate 5"),
         QuestObjective.StandardInteract(ws, 0x1EB46E)
             .Named("Controls")
@@ -188,4 +196,3 @@ internal class AFrostyReception(WorldState ws) : QuestBattle(ws)
             })
     ];
 }
-
