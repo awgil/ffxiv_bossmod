@@ -455,7 +455,13 @@ class P2Shapes : Components.CastCounterMulti
                 if (Shapes[slot] == Shape.Spread)
                     rightTower.Set(slot);
                 if (Shapes[slot] == Shape.Stack)
-                    tiebreak(Shapes[slot]);
+                {
+                    // LPDU buddies: on the first set the stack joins its partner, who has the cone (left) or spread (right)
+                    if (_numResolves == 0 && LPDU && _config.P2ForsakenLPDUSet1 == UMADConfig.P2ForsakenLPDUSet1Type.Buddies)
+                        (Shapes[PartnerSlot[slot]] == Shape.Cone ? ref leftTower : ref rightTower).Set(slot);
+                    else
+                        tiebreak(Shapes[slot]);
+                }
             }
             else
             {
