@@ -6,11 +6,6 @@ immediate plans
 - ishape
   -- rasterization should automatically deal with 0.03 position imprecision (and angle imprecision?..)
 
-- component to apply priority -1 to bosses below an HP threshold
-- update rotations to go into build-gauge mode on priority -1 bosses
-
-- "buggy" knockback is applied by ActorControl packet, normal knockbacks are applied by action effects; figure out where the actioneffect goes in the first case
-
 - all modules should start with X## (letter indicating content type, ## indicating sequence); write an analyzer to enforce it
 
 general:
@@ -19,13 +14,6 @@ general:
 - cdplanner should use real cds
 - assignments per ui order rather than per player + class-specific assignments
 - restore view-timeline to module ui
-- module packs
-  -- dlls, loaded as usual
-  -- hotreload - just discard old version and load new one
-  -- distributed as github releases, on startup query latest version and download if different
-  -- rate limit gh requests to 1/hour
-  -- dialog to add warns about arbitrary code execution
-  -- update bm/rm registries on reload
 - add non-entities to worldstate
 - proper logging
 - consistently use Color instead of uint
@@ -38,37 +26,26 @@ general:
 - debug utility to play action animations, spawn actors, play vfx, etc...
 - encounter hints (to show before pull)
 - zone modules: replay visualization
-- zone modules: module info ui
-- refactor ipc/dtr
-- questbattles
 - autoautos: remove target-setting shenanigans in ual, instead deal with disabling autos in hook
 - pathfinding can cut corners by entering aoe (los check returns safe) - is that good?..
 - alt style for player indicator on arena
-- MAO for pomanders holsters etc
 - ManualActionQueueTweak.Push should not special case gcds?..
 - review enemy prios usage - should framework do anything about any prios? like taunt at -4...
-- freeze special mode implementation
 - find a way to make ActionDefinition fields readonly
-- better palacepal interop (download db asynchronously and load once on plugin init)
-- move ai hint execution to dedicated class
-- obstacle maps - download from github
 
 ai:
 
 - forcedmovement with large leeway and casting...
 - nav decision delay
 - review TODO[cast-time]
-- remove old ai
 - revise misdirection, remove threshold hint
 - knockbacks, forced movement, pyretic/freezing, etc components should update max-cast hint
 - hardcoded cdplanner targeting track should be moved to a aimodule
 - utility modules / planner - how should planned casts work?
-- high-level follow/assist module for multibox
 
 boss modules:
 
 - timers
-- wipe should not fast forward all phases
 - fail log
 - boss module config presets/profiles
 - jeuno
@@ -122,7 +99,7 @@ misc:
 
 - memory show/watch utility
 - clip circles to arena bounds...
-- draw target max-melee and boss positioning hints?..
+- draw boss positioning hints?..
 
 notes on targeting:
 
