@@ -147,7 +147,7 @@ public sealed class FloorGrid
 
     // mark non-walkable cells as impassable and fill in height of everything else; parts of the map that are not covered by the grid are left as is
     // note: some places can only be reached through portals or by jumping, which grid doesn't know about
-    public void Rasterize(Map map, bool ignoreReachability, IReadOnlyList<JumpEdge>? jumpEdges = null)
+    public void Rasterize(Map map, bool ignoreReachability, List<JumpEdge>? jumpEdges = null)
     {
         ignoreReachability |= jumpEdges?.Count > 0;
         map.EnableHeights(MaxStep(map.Resolution), MaxDrop);

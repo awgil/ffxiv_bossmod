@@ -129,7 +129,7 @@ public sealed class FloorGridTest
     public void RoomBehindWindow(bool allowJump)
     {
         static float height(float x, float z) => MathF.Abs(x) < 1 ? float.NaN : 0;
-        JumpEdge[] edges = allowJump ? [new(new(0, 4), new(0, 7))] : [];
+        List<JumpEdge> edges = allowJump ? [new(new(0, 4), new(0, 7))] : [];
         var grid = Create(height, new(-6, 0, -4))!;
         var map = new Map(Cell, default, 10, 10);
         grid.Rasterize(map, false, edges);

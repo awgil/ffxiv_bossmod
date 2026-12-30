@@ -16,7 +16,7 @@ class P3Inception2 : Components.GenericBaitAway
         ForbiddenPlayers = Raid.WithSlot(true).WhereActor(a => a.Role != Role.Tank).Mask();
         _nextBait = WorldState.FutureTime(28.5f);
 
-        var assignments = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(Raid);
+        var assignments = Service.Config.Get<PartyRolesConfig>().TryAssignmentsPerSlot(Raid);
 
         for (var i = 0; i < _takeOrder.Length; i++)
             _takeOrder[i] = assignments[i] switch

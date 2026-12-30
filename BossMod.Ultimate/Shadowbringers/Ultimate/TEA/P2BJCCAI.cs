@@ -39,7 +39,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
 
         BossPosition = module.FindComponent<P2BossPositioning>()!;
 
-        AssignmentsPerSlot = partyRolesConfig.AssignmentsPerSlot(module.WorldState.Party).OrUnassigned();
+        AssignmentsPerSlot = partyRolesConfig.TryAssignmentsPerSlot(module.WorldState.Party);
         SlotsPerAssignment = partyRolesConfig.SlotsPerAssignment(module.WorldState.Party);
         if (SlotsPerAssignment.Length == 0)
             SlotsPerAssignment = Utils.MakeArray(PartyState.MaxPartySize, -1);
