@@ -15,19 +15,6 @@ public sealed class TestConfig : ConfigNode
 [TestClass]
 public sealed class ConfigRootTest
 {
-    // config code logs through dalamud, which isn't available in tests
-    public class LogProxy : DispatchProxy
-    {
-        public static readonly ConcurrentQueue<string> Messages = [];
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-        {
-            foreach (var msg in args?.OfType<string>() ?? [])
-                Messages.Enqueue(msg);
-            return null;
-        }
-    }
-
     private static readonly Assembly[] _self = [typeof(TestConfig).Assembly];
 
     private DirectoryInfo _dir = null!;
@@ -36,11 +23,7 @@ public sealed class ConfigRootTest
     private FileInfo ConfigFile => new(Path.Join(_dir.FullName, "config.json"));
 
     [ClassInitialize]
-    public static void ClassInit(TestContext _)
-    {
-        var log = typeof(Service).GetProperty("PluginLog")!;
-        log.SetValue(null, DispatchProxy.Create(log.PropertyType, typeof(LogProxy)));
-    }
+    public static void ClassInit(TestContext _) => MockHost.Start(); // config code logs through dalamud
 
     [TestInitialize]
     public void Init() => _dir = Directory.CreateTempSubdirectory("bossmod-test");
@@ -55,7 +38,7 @@ public sealed class ConfigRootTest
         return root;
     }
 
-    private void AssertNoSaveErrors() => Assert.IsFalse(LogProxy.Messages.Any(m => m.Contains(_dir.FullName, StringComparison.Ordinal)), "Config failed to save");
+    private void AssertNoSaveErrors() => Assert.IsFalse(MockHost.LogMessages.Any(m => m.Contains(_dir.FullName, StringComparison.Ordinal)), "Config failed to save");
 
     [TestMethod]
     public void MissingFileGivesDefaults()
