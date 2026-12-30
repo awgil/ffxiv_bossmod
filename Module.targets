@@ -19,7 +19,8 @@
     </ProjectReference>
   </ItemGroup>
 
-  <Target Name="CopyDll" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+  <!-- running game reloads modules as soon as they are copied; set CopyModules=false (property or environment variable) to build without affecting it -->
+  <Target Name="CopyDll" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and '$(CopyModules)' != 'false'">
     <Copy
       SourceFiles="$(OutDir)\$(AssemblyName).dll"
       DestinationFolder="$(AppData)\vbm\modules-dev" />

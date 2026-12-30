@@ -26,6 +26,9 @@ public static class HeadlessHost
     // everything logged by bossmod; can be called from any thread
     public static event Action<string>? Logged;
 
+    // same, but only errors, and with exception details
+    public static event Action<string>? ErrorLogged;
+
     private static readonly Lazy<bool> _started = new(StartPlugin);
 
     // provides dalamud services, can be called multiple times
@@ -125,6 +128,8 @@ public static class HeadlessHost
         {
             var msg = logEvent.RenderMessage();
             Logged?.Invoke(msg);
+            if (logEvent.Level >= LogEventLevel.Error)
+                ErrorLogged?.Invoke(logEvent.Exception != null ? $"{msg}: {logEvent.Exception}" : msg);
             // parse failures are only logged as debug messages
             if (Verbose || logEvent.Level >= LogEventLevel.Error || msg.StartsWith("Failed to read", StringComparison.Ordinal))
                 Console.Error.WriteLine(msg);
