@@ -33,6 +33,7 @@ static class Program
             {
                 Service.IsMock = true;
 
+                MockUnlocks.UnlockAll(scope.Resolve<IUnlockState>(), scope.Resolve<IDataManager>().GameData);
                 scope.Resolve<IDataManager>().GameData.Options.RsvResolver = Service.LuminaRSV.TryGetValue;
             });
 

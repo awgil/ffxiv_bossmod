@@ -102,7 +102,7 @@ public static class HeadlessHost
         return Path.Join(json.RootElement.GetProperty("GamePath").GetString(), "game", "sqpack");
     }
 
-    public sealed class ServicePlugin(IDalamudPluginInterface dalamud, IDataManager data) : IAsyncDalamudPlugin
+    public sealed class ServicePlugin(IDalamudPluginInterface dalamud, IDataManager data, IUnlockState unlocks) : IAsyncDalamudPlugin
     {
         public Task LoadAsync(CancellationToken cancellationToken)
         {
@@ -112,6 +112,7 @@ public static class HeadlessHost
             Service.PluginInterface = dalamud;
             Service.LuminaGameData = data.GameData;
             Service.LuminaGameData.Options.RsvResolver = Service.LuminaRSV.TryGetValue;
+            MockUnlocks.UnlockAll(unlocks, data.GameData);
             return Task.CompletedTask;
         }
 
