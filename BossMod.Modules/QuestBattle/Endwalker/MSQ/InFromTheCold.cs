@@ -60,6 +60,9 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
                     hints.AddForbiddenZone(ShapeDistance.Cone(h.Actor.Position + velocity * 1.5f, sight, h.Actor.Rotation, 45.Degrees()));
             }
 
+        // wreckage in front of the immobilized reaper; mesh says it's walkable, but player gets stuck on the east side
+        hints.TemporaryObstacles.Add(ShapeDistance.Rect(new WPos(126, -227.7f), new WPos(131.5f, -227.7f), 2.7f));
+
         if (_sneak)
             SneakAlongRoute(player, hints);
         _sneak = false;
@@ -216,7 +219,7 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
 
         new QuestObjective(ws)
             .Named("Fuel (near wreckage)")
-            .WithConnections(new Vector3(124.5f, 10.8f, -232.9f), new Vector3(175.5f, 10.8f, -227.7f))
+            .WithConnection(new Vector3(175.5f, 10.8f, -227.7f))
             .Hints((player, hints) => {
                 _sneak = true;
                 InteractWithFirst(player, hints, 0x1EB69E);
@@ -225,7 +228,7 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
 
         new QuestObjective(ws)
             .Named("Approach recovery pouch")
-            .WithConnections(new Vector3(124.5f, 10.8f, -232.9f), new Vector3(175.5f, 10.8f, -227.7f), new Vector3(188.4f, 10.8f, -256.8f), new Vector3(225.1f, 10.8f, -286.9f), new Vector3(268.8f, 10.8f, -325.2f))
+            .WithConnection(new Vector3(268.8f, 10.8f, -325.2f))
             .Hints((player, hints) => _sneak = true)
             .CompleteAtDestination()
             .With(obj => obj.Update += () => obj.CompleteIf(HasFuel || FuelInNearWreckage)),
@@ -239,7 +242,7 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
 
         new QuestObjective(ws)
             .Named("Fuel (far wreckage)")
-            .WithConnections(new Vector3(295.5f, 10.8f, -366.3f), new Vector3(308.8f, 10.8f, -364.1f), new Vector3(315.2f, 10.8f, -379.9f), new Vector3(302.4f, 10.8f, -392.6f))
+            .WithConnection(new Vector3(302.4f, 10.8f, -392.6f))
             .Hints((player, hints) => {
                 _sneak = true;
                 _visitedFarWreckage |= !HasFuel && !FuelInNearWreckage;
@@ -249,14 +252,14 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
 
         new QuestObjective(ws)
             .Named("Back from far wreckage")
-            .WithConnections(new Vector3(315.2f, 10.8f, -379.9f), new Vector3(308.8f, 10.8f, -364.1f), new Vector3(295.5f, 10.8f, -366.3f), new Vector3(268.8f, 10.8f, -325.2f), new Vector3(225.1f, 10.8f, -286.9f), new Vector3(188.4f, 10.8f, -256.8f))
+            .WithConnection(new Vector3(188.4f, 10.8f, -256.8f))
             .Hints(RefuelHints)
             .CompleteAtDestination()
             .With(obj => obj.Update += () => obj.CompleteIf(!_visitedFarWreckage || FuelInNearWreckage)),
 
         new QuestObjective(ws)
             .Named("Refuel")
-            .WithConnections(new Vector3(175.5f, 10.8f, -227.7f), new Vector3(130.3f, 10.7f, -230.5f))
+            .WithConnection(new Vector3(130.3f, 10.7f, -223.5f))
             .Hints(RefuelHints)
             .With(obj => obj.OnDirectorUpdate += (diru) => obj.CompleteIf(diru.UpdateID == 0x10000002 && diru.Param1 == 0x76C1)),
 
@@ -271,9 +274,10 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
 
         new QuestObjective(ws)
             .Named("Help the townspeople")
-            .WithConnection(new Vector3(96, 10.8f, -215.7f))
             .WithConnection(new Vector3(17, 10.8f, -154.9f))
-            .Hints((player, hints) => hints.WantDismount = true)
+            .Hints((player, hints) => {
+                hints.WantDismount = _sneak = true;
+            })
             .CompleteOnKilled(0x351C), // almasty
 
         new QuestObjective(ws)
@@ -283,6 +287,6 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
 
         new QuestObjective(ws)
             .Named("Leave")
-            .Hints((player, hints) => hints.ForcedMovement = new(-0.33f, 0, 0.67f))
+            .Hints((player, hints) => hints.ForcedMovement = new(0, 0, 1))
     ];
 }
