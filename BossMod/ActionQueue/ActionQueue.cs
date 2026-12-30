@@ -46,6 +46,7 @@ public sealed class ActionQueue
     {
         Entries.SortByReverse(e => (e.Priority, -e.Expire));
         Entry best = default;
+        var lockedCategories = StatusRestrictions.LockedCategories(player); // amnesia, silence, pacification
         var deadline = float.MaxValue; // any candidate we consider, if executed, should allow executing next action by this deadline
         foreach (ref var candidate in Entries.AsSpan())
         {
@@ -59,6 +60,10 @@ public sealed class ActionQueue
                 continue;
             }
             if (!def.IsUnlocked(ws, player))
+                continue;
+
+            // if action can't be used because of a debuff, make sure it doesn't delay others; as usual, don't make any assumptions about forced actions
+            if (lockedCategories[(int)def.Category] && !candidate.Force && candidate.Priority < Priority.ManualEmergency)
                 continue;
 
             if (candidate.CastTime + candidate.PositionLock > hints.EffectiveMaxCastTime)

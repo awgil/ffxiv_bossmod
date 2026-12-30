@@ -569,15 +569,9 @@ public abstract class QuestBattle : ZoneModule
         }
     }
 
-    enum ActionsProhibitedStatus : uint
-    {
-        OutOfTheAction = 2109,
-        InEvent = 1268,
-    }
-
     private void Dash(Actor player, Vector3 direction, AIHints hints)
     {
-        if (!_config.UseDash || player.MountId > 0 || player.Statuses.Any(s => (ActionsProhibitedStatus)s.ID is ActionsProhibitedStatus.OutOfTheAction or ActionsProhibitedStatus.InEvent || RotationModuleManager.IsTransformStatus(s)))
+        if (!_config.UseDash || player.MountId > 0 || StatusRestrictions.IsLocked(player) || StatusRestrictions.IsTransformed(player))
             return;
 
         var moveDistance = direction.Length();

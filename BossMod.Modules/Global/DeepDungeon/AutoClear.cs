@@ -416,7 +416,7 @@ public abstract partial class AutoClear : ZoneModule
 
         CalculateExtraHints(playerSlot, player, hints);
 
-        var isTransformed = IsPlayerTransformed(player);
+        var isTransformed = StatusRestrictions.IsTransformed(player);
         var isStunned = isTransformed || player.Statuses.Any(s => (SID)s.ID is SID.Silence or SID.Pacification);
         var isOccupied = player.InCombat || isStunned;
 
@@ -632,7 +632,6 @@ public abstract partial class AutoClear : ZoneModule
         });
     }
 
-    private static bool IsPlayerTransformed(Actor player) => player.Statuses.Any(Autorotation.RotationModuleManager.IsTransformStatus);
     private static bool IsDangerousOutOfCombatStatus(uint statusRaw) => (SID)statusRaw is SID.DamageUp or SID.DreadBeastAura or SID.PhysicalDamageUp;
 
     protected void AddLOSFromTerrain(Actor Source, float Range)
