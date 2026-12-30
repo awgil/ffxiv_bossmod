@@ -162,27 +162,16 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
                 Hints.WantJump = true;
         }
 
-        if (Hints.InteractWithTarget != null)
+        if (Hints.InteractWithTarget is { } interactTarget)
         {
-            var targetPos = Hints.InteractWithTarget.Position;
+            var targetPos = interactTarget.Position;
+            var hitboxes = Player.HitboxRadius + interactTarget.HitboxRadius;
             // strongly prefer moving towards interact target
-            Hints.GoalZones.Add(p =>
-            {
-                var length = (p - targetPos).Length();
-
-                // 99% of eventobjects have an interact range of 3.5y, while the rest have a range of 2.09y
-                // checking only for the shorter range here would be fine in the vast majority of cases, but it can break interact pathfinding in the case that the target object is partially covered by a forbidden zone with a radius between 2.1 and 3.5
-                // this is specifically an issue in the metal gear thancred solo duty in endwalker
-                return Vector.ConditionalSelect(
-                    length <= 2.09f,
-                    Vector.Create(101f),
-                    Vector.ConditionalSelect(
-                        length <= 3.5f,
-                        Vector.Create(100f),
-                        VFloat.Zero
-                    )
-                );
-            });
+            // 99% of eventobjects have an interact range of 3.5y, while the rest have a range of 2.09y (not including hitboxes)
+            // checking only for the shorter range here would be fine in the vast majority of cases, but it can break interact pathfinding in the case that the target object is partially covered by a forbidden zone with a radius between 2.1 and 3.5
+            // this is specifically an issue in the metal gear thancred solo duty in endwalker
+            Hints.GoalZones.AddSimple(p => p.InCircle(targetPos, 3.5f + hitboxes), 100);
+            Hints.GoalZones.AddSimple(p => p.InCircle(targetPos, 2.09f + hitboxes), 1);
         }
 
         // fallback so that we can automatically start some quest battles xddd (the RP rotation is a component on the module, which isn't active until we pull, so no goal zone)
