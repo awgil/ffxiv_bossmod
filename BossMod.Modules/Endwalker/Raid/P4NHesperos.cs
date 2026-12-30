@@ -133,7 +133,7 @@ class PinaxTileCenters(BossModule module) : Components.GenericAOEs(module)
 
     public override void OnMapEffect(byte index, uint state)
     {
-        if (index is >= 5 and <= 20 && state is 0x00020001 or 0x02000001 or 0x08000004)
+        if (index is >= 5 and <= 20 && state is 0x00020001 or 0x08000004)
             _placed[(index - 5) & 3] = state == 0x00020001;
     }
 
