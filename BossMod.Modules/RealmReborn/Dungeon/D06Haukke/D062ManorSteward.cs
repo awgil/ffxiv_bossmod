@@ -18,7 +18,7 @@ public enum AID : uint
 }
 
 class SoulDrain(BossModule module) : Components.StandardAOEs(module, AID.SoulDrain, 9);
-class IceSpikes(BossModule module) : Components.CastHint(module, AID.IceSpikes, "Interrupt Ice Spikes"); // Manor Jester self-buff
+class IceSpikes(BossModule module) : Components.CastInterruptHint(module, AID.IceSpikes, showNameInHint: true); // Manor Jester self-buff
 class Blizzard(BossModule module) : Components.SingleTargetCast(module, AID.Blizzard); // Manor Jester
 class ManorJester(BossModule module) : Components.Adds(module, (uint)OID.ManorJester, 1);
 

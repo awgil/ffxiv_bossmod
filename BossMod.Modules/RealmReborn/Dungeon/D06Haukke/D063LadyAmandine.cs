@@ -27,6 +27,7 @@ public enum AID : uint
 class DarkMist(BossModule module) : Components.StandardAOEs(module, AID.DarkMist, new AOEShapeCircle(9));
 class BeguilingMist(BossModule module) : Components.CastHint(module, AID.BeguilingMist, "Forced movement towards boss");
 class VoidThunder(BossModule module) : Components.SingleTargetCast(module, AID.VoidThunder3, "Interruptible tankbuster");
+class VoidThunderInterrupt(BossModule module) : Components.CastInterruptHint(module, AID.VoidThunder3);
 class PetrifyingEye(BossModule module) : Components.CastGaze(module, AID.PetrifyingEye);
 
 class D063LadyAmandineStates : StateMachineBuilder
@@ -37,6 +38,7 @@ class D063LadyAmandineStates : StateMachineBuilder
             .ActivateOnEnter<DarkMist>()
             .ActivateOnEnter<BeguilingMist>()
             .ActivateOnEnter<VoidThunder>()
+            .ActivateOnEnter<VoidThunderInterrupt>()
             .ActivateOnEnter<PetrifyingEye>();
     }
 }

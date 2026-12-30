@@ -12,7 +12,7 @@ public class TankAI(RotationModuleManager manager, Actor player) : AIBase<TankAI
         [Track(InternalName = "Interject2", Action = ClassShared.AID.Interject)]
         public Track<HintedStrategy> Interject;
         [Track(InternalName = "Low Blow", Action = ClassShared.AID.LowBlow)]
-        public Track<EnabledByDefault> Stun;
+        public Track<HintedStrategy> Stun;
         [Track("Arms' Length", InternalName = "Arms' Length", Action = ClassShared.AID.ArmsLength)]
         public Track<EnabledByDefault> ArmsLength;
         [Track("Personal mits", InternalName = "Personal mits")]
@@ -145,10 +145,20 @@ public class TankAI(RotationModuleManager manager, Actor player) : AIBase<TankAI
                 Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Interject), interruptibleEnemy.Actor, ActionQueue.Priority.VeryLow);
         }
 
+        var stunStrategy = strategy.Stun.Value;
+
         // low blow
-        if (strategy.Stun.IsEnabled() && NextChargeIn(ClassShared.AID.LowBlow) == 0)
+        if (stunStrategy.IsEnabled() && NextChargeIn(ClassShared.AID.LowBlow) == 0)
         {
-            var stunnableEnemy = Hints.PotentialTargets.Find(e => ShouldInterrupt(e) && Player.DistanceToHitbox(e.Actor) <= 3);
+            bool shouldStun(AIHints.Enemy e) => e.Actor.InCombat && stunStrategy switch
+            {
+                HintedStrategy.Enabled => e.Actor.CastInfo != null, // berserker mode, stun every castbar!!!!!!!!!!!!
+                HintedStrategy.HintOnly => e.ShouldBeStunned,
+                _ => false
+            };
+
+            var stunnableEnemy = Hints.PotentialTargets.Find(e => shouldStun(e) && Player.DistanceToHitbox(e.Actor) <= 3);
+
             if (stunnableEnemy != null)
                 Hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.LowBlow), stunnableEnemy.Actor, ActionQueue.Priority.VeryLow);
         }
