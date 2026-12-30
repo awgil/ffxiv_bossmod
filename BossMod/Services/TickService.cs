@@ -34,6 +34,7 @@ internal sealed class TickService(
     IWorldStateGameSync wsSync,
     IHintExecutor hintExecutor,
     ConfigRoot configRoot,
+    ModulePackService modulePacks,
     BossModuleManager bossmod,
     RotationModuleManager rotation,
     ZoneModuleManager zonemod,
@@ -119,6 +120,7 @@ internal sealed class TickService(
         var tsStart = DateTime.Now;
         var moveImminent = movementOverride.IsMoveRequested() && (!amex.Config.PreventMovingWhileCasting || movementOverride.IsForceUnblocked());
 
+        modulePacks.Update();
         camera.Update();
         wsSync.Update(_prevUpdateTime);
         bossmod.Update();
