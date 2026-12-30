@@ -39,6 +39,7 @@ sealed unsafe class WorldStateGameSync(
     ICondition condition
 ) : IWorldStateGameSync, IHostedService, IDisposable
 {
+    private const float MaxVisibilityDistance = 50; // to hitbox edge; approximately matches enemy nameplate render distance
     private const int ObjectTableSize = 819; // should match CS; note that different ranges are used for different purposes - consider splitting?..
     private const uint InvalidEntityId = 0xE0000000;
     private readonly DateTime _startTime = DateTime.Now;
@@ -416,7 +417,7 @@ sealed unsafe class WorldStateGameSync(
         var sharedTimelineState = obj->ObjectKind == ObjectKind.EventObj ? ((EventObject*)obj)->SharedTimelineState : (ushort)0;
         var renderFlags = (ulong)obj->RenderFlags;
 
-        var visibility = targetable ? DetermineVisibility(obj) : Visibility.Unknown;
+        var visibility = targetable ? DetermineVisibility(obj, !friendly && !isDead) : Visibility.Unknown;
 
         if (act == null)
         {
@@ -538,11 +539,8 @@ sealed unsafe class WorldStateGameSync(
         }
     }
 
-    private Visibility DetermineVisibility(GameObject* obj)
+    private Visibility DetermineVisibility(GameObject* obj, bool livingHostile)
     {
-        if (!_solverConfig.EnableRaycasts)
-            return Visibility.Unknown;
-
         var playerObj = GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
 
         if (playerObj == null)
@@ -551,12 +549,27 @@ sealed unsafe class WorldStateGameSync(
         if (playerObj == obj)
             return Visibility.Visible;
 
+        // raycasts are relatively expensive, so skip objects that nothing will check visibility for (mostly other players)
+        // note: party slots include alliance members and friendly npcs
+        if (!livingHostile && ws.Party.FindSlot(obj->EntityId) < 0 && SanitizedObjectID(((Character*)playerObj)->GetTargetId()) != obj->EntityId)
+            return Visibility.Unknown;
+
+        // some duties keep their entire population loaded, so distant enemies have to be treated as blocked rather than unknown, otherwise they would be considered valid targets
+        var offsetXZ = new Vector2(obj->Position.X - playerObj->Position.X, obj->Position.Z - playerObj->Position.Z);
+        if (offsetXZ.Length() - obj->GetRadius() - playerObj->GetRadius() > MaxVisibilityDistance)
+            return Visibility.Blocked;
+
+        if (!_solverConfig.EnableRaycasts)
+            return Visibility.Unknown;
+
         var sourcePos = playerObj->Position;
         var targetPos = obj->Position;
         sourcePos.Y += 2;
         targetPos.Y += 2;
         var offset = targetPos - sourcePos;
         var distance = offset.Magnitude;
+        if (distance <= 1e-3f)
+            return Visibility.Visible; // avoid passing NaN direction to raycast
         var direction = offset / distance;
         return BGCollisionModule.RaycastMaterialFilter(sourcePos, direction, out _, distance) ? Visibility.Blocked : Visibility.Visible;
     }

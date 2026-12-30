@@ -81,9 +81,9 @@ public record struct PendingEffectStatusExtra(PendingEffect Effect, uint StatusI
 
 public enum Visibility
 {
-    Unknown, // raycasting is disabled, or target is outside render distance
+    Unknown, // raycasting is disabled, or actor is not relevant (untargetable, or not a living hostile, party/alliance member, friendly npc, or player's target)
     Visible,
-    Blocked
+    Blocked // no line of sight, or actor is too far away
 }
 
 public sealed class Actor(ulong instanceID, uint oid, int spawnIndex, uint layoutID, string name, uint nameID, ActorType type, Class classID, int level, Vector4 posRot, float hitboxRadius = 1, ActorHPMP hpmp = default, bool targetable = true, bool ally = false, ulong ownerID = 0, uint fateID = 0)
