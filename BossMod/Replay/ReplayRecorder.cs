@@ -77,6 +77,10 @@ public sealed class ReplayRecorder : IDisposable
                 return Emit($"{fakeName} L{level}");
             }
 
+            // these are named by players
+            if (Anonymous && (Type is ActorType.Chocobo or ActorType.Retainer))
+                return Emit(Type.ToString());
+
             return Emit(name);
         }
         public Output EmitContentID(ulong contentID)
@@ -383,6 +387,10 @@ public sealed class ReplayRecorder : IDisposable
 
     private void Log(WorldState.Operation op)
     {
+        // raw packets contain names and content ids of other players
+        if (Anonymous && op is NetworkState.OpServerIPC)
+            return;
+
         _logger.StartEntry(op.Timestamp);
         op.Write(_logger);
         _logger.EndEntry();
