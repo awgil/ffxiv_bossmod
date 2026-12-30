@@ -20,7 +20,7 @@ public readonly record struct JumpEdge(WPos A, WPos B, WDir Up = default)
     }
 
     // check whether we should jump right now if we're about to move by specified offset
-    public static bool NeedJump(IReadOnlyList<JumpEdge> edges, WPos from, WDir move)
+    public static bool NeedJump(List<JumpEdge> edges, WPos from, WDir move)
     {
         var distance = move.Length();
         if (edges.Count == 0 || distance <= 0)

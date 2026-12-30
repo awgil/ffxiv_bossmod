@@ -148,7 +148,7 @@ public sealed class FloorGridTest
     [TestMethod]
     public void JumpOnlyWhenCloseToEdge()
     {
-        JumpEdge[] edges = [new(new(0, -5), new(0, 5))];
+        List<JumpEdge> edges = [new(new(0, -5), new(0, 5))];
         Assert.IsTrue(JumpEdge.NeedJump(edges, new(-2, 0), new(10, 0)));
         Assert.IsTrue(JumpEdge.NeedJump(edges, new(2, 0), new(-10, 0)));
         Assert.IsFalse(JumpEdge.NeedJump(edges, new(-4, 0), new(10, 0))); // too far

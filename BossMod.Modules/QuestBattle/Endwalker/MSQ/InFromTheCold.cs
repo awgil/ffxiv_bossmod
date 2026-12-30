@@ -188,7 +188,7 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
         new QuestObjective(ws)
             .Named("Reaper 1")
             .MoveHint(new WPos(134, -290), 0.1f)
-            .MoveHint(new WPos(126, -264), 0.2f)
+            .MoveHint(new WPos(130, -264), 0.2f)
             .MoveHint(new WPos(123, -238), 0.3f)
             .WithInteract(0x1EB456)
             .With(obj => obj.OnDirectorUpdate += (diru) => obj.CompleteIf(diru.UpdateID == 0x10000002 && diru.Param1 == 0x76DF)),
@@ -198,8 +198,6 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
             .Hints((player, hints) => {
                 hints.GoalZones.Add(AIHints.GoalSingleTarget(new WPos(105, -259), 3));
                 hints.JumpEdges.Add(new(new(110, -260), new(110, -257.25f))); // window, sill is 1.6y above the floor on both sides
-                if (player.Position.AlmostEqual(new WPos(111.218f, -257.802f), 2))
-                    hints.WantJump = true;
             })
             .With(obj => obj.OnDirectorUpdate += (diru) => obj.CompleteIf(diru.UpdateID == 0x10000002 && diru.Param1 == 0x76E0)),
 
@@ -210,12 +208,11 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
 
         new QuestObjective(ws)
             .Named("Leave church")
-            .WithConnections(new Waypoint(new Vector3(108.5f, 10.8f, -258.2f), false), new Waypoint(new Vector3(116, 10.8f, -259.3f), false))
             .Hints((player, hints) => {
-                if (player.Position.AlmostEqual(new WPos(109, -257.263f), 2))
-                    hints.WantJump = true;
+                hints.GoalZones.Add(AIHints.GoalSingleTarget(new WPos(116, -259.3f), 3));
+                hints.JumpEdges.Add(new(new(110, -260), new(110, -257.25f)));
             })
-            .CompleteAtDestination(),
+            .With(obj => obj.Update += () => obj.CompleteIf(World.Party.Player()?.Position.X > 112)),
 
         new QuestObjective(ws)
             .Named("Fuel (near wreckage)")

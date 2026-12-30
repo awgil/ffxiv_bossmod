@@ -3,6 +3,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Interface;
 using Dalamud.Interface.Colors;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin.Ipc;
 using System.Threading.Tasks;
@@ -240,6 +241,7 @@ public abstract class QuestBattle : ZoneModule
     //private List<Waypoint> CurrentConnections = [];
     private bool Paused;
     private const float Tolerance = 0.25f;
+    private const float MaxDestinationError = 10;
     private readonly ICallGateSubscriber<Vector3, Vector3, bool, Task<List<Vector3>>?> _pathfind;
     private readonly ICallGateSubscriber<bool> _meshIsReady;
     private bool _combatFlag;
@@ -513,14 +515,14 @@ public abstract class QuestBattle : ZoneModule
             var task = Pathfind(start.Position, end.Position);
             if (task == null)
             {
-                Log($"Pathfind failure");
+                ReportPathError($"Pathfinder didn't accept request from {Utils.Vec3String(start.Position)} to {Utils.Vec3String(end.Position)}");
                 return [];
             }
 
             var ptVecs = await task.ConfigureAwait(true);
             if (ptVecs.Count == 0)
             {
-                Log($"No path from {start.Position} to {end.Position}");
+                ReportPathError($"No path from {Utils.Vec3String(start.Position)} to {Utils.Vec3String(end.Position)}");
                 return [];
             }
             // vnavmesh returns destination point twice for whatever reason, MappingTheRealm doesn't
@@ -528,6 +530,12 @@ public abstract class QuestBattle : ZoneModule
                 ptVecs.RemoveAt(ptVecs.Count - 1);
 
             Log(string.Join(", ", ptVecs.Select(Utils.Vec3String)));
+
+            // if destination is unreachable (eg it's behind a temporary wall), path leads to the closest point that isn't
+            var distanceToDestination = (ptVecs[^1] - end.Position).Length();
+            if (distanceToDestination > MaxDestinationError)
+                ReportPathError($"Path to {Utils.Vec3String(end.Position)} ends {distanceToDestination:f1}y away, at {Utils.Vec3String(ptVecs[^1])}");
+
             thesePoints = [.. ptVecs.Take(ptVecs.Count - 1).Select(p => new NavigationWaypoint(p, false))];
             thesePoints.Add(new NavigationWaypoint(ptVecs.Last(), true));
         }
@@ -539,6 +547,12 @@ public abstract class QuestBattle : ZoneModule
         if (points.Count > 2)
             thesePoints.AddRange(await TryPathfind(connectionPoints.Skip(1)).ConfigureAwait(true));
         return thesePoints;
+    }
+
+    private void ReportPathError(string message)
+    {
+        Log(message);
+        Service.ShowNotification(message, $"{GetType().Name}: {CurrentObjective?.DisplayName}", NotificationType.Error);
     }
 
     private void MoveNext(Actor player, QuestObjective objective, AIHints hints)
@@ -566,6 +580,7 @@ public abstract class QuestBattle : ZoneModule
         {
             Dash(player, direction, hints);
             hints.ForcedMovement = direction;
+            hints.WantJump |= Pathfinding.JumpEdge.NeedJump(hints.JumpEdges, player.Position, new(direction.XZ()));
         }
     }
 
