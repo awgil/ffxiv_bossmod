@@ -14,7 +14,7 @@ public sealed class ConfigRoot : IDisposable
     private readonly Dictionary<Type, LazyNode?> _nodes = []; // node is null if the type has been registered but the node has never been loaded before
 
     // hot reload and periodic saving happen on background threads
-    private readonly Lock _lock = new(); // protects _nodes and _payload; the game thread takes it all the time, so don't do any file access while holding it
+    private readonly Lock _lock = new(); // protects _nodes and _payload; the game thread takes it all the time, so don't do any file access or bulk serialization while holding it
     private readonly Lock _saveLock = new(); // prevents overlapping saves; always acquired before _lock
 
     public IEnumerable<Type> Nodes
@@ -147,30 +147,35 @@ public sealed class ConfigRoot : IDisposable
 
     private JsonDocument SerializePayload()
     {
+        List<Type> types;
+        Dictionary<string, JsonElement> extraProperties;
+        lock (_lock)
+        {
+            types = [.. _nodes.Keys];
+            // preserve extra properties, as the corresponding nodes temporarily vanish during hotreload
+            extraProperties = new(_payload);
+        }
+
+        // serialization is slow (especially the first time), so it can't be done under lock, otherwise game thread would wait for it
+        // if something is modified or unloaded in the meantime, worst case this save fails or is slightly outdated, and the next one fixes it
         using var stream = new MemoryStream();
         using (var jwriter = Serialization.WriteJson(stream, false))
         {
-            lock (_lock)
+            jwriter.WriteStartObject();
+            var ser = Serialization.BuildSerializationOptions();
+            foreach (var t in types)
             {
-                // preserve extra properties, as the corresponding nodes temporarily vanish during hotreload
-                var extraProperties = new Dictionary<string, JsonElement>(_payload);
-
-                jwriter.WriteStartObject();
-                var ser = Serialization.BuildSerializationOptions();
-                foreach (var t in _nodes.Keys)
-                {
-                    extraProperties.Remove(t.FullName!);
-                    jwriter.WritePropertyName(t.FullName!);
-                    Get<ConfigNode>(t).Serialize(jwriter, ser);
-                }
-                foreach (var (kExtra, vExtra) in extraProperties)
-                {
-                    Service.PluginLog.Verbose($"serializing dangling config property {kExtra}");
-                    jwriter.WritePropertyName(kExtra);
-                    vExtra.WriteTo(jwriter);
-                }
-                jwriter.WriteEndObject();
+                extraProperties.Remove(t.FullName!);
+                jwriter.WritePropertyName(t.FullName!);
+                Get<ConfigNode>(t).Serialize(jwriter, ser);
             }
+            foreach (var (kExtra, vExtra) in extraProperties)
+            {
+                Service.PluginLog.Verbose($"serializing dangling config property {kExtra}");
+                jwriter.WritePropertyName(kExtra);
+                vExtra.WriteTo(jwriter);
+            }
+            jwriter.WriteEndObject();
         }
         return JsonDocument.Parse(stream.ToArray());
     }
