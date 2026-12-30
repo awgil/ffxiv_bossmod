@@ -7,11 +7,11 @@ public sealed class RotationDatabase(PresetDatabase presets, PlanDatabase plans,
     public PresetDatabase Presets => presets;
     public PlanDatabase Plans => plans;
 
-    private readonly EventSubscriptions _subscriptions = new(loader.Modified.Subscribe(() =>
-    {
-        presets.Load();
-        plans.Load();
-    }));
+    // presets only depend on rotation modules, reloading them when nothing changed there would leave stale copies active
+    private readonly EventSubscriptions _subscriptions = new(
+        RotationModuleRegistry.Modified.Subscribe(presets.Load),
+        loader.Modified.Subscribe(plans.Load)
+    );
 
     public void Dispose()
     {
