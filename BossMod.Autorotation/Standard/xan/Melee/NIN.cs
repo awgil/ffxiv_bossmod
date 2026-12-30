@@ -6,7 +6,7 @@ using static BossMod.AIHints;
 
 namespace BossMod.Autorotation.xan;
 
-public sealed class NIN(RotationModuleManager manager, Actor player) : Attackxan<AID, TraitID, NIN.Strategy>(manager, player, PotionType.Dexterity)
+public sealed class NIN(RotationModuleManager manager, Actor player) : Attackxan<AID, TraitID, NIN.Strategy>(manager, player, PlayerStat.Dexterity)
 {
     public struct Strategy : IStrategyCommon
     {

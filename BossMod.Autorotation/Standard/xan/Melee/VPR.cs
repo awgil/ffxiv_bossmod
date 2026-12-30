@@ -4,7 +4,7 @@ using static BossMod.AIHints;
 
 namespace BossMod.Autorotation.xan;
 
-public sealed class VPR(RotationModuleManager manager, Actor player) : Attackxan<AID, TraitID, VPR.Strategy>(manager, player, PotionType.Dexterity)
+public sealed class VPR(RotationModuleManager manager, Actor player) : Attackxan<AID, TraitID, VPR.Strategy>(manager, player, PlayerStat.Dexterity)
 {
     public struct Strategy : IStrategyCommon
     {

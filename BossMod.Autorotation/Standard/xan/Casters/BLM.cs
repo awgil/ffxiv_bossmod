@@ -5,7 +5,7 @@ using static BossMod.AIHints;
 
 namespace BossMod.Autorotation.xan;
 
-public sealed class BLM(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, BLM.Strategy>(manager, player, PotionType.Intelligence)
+public sealed class BLM(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, BLM.Strategy>(manager, player, PlayerStat.Intelligence)
 {
     public struct Strategy : IStrategyCommon
     {

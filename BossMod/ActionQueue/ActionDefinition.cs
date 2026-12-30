@@ -194,8 +194,6 @@ public sealed class ActionDefinitions
     public static readonly ActionID IDPotionMnd = new(ActionType.Item, 1049238); // hq grade 3 gemdraught of mind
 
     // TODO: generalize based on primary stats -> highest available
-    public static readonly ActionID IDClamCake = new(ActionType.Item, 1049247);
-    public static readonly ActionID IDFruitcake = new(ActionType.Item, 1049242);
     public static readonly ActionID IDPopcorn = new(ActionType.Item, 1049240);
     public static readonly ActionID IDNachos = new(ActionType.Item, 1049239);
 
@@ -245,10 +243,8 @@ public sealed class ActionDefinitions
         RegisterItem(IDPotionUltra, 1.1f);
         RegisterItem(IDPotionPilgrim, 1.1f);
 
-        RegisterItem(IDClamCake, 2.1f);
-        RegisterItem(IDFruitcake, 2.1f);
-        RegisterItem(IDPopcorn, 2.1f);
-        RegisterItem(IDNachos, 2.1f);
+        foreach (var food in Food.BattleFoods)
+            RegisterItem(new(ActionType.Item, food.ItemId), 2.1f);
 
         RegisterItem(IDMiscItemGreens, 1.1f);
 

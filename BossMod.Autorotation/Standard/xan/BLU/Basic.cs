@@ -3,7 +3,7 @@ using static BossMod.AIHints;
 
 namespace BossMod.Autorotation.xan;
 
-public sealed class BLU(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, BLU.Strategy>(manager, player, PotionType.Intelligence)
+public sealed class BLU(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, BLU.Strategy>(manager, player, PlayerStat.Intelligence)
 {
     public struct Strategy : IStrategyCommon
     {

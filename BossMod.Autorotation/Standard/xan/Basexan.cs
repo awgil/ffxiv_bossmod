@@ -4,7 +4,7 @@ using static BossMod.AIHints;
 
 namespace BossMod.Autorotation.xan;
 
-public abstract class Attackxan<AID, TraitID, TValues>(RotationModuleManager manager, Actor player, PotionType potType = PotionType.None) : Basexan<AID, TraitID, TValues>(manager, player, potType)
+public abstract class Attackxan<AID, TraitID, TValues>(RotationModuleManager manager, Actor player, PlayerStat potType = PlayerStat.None) : Basexan<AID, TraitID, TValues>(manager, player, potType)
     where AID : struct, Enum
     where TraitID : Enum
     where TValues : struct
@@ -12,7 +12,7 @@ public abstract class Attackxan<AID, TraitID, TValues>(RotationModuleManager man
     protected sealed override float GCDLength => AttackGCDLength;
 }
 
-public abstract class Castxan<AID, TraitID, TValues>(RotationModuleManager manager, Actor player, PotionType potType = PotionType.None) : Basexan<AID, TraitID, TValues>(manager, player, potType)
+public abstract class Castxan<AID, TraitID, TValues>(RotationModuleManager manager, Actor player, PlayerStat potType = PlayerStat.None) : Basexan<AID, TraitID, TValues>(manager, player, potType)
     where AID : struct, Enum
     where TraitID : Enum
     where TValues : struct
@@ -20,12 +20,12 @@ public abstract class Castxan<AID, TraitID, TValues>(RotationModuleManager manag
     protected sealed override float GCDLength => SpellGCDLength;
 }
 
-public abstract class Basexan<AID, TraitID, TValues>(RotationModuleManager manager, Actor player, PotionType potType) : TypedRotationModule<TValues>(manager, player)
+public abstract class Basexan<AID, TraitID, TValues>(RotationModuleManager manager, Actor player, PlayerStat potType) : TypedRotationModule<TValues>(manager, player)
     where AID : struct, Enum
     where TraitID : Enum
     where TValues : struct
 {
-    public PotionType PotionType { get; init; } = potType;
+    public PlayerStat PotionType { get; init; } = potType;
 
     protected float PelotonLeft { get; private set; }
     protected float SwiftcastLeft { get; private set; }
