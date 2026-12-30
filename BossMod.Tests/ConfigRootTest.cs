@@ -1,4 +1,5 @@
-﻿using System.Collections.Concurrent;
+﻿using BossMod.Dev.Tools;
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.Loader;
 
@@ -16,6 +17,7 @@ public sealed class TestConfig : ConfigNode
 public sealed class ConfigRootTest
 {
     private static readonly Assembly[] _self = [typeof(TestConfig).Assembly];
+    private static readonly ConcurrentQueue<string> _logMessages = [];
 
     private DirectoryInfo _dir = null!;
 
@@ -23,7 +25,14 @@ public sealed class ConfigRootTest
     private FileInfo ConfigFile => new(Path.Join(_dir.FullName, "config.json"));
 
     [ClassInitialize]
-    public static void ClassInit(TestContext _) => MockHost.Start(); // config code logs through dalamud
+    public static void ClassInit(TestContext _)
+    {
+        HeadlessHost.Logged += _logMessages.Enqueue;
+        HeadlessHost.Start(); // config code logs through dalamud
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanup() => HeadlessHost.Logged -= _logMessages.Enqueue;
 
     [TestInitialize]
     public void Init() => _dir = Directory.CreateTempSubdirectory("bossmod-test");
@@ -38,7 +47,7 @@ public sealed class ConfigRootTest
         return root;
     }
 
-    private void AssertNoSaveErrors() => Assert.IsFalse(MockHost.LogMessages.Any(m => m.Contains(_dir.FullName, StringComparison.Ordinal)), "Config failed to save");
+    private void AssertNoSaveErrors() => Assert.IsFalse(_logMessages.Any(m => m.Contains(_dir.FullName, StringComparison.Ordinal)), "Config failed to save");
 
     [TestMethod]
     public void MissingFileGivesDefaults()

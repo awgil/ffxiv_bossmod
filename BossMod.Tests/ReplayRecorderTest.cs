@@ -1,3 +1,5 @@
+using BossMod.Dev.Tools;
+
 namespace BossMod.Tests;
 
 [TestClass]
@@ -8,7 +10,7 @@ public sealed class ReplayRecorderTest
     private DirectoryInfo _dir = null!;
 
     [ClassInitialize]
-    public static void ClassInit(TestContext _) => MockHost.LoadModules();
+    public static void ClassInit(TestContext _) => HeadlessHost.LoadModules();
 
     [TestInitialize]
     public void Init() => _dir = Directory.CreateTempSubdirectory("bossmod-test");
@@ -33,7 +35,7 @@ public sealed class ReplayRecorderTest
             ws.Execute(new NetworkState.OpServerIPC(new(default, 1, 0, 1, default, System.Text.Encoding.UTF8.GetBytes(name))));
         }
 
-        var replay = MockHost.ParseReplay(path);
+        var replay = HeadlessHost.ParseReplay(path);
         var names = replay.Ops.OfType<ActorState.OpCreate>().Select(op => op.Name).ToList();
         Assert.HasCount(_namedTypes.Length, names);
         Assert.IsTrue(names.All(n => n == name != anonymous), string.Join(", ", names));
