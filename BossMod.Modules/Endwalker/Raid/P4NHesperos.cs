@@ -28,7 +28,7 @@ public enum AID : uint
     BeloneCoils = 27101, // Boss->self, 4.0s cast, single-target
     AcidMekhane = 27192, // Helper->players, 5.0s cast, range 5 circle spread
     LavaMekhane = 27193, // Helper->players, 5.0s cast, range 6 circle, not seen yet
-    WellMekhane = 27194, // Helper->self, 1.0s cast, range 60 circle, knockback 13 from center
+    WellMekhane = 27194, // Helper->self, 1.0s cast, range 60 circle, knockback 15 from center
     LevinstrikeMekhane = 27195, // Helper->self, 2.0s cast, range 60 circle, damage falls off with distance from center
     AcidPinax = 27196, // Helper->self, 9.0s cast, single-target, quadrant
     LavaPinax = 27197, // Helper->self, 9.0s cast, single-target, quadrant, not seen yet
@@ -53,7 +53,7 @@ public enum AID : uint
     SoutherlyShiftCloak = 28079, // Boss->self, 7.0s cast, single-target
     EasterlyShiftCloak = 28080, // Boss->self, 7.0s cast, single-target
     WesterlyShiftCloak = 28081, // Boss->self, 7.0s cast, single-target
-    ShiftingStrikeCloak = 28082, // Helper->self, 8.7s cast, range 60 circle, knockback
+    ShiftingStrikeCloak = 28082, // Helper->self, 8.7s cast, range 60 circle, knockback 25
 }
 
 public enum SID : uint
@@ -80,7 +80,7 @@ class Bloodrake(BossModule module) : Components.RaidwideCast(module, AID.Bloodra
 class Decollation(BossModule module) : Components.RaidwideCast(module, AID.Decollation);
 class HellSkewer(BossModule module) : Components.StandardAOEs(module, AID.HellSkewer, new AOEShapeRect(60, 3));
 class ShiftingStrikeSword(BossModule module) : Components.StandardAOEs(module, AID.ShiftingStrikeSword, new AOEShapeCone(60, 60.Degrees()));
-class ShiftingStrikeCloak(BossModule module) : Components.KnockbackFromCastTarget(module, AID.ShiftingStrikeCloak, 23);
+class ShiftingStrikeCloak(BossModule module) : Components.KnockbackFromCastTarget(module, AID.ShiftingStrikeCloak, 25);
 class ShiftDirection(BossModule module) : BossComponent(module)
 {
     private string? _hint;
@@ -121,7 +121,9 @@ class LavaMekhane(BossModule module) : Components.StackWithCastTargets(module, A
 
 class PinaxTileCenters(BossModule module) : Components.GenericAOEs(module)
 {
-    private static readonly AOEShapeCircle Shape = new(2.5f);
+    public const float Radius = 2.5f;
+
+    private static readonly AOEShapeCircle Shape = new(Radius);
     private readonly bool[] _placed = new bool[4];
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
@@ -173,7 +175,23 @@ class WellMekhane(BossModule module) : Components.Knockback(module, AID.WellMekh
     public override IEnumerable<Source> Sources(int slot, Actor actor)
     {
         if (_activation != default)
-            yield return new(Module.Center, 13, _activation);
+            yield return new(Module.Center, 15, _activation);
+    }
+
+    public override RayTest TrajectoryUnsafe(int slot, Actor actor)
+    {
+        var res = base.TrajectoryUnsafe(slot, actor);
+        foreach (var aoe in Module.FindComponent<PinaxTileCenters>()?.ActiveAOEs(slot, actor) ?? [])
+        {
+            var center = aoe.Origin;
+            res |= new RayTest((from, to) =>
+            {
+                var path = to - from;
+                var closest = from + path * VV.Clamp((center - from).Dot(path) / path.LengthSq(), VFloat.Zero, VFloat.One);
+                return (closest - center).LengthSq() < PinaxTileCenters.Radius * PinaxTileCenters.Radius;
+            });
+        }
+        return res;
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
