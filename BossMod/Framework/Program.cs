@@ -66,6 +66,7 @@ static class Program
         "Dalamud.Common",
         "FFXIVClientStructs",
         "Lumina",
+        "Lumina.Excel",
         "NativeFileDialogSharp",
         "Serilog",
         "Serilog.Sinks.Console",

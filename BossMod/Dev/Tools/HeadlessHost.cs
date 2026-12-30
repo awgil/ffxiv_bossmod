@@ -71,9 +71,6 @@ public static class HeadlessHost
     private static bool StartPlugin()
     {
         var gamePath = FindGame();
-        // dalamock terminates the process if path is wrong
-        if (!Directory.Exists(Path.Join(gamePath, "ffxiv")))
-            throw new DirectoryNotFoundException($"Game not found at '{gamePath}', set EXD_DATA_DIR to sqpack directory");
 
         var dir = Directory.CreateTempSubdirectory("vbm-headless");
         try
@@ -94,7 +91,15 @@ public static class HeadlessHost
         return true;
     }
 
-    private static string FindGame()
+    // returns sqpack directory
+    public static string FindGame()
+    {
+        var path = FindGamePath();
+        // dalamock terminates the process if path is wrong
+        return Directory.Exists(Path.Join(path, "ffxiv")) ? path : throw new DirectoryNotFoundException($"Game not found at '{path}', set EXD_DATA_DIR to sqpack directory");
+    }
+
+    private static string FindGamePath()
     {
         // same variable is used by dalamock
         if (Environment.GetEnvironmentVariable("EXD_DATA_DIR") is { Length: > 0 } dataDir)
