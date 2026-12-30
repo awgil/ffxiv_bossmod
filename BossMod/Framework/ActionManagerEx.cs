@@ -541,7 +541,7 @@ public sealed unsafe class ActionManagerEx(
         movement.MovementBlocked = blockMovementCast || blockMovementStillness;
         movement.AutoMovementBlocked = blockAutoMovementCast;
 
-        if (!GameMain.IsInPvPArea() && !condition.Any(ConditionFlag.DutyRecorderPlayback, ConditionFlag.InThisState89))
+        if (!GameMain.IsInPvPArea() && !condition.Any(ConditionFlag.DutyRecorderPlayback, ConditionFlag.InThisState89, ConditionFlag.Mounted))
         {
             var autosEnabled = UIState.Instance()->WeaponState.AutoAttackState.IsAutoAttacking;
             if (_autoAutosTweak.GetDesiredState(autosEnabled, ws.Party.Player()?.TargetID ?? 0) != autosEnabled)
