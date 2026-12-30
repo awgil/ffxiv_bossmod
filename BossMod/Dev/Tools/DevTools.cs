@@ -9,6 +9,7 @@ public static class DevTools
 
     private static readonly Tool[] _tools = [
         new("replay-dump", "Print replay contents as JSON lines", ReplayDump.Run),
+        new("arena-bounds", "Calculate arena bounds from zone collision", ArenaBoundsTool.Run),
     ];
 
     public static int Run(string[] args)
