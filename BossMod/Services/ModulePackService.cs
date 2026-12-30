@@ -47,8 +47,6 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
 
     public IEnumerable<Assembly> Loaded => _loadContexts.Values.SelectMany(c => c.Assemblies);
 
-    // fired when a reload is triggered, before any registries have processed anything
-    public readonly Event BeforeModified = new();
     // fired after all the registries are done
     public readonly Event Modified = new();
 
@@ -158,7 +156,6 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
 
     public void ReloadAll(IEnumerable<Assembly> oldAssemblies, IEnumerable<Assembly> newAssemblies)
     {
-        BeforeModified.Fire();
         Service.Config.Reload(oldAssemblies, newAssemblies);
         BossModuleRegistry.Reload(oldAssemblies, newAssemblies);
         RotationModuleRegistry.Reload(oldAssemblies, newAssemblies);

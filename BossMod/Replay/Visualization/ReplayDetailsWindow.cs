@@ -51,7 +51,6 @@ class ReplayDetailsWindow : UIWindow
     private float _rulerHalfWidth = 1;
     private float _rulerHalfAngle = 45;
     private RulerShape _rulerShape;
-    bool _drawPaused;
 
     private readonly UITree _pfTree = new();
     private AIHintsVisualizer? _pfVisu;
@@ -92,13 +91,11 @@ class ReplayDetailsWindow : UIWindow
         _trail = new(data, _viewerConfig);
         _zoneOverlay = new(_viewerConfig);
         _subscriptions = new(
-            _parentScope.Resolve<ModulePackService>().BeforeModified.Subscribe(() => _drawPaused = true),
             _parentScope.Resolve<ModulePackService>().Modified.Subscribe(() =>
             {
                 var ts = Player.WorldState.CurrentTime;
                 MoveTo(_first); // recreate player state
                 MoveTo(ts);
-                _drawPaused = false;
             })
         );
     }
@@ -115,12 +112,6 @@ class ReplayDetailsWindow : UIWindow
 
     public override void Draw()
     {
-        if (_drawPaused)
-        {
-            ImGui.Text("Reloading modules...");
-            return;
-        }
-
         var curFrame = DateTime.Now;
         if (_playSpeed > 0)
             MoveTo(_curTime + (curFrame - _prevFrame) * _playSpeed);
