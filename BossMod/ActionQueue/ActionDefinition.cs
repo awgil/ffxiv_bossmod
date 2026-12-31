@@ -197,6 +197,9 @@ public sealed class ActionDefinitions
     public static readonly ActionID IDPopcorn = new(ActionType.Item, 1049240);
     public static readonly ActionID IDNachos = new(ActionType.Item, 1049239);
 
+    // boiled egg - it's cheap and full of protein!
+    public static readonly ActionID IDEgg = new(ActionType.Item, 4650);
+
     // content specific consumables
     public static readonly ActionID IDPotionSustaining = new(ActionType.Item, 20309);
     public static readonly ActionID IDPotionMax = new(ActionType.Item, 1013637);
@@ -246,6 +249,7 @@ public sealed class ActionDefinitions
         foreach (var food in Food.BattleFoods)
             RegisterItem(new(ActionType.Item, food.ItemId), 2.1f);
 
+        RegisterItem(IDEgg, 2.1f);
         RegisterItem(IDMiscItemGreens, 1.1f);
 
         // general actions modules may queue

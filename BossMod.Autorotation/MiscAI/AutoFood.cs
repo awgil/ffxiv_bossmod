@@ -25,17 +25,31 @@ public sealed class AutoFood(RotationModuleManager manager, Actor player) : Type
         SkillSpeedDirectHit,
         [Option("SpS + DH")]
         SpellSpeedDirectHit,
+        [Option("Boiled Egg (for XP)")]
+        Egg
     }
 
-    public static RotationModuleDefinition Definition() => new RotationModuleDefinition("Auto-food", "Eat food during duty", "AI", "xan", RotationModuleQuality.Basic, new(~0ul), 1000).WithStrategies<Strategy>();
+    public static RotationModuleDefinition Definition() => new RotationModuleDefinition("Auto-food", "Eats food before it runs out", "AI", "xan", RotationModuleQuality.Basic, new(~0ul), 1000).WithStrategies<Strategy>();
 
     public override void Execute(in Strategy strategy, ref Actor? primaryTarget, float estimatedAnimLockDelay, bool isMoving)
     {
+        if (Player.IsDead || Player.MountId != 0)
+            return;
+
+        if (strategy.Food.Value == FoodStrategy.Egg)
+        {
+            if (Player.InCombat || Player.FindStatus(Food.StatusWellFed) is { } egg && StatusDuration(egg.ExpireAt) > 600)
+                return;
+
+            Hints.ActionsToExecute.Push(ActionDefinitions.IDEgg, Player, ActionQueue.Priority.Low);
+            return;
+        }
+
         if (World.CurrentCFCID == 0)
             return;
 
         var (major, minor) = GetStats(strategy.Food);
-        if (major == PlayerStat.None || Player.IsDead || Player.MountId != 0)
+        if (major == PlayerStat.None)
             return;
 
         // rdm has 5s prepull cast, +2.1s standard food anim lock, +cast application delay if the rdm is a nerd
