@@ -112,6 +112,11 @@ class VoidCall(BossModule module) : BossComponent(module)
             _towers.RemoveAll(t => t.Position.AlmostEqual(actor.Position, 0.5f));
         }
     }
+    public override void OnActorTimelineStateChange(Actor actor, uint state)
+    {
+        if ((OID)actor.OID is OID.SummonPad && state >> 16 == 0x0010)
+            _towers.RemoveAll(t => t.Position.AlmostEqual(actor.Position, 0.5f));
+    }
 
     public static void DrawTower(MiniArena arena, WPos pos, float radius, bool safe)
     {
