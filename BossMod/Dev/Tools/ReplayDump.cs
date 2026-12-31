@@ -17,8 +17,8 @@ public sealed class ReplayDump
         Without filters, prints a 'summary' line per encounter: every object, action, status, tether, icon, etc. that was seen.
         With any of the filters marked with *, prints matching events instead.
 
-          --type <list>       * event types: cast, action, status, tether, icon, director, mapeffect, incoming, yell, state, error, marker, position
-                                (position is every recorded movement, only printed if listed here; combine with --actor)
+          --type <list>       * event types: cast, action, status, tether, icon, director, mapeffect, incoming, yell, state, error, marker, position, hp
+                                (position and hp are every recorded change, only printed if listed here; combine with --actor)
           --action <list>     * action IDs or names (casts, actions, incoming effects)
           --status <list>     * status IDs or names (statuses, and actions that try to apply or remove them, including resists)
           --effect <list>     * action effect types, e.g. Knockback,FullResistStatus (actions, incoming effects)
@@ -38,7 +38,7 @@ public sealed class ReplayDump
         Exit code is 1 if any replay can't be read, 2 if arguments are wrong.
         """;
 
-    private static readonly string[] _eventTypes = ["cast", "action", "status", "tether", "icon", "director", "mapeffect", "incoming", "yell", "state", "error", "marker", "position"];
+    private static readonly string[] _eventTypes = ["cast", "action", "status", "tether", "icon", "director", "mapeffect", "incoming", "yell", "state", "error", "marker", "position", "hp"];
     private static readonly JsonSerializerOptions _json = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // names have a lot of apostrophes
@@ -551,6 +551,17 @@ public sealed class ReplayDump
                             yield return line("position", t, enc, o => o
                                 .With("actor", p.InstanceID.ToString("X"))
                                 .With("pos", PosRot(pos)));
+
+            if (options._types.Contains("hp"))
+                foreach (var p in replay.Participants)
+                    foreach (var (t, hp) in p.HPMPHistory)
+                        if (inRange(t, out var enc) && Matches(enc, actors: [p]))
+                            yield return line("hp", t, enc, o => o
+                                .With("actor", p.InstanceID.ToString("X"))
+                                .With("hp", hp.CurHP)
+                                .With("maxHP", hp.MaxHP)
+                                .With("shield", hp.Shield)
+                                .With("mp", hp.CurMP));
 
             bool inEncounter(DateTime t, int enc)
             {
