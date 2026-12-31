@@ -17,11 +17,13 @@ public sealed class ReplayDump
         Without filters, prints a 'summary' line per encounter: every object, action, status, tether, icon, etc. that was seen.
         With any of the filters marked with *, prints matching events instead.
 
-          --type <list>       * event types: cast, action, status, tether, icon, director, mapeffect, incoming, yell, state, error, marker
+          --type <list>       * event types: cast, action, status, tether, icon, director, mapeffect, incoming, yell, state, error, marker, position
+                                (position is every recorded movement, only printed if listed here; combine with --actor)
           --action <list>     * action IDs or names (casts, actions, incoming effects)
           --status <list>     * status IDs or names (statuses, and actions that try to apply or remove them, including resists)
           --effect <list>     * action effect types, e.g. Knockback,FullResistStatus (actions, incoming effects)
           --oid <list>        * hex object IDs of source or target
+          --actor <list>      * hex instance IDs of source or target
           --from, --to <sec>  * time range, relative to pull (or to replay start, outside encounters)
           --events            * print all events (this is a lot)
           --encounter <text>    only encounters with this index, or with this text in the module name
@@ -36,7 +38,7 @@ public sealed class ReplayDump
         Exit code is 1 if any replay can't be read, 2 if arguments are wrong.
         """;
 
-    private static readonly string[] _eventTypes = ["cast", "action", "status", "tether", "icon", "director", "mapeffect", "incoming", "yell", "state", "error", "marker"];
+    private static readonly string[] _eventTypes = ["cast", "action", "status", "tether", "icon", "director", "mapeffect", "incoming", "yell", "state", "error", "marker", "position"];
     private static readonly JsonSerializerOptions _json = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // names have a lot of apostrophes
@@ -62,6 +64,7 @@ public sealed class ReplayDump
     private readonly HashSet<string> _statuses = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<ActionEffectType> _effects = [];
     private readonly HashSet<uint> _oids = [];
+    private readonly HashSet<ulong> _actors = [];
     private float _from = float.MinValue;
     private float _to = float.MaxValue;
     private bool _events;
@@ -132,6 +135,10 @@ public sealed class ReplayDump
                     foreach (var o in list())
                         _oids.Add(uint.TryParse(o.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? o[2..] : o, NumberStyles.HexNumber, null, out var v) ? v : throw new UsageException($"Bad object ID '{o}'"));
                     break;
+                case "--actor":
+                    foreach (var a in list())
+                        _actors.Add(ulong.TryParse(a.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? a[2..] : a, NumberStyles.HexNumber, null, out var v) ? v : throw new UsageException($"Bad instance ID '{a}'"));
+                    break;
                 case "--from":
                     _from = seconds();
                     break;
@@ -164,7 +171,7 @@ public sealed class ReplayDump
             }
         }
 
-        _events |= _types.Count > 0 || _actions.Count > 0 || _statuses.Count > 0 || _effects.Count > 0 || _oids.Count > 0 || _from != float.MinValue || _to != float.MaxValue;
+        _events |= _types.Count > 0 || _actions.Count > 0 || _statuses.Count > 0 || _effects.Count > 0 || _oids.Count > 0 || _actors.Count > 0 || _from != float.MinValue || _to != float.MaxValue;
     }
 
     private List<string> FindFiles()
@@ -352,6 +359,8 @@ public sealed class ReplayDump
                 return false;
             if (options._oids.Count > 0 && !actors.Any(a => a != null && options._oids.Contains(a.OID)))
                 return false;
+            if (options._actors.Count > 0 && !actors.Any(a => a != null && options._actors.Contains(a.InstanceID)))
+                return false;
             if (options._actions.Count == 0 && options._statuses.Count == 0)
                 return true;
             return action && MatchesAction(action, enc)
@@ -534,6 +543,14 @@ public sealed class ReplayDump
                 foreach (var (t, text) in replay.UserMarkers)
                     if (inRange(t, out var enc) && Matches(enc))
                         yield return line("marker", t, enc, o => o.With("text", text));
+
+            if (options._types.Contains("position"))
+                foreach (var p in replay.Participants)
+                    foreach (var (t, pos) in p.PosRotHistory)
+                        if (inRange(t, out var enc) && Matches(enc, actors: [p]))
+                            yield return line("position", t, enc, o => o
+                                .With("actor", p.InstanceID.ToString("X"))
+                                .With("pos", PosRot(pos)));
 
             bool inEncounter(DateTime t, int enc)
             {
