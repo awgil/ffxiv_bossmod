@@ -153,7 +153,9 @@ class P2IntermissionAI(BossModule module) : BossComponent(module)
             ? null
             : Blaster.BlasterCenters(nextBlasterIndex).FirstOrNull();
 
-        if (Blaster.NumCasts is >= 2 and < 18)
+        if (Blaster.NumCasts == 2)
+            hints.AddForbiddenZone(ShapeDistance.DonutSector(Arena.Center, 10, 100, rotationStart, 80.Degrees()).Inverted(), Blaster.NextExpected.AddSeconds(2.2f));
+        else if (Blaster.NumCasts is >= 2 and < 18)
             hints.AddForbiddenZone(ShapeDistance.Circle(Arena.Center, 10));
 
         void BaitSwordAt(Angle angle, int predictionLength = 0)
@@ -180,31 +182,44 @@ class P2IntermissionAI(BossModule module) : BossComponent(module)
         if (nextOuter != null)
             hints.GoalZones.AddSimple(ShapeDistance.Circle(nextOuter.Value, 12).Discretize(), 1);
 
+        if (((TEA)Module).CruiseChaser() is not { } cc)
+            return;
+
+        var ortho = (cc.Position - Arena.Center).Normalized().OrthoL() * 3;
+
         var orderRelative = order - counter;
         switch (LimitCut.NextState)
         {
             case Ultimate.TEA.LimitCut.State.Teleport:
-            case Ultimate.TEA.LimitCut.State.Alpha:
                 if (orderRelative == 1)
                     BaitSwordAt(currentBaitAngle - 10.Degrees());
                 if (orderRelative == 2)
                     BaitChargeAt(currentBaitAngle);
-                // if (orderRelative == 3)
-                //     BaitSwordAt(nextBaitAngle - 10.Degrees(), 1);
-                // if (orderRelative == 4)
-                //     BaitChargeAt(nextBaitAngle, 1);
+                break;
+            case Ultimate.TEA.LimitCut.State.Alpha:
+                if (orderRelative == 1)
+                    BaitSwordAt(currentBaitAngle - 10.Degrees());
+                else if (orderRelative == 2)
+                    BaitChargeAt(currentBaitAngle);
+                else
+                    hints.AddForbiddenZone(ShapeDistance.Rect(cc.Position, ortho.ToAngle(), 100, 0, 5), LimitCut.NextHit);
                 break;
             case Ultimate.TEA.LimitCut.State.Blasty:
-                if (orderRelative == 1 && ((TEA)Module).CruiseChaser() is { } cc)
+                switch (orderRelative)
                 {
-                    var ortho = (cc.Position - Arena.Center).Normalized().OrthoL() * 3;
-                    hints.AddDestinationForced(cc.Position + ortho, actor.Position, LimitCut.NextHit);
+                    case 1:
+                        hints.AddDestinationForced(cc.Position + ortho, actor.Position, LimitCut.NextHit);
+                        break;
+                    case 2:
+                        BaitSwordAt(nextBaitAngle - 10.Degrees(), 1);
+                        break;
+                    case 3:
+                        BaitChargeAt(nextBaitAngle, 1);
+                        break;
+                    default:
+                        hints.AddForbiddenZone(ShapeDistance.Rect(cc.Position, ortho.ToAngle(), 100, 0, 5), LimitCut.NextHit);
+                        break;
                 }
-
-                if (orderRelative == 2)
-                    BaitSwordAt(nextBaitAngle - 10.Degrees(), 1);
-                if (orderRelative == 3)
-                    BaitChargeAt(nextBaitAngle, 1);
                 break;
         }
     }
