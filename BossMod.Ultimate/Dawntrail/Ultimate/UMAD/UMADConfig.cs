@@ -32,6 +32,17 @@ public class UMADConfig : ConfigNode
     [PropertyDisplay("P2 Forsaken strategy")]
     public P2ForsakenStrategyType P2ForsakenStrategy = P2ForsakenStrategyType.None;
 
+    public enum P2ForsakenLPDUSet1Type
+    {
+        [PropertyDisplay("Fixed: stacks by tower priority")]
+        Fixed,
+        [PropertyDisplay("Buddies: stacks follow their partner")]
+        Buddies
+    }
+
+    [PropertyDisplay("P2 Forsaken (LPDU only): first set")]
+    public P2ForsakenLPDUSet1Type P2ForsakenLPDUSet1 = P2ForsakenLPDUSet1Type.Fixed;
+
     [PropertyDisplay("P2 Forsaken: pair assignments")]
     [GroupDetails(["1", "2", "3", "4"])]
     [GroupPreset("HTMR, role pairs", [0, 1, 0, 1, 2, 3, 2, 3])]
