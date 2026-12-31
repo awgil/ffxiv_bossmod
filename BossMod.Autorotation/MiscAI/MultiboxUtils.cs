@@ -1,9 +1,9 @@
-using BossMod;
-using BossMod.Autorotation;
 using BossMod.Autorotation.xan;
 using BossMod.Data;
 
-class MultiboxUtils(RotationModuleManager manager, Actor player) : TypedRotationModule<MultiboxUtils.Strategy>(manager, player)
+namespace BossMod.Autorotation.MiscAI;
+
+public sealed class MultiboxUtils(RotationModuleManager manager, Actor player) : TypedRotationModule<MultiboxUtils.Strategy>(manager, player)
 {
     public struct Strategy
     {
