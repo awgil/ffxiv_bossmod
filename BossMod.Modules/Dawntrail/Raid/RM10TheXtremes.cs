@@ -170,7 +170,7 @@ class XtremeSpectacular(BossModule module) : Components.StandardAOEs(module, AID
 class HotAerial(BossModule module) : Components.CastTowers(module, AID.HotAerial2, 6, 1);
 class HotAerialVoidzone(BossModule module) : Components.VoidzoneAtCastTarget(module, 6, AID.HotAerial1, OID.HotAerialVoidzone, 0.9f);
 class SteamBurst(BossModule module) : Components.StandardAOEs(module, AID.SteamBurst, 9f);
-class Pyrotation(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Pyrotation, AID.Pyrotation1, 6, 0);
+class Pyrotation(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Pyrotation, AID.Pyrotation1, 6, 5.3f);
 class AlleyOopMaelstrom1(BossModule module) : Components.StandardAOEs(module, AID.AlleyOopMaelstrom1, new AOEShapeCone(60f, 15f.Degrees()));
 class AlleyOopMaelstrom2(BossModule module) : Components.StandardAOEs(module, AID.AlleyOopMaelstrom2, new AOEShapeCone(60f, 7.5f.Degrees()));
 
