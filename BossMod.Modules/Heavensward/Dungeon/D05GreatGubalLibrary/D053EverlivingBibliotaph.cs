@@ -117,6 +117,11 @@ class VoidCall(BossModule module) : BossComponent(module)
         if ((OID)actor.OID is OID.SummonPad && state >> 16 == 0x0010)
             _towers.RemoveAll(t => t.Position.AlmostEqual(actor.Position, 0.5f));
     }
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if ((AID)spell.Action.ID is AID.VoidCall)
+            _towers.Clear();
+    }
 
     public static void DrawTower(MiniArena arena, WPos pos, float radius, bool safe)
     {
