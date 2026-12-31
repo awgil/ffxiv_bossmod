@@ -96,7 +96,13 @@ public enum SID : uint
 
 class HotImpact(BossModule module) : Components.IconSharedTankbuster(module, (uint)IconID.HotImpactSharedTankbuster, AID.HotImpact, 6);
 class AlleyOopInferno(BossModule module) : Components.SpreadFromCastTargets(module, AID.AlleyOopInferno1, 5, false);
-class AlleyOopInfernoVoidzones(BossModule module) : Components.VoidzoneAtCastTarget(module, 5, AID.AlleyOopInferno1, OID.InfernoVoidzone, 0.9f);
+class AlleyOopInfernoVoidzones : Components.VoidzoneAtCastTarget
+{
+    public AlleyOopInfernoVoidzones(BossModule module) : base(module, 5, AID.AlleyOopInferno1, OID.InfernoVoidzone, 0.9f)
+    {
+        HintDuringCast = false;
+    }
+}
 class CutbackBlaze(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCone(60, 30.Degrees()), (uint)IconID.CutbackBlaze, AID.CutbackBlaze1, 5.3f);
 class CutbackBlazeVoidzones(BossModule module) : Components.VoidzoneAtCastTarget(module, 5, AID.CutbackBlaze, OID.CutbackBlazeVoidzone, 0.9f)
 {
