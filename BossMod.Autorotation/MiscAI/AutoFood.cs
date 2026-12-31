@@ -29,6 +29,11 @@ public sealed class AutoFood(RotationModuleManager manager, Actor player) : Type
         Egg
     }
 
+    // rdm has 5s prepull cast (rainbow drip is only 4s, it's the recast that's 6)
+    // food animation lock is 2.1s
+    // +1.5s for extra safety, e.g. bad latency, early casting to get cute with application delay, etc
+    const float MinCountdownRemaining = 5 + 2.1f + 1.5f;
+
     public static RotationModuleDefinition Definition() => new RotationModuleDefinition("Auto-food", "Eats food before it runs out", "AI", "xan", RotationModuleQuality.Basic, new(~0ul), 1000).WithStrategies<Strategy>();
 
     public override void Execute(in Strategy strategy, ref Actor? primaryTarget, float estimatedAnimLockDelay, bool isMoving)
@@ -54,7 +59,7 @@ public sealed class AutoFood(RotationModuleManager manager, Actor player) : Type
 
         // rdm has 5s prepull cast, +2.1s standard food anim lock, +cast application delay if the rdm is a nerd
         // (rainbow drip has a longer recast but is only 4s)
-        if (!Player.InCombat && !(World.Client.CountdownRemaining >= 9))
+        if (!Player.InCombat && !(World.Client.CountdownRemaining >= MinCountdownRemaining))
             return;
 
         if (Player.FindStatus(Food.StatusWellFed) is { } current)
