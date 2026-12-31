@@ -138,7 +138,9 @@ public sealed class RotationModuleManager : IDisposable
                 continue;
 
             var values = Presets.BoundSafeAt(slot)?.ActiveStrategyOverrides(m.DataIndex) ?? Planner?.ActiveStrategyOverrides(m.DataIndex, WorldState, PlayerSlot) ?? throw new InvalidOperationException("Both preset and plan are null, but there are active modules");
+            Hints.ZoneSource = m.Module.GetType().ToString();
             m.Module.Execute(values, ref target, estimatedAnimLockDelay, isMoving);
+            Hints.ZoneSource = null;
         }
     }
 

@@ -33,6 +33,9 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
     private readonly int[] SlotsPerAssignment;
     private P2Nisi? Nisi;
 
+    // already tested with 1 unit, which is too close by a miniscule amount (only a single accidental pass while both players were moving along grid lines)
+    public const float NisiPassCushion = 1.25f;
+
     public P2BJCCAI(BossModule module) : base(module)
     {
         var partyRolesConfig = Service.Config.Get<PartyRolesConfig>();
@@ -98,6 +101,10 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             var myPrio = myDecision?.Priority ?? -1;
             if (myDecision is { } decision)
             {
+                // hack: in case OT got ice, OT/R1 pass will be slow, so R1 should preposition close to minimize delay; otherwise subsequent passes can get risky (<2s of leeway)
+                if (assignment == Assignment.R1 && CurrentState == State.Water2)
+                    hints.GoalZones.Add(AIHints.GoalProximity(decision.Destination, 10, 2));
+
                 if (decision.UseForbiddenZone)
                 {
                     if (decision.DestinationRadius > 0)
@@ -114,7 +121,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 }
 
                 if (decision.ForceStraightLine)
-                    hints.AddForbiddenZone(ShapeDistance.Rect(actor.Position, decision.Destination, 0).Grow(1).Inverted());
+                    hints.AddForbiddenZone(ShapeDistance.Rect(actor.Position, decision.Destination, 0).Grow(1.75f).Inverted());
             }
 
             foreach (var (pSlot, pActor) in Raid.WithSlot().Exclude(actor))
@@ -122,13 +129,13 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 if (Nisi?.IsSameAndNotExpiring(slot, pSlot) == true || myPartner == pSlot)
                     continue;
 
-                hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, 1));
+                hints.AddForbiddenZone(ShapeDistance.Circle(pActor.Position, NisiPassCushion));
 
                 var theirDecision = GetNextDestination(pSlot, pActor);
 
                 if (theirDecision is { } otherDecision && otherDecision.Priority > myPrio)
                 {
-                    hints.AddForbiddenZone(ShapeDistance.Rect(pActor.Position, otherDecision.Destination, 0).Grow(1));
+                    hints.AddForbiddenZone(ShapeDistance.Rect(pActor.Position, otherDecision.Destination, 0).Grow(NisiPassCushion));
                     if (otherDecision.DestinationRadius > 0)
                         hints.AddForbiddenZone(ShapeDistance.Circle(otherDecision.Destination, otherDecision.DestinationRadius.Value), DateTime.MaxValue);
                 }
@@ -351,17 +358,17 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             switch (assignment)
             {
                 case Assignment.OT:
-                    return new(new(100, 104.5f));
+                    return new(new(100, 104.5f), 3);
                 case Assignment.H1:
                     if (actor.FindStatus(SID.CompressedLightning, DateTime.MaxValue) != null)
                         return new(new(100, 97), 2);
 
-                    return new(new(100, 101), 2);
+                    return new(new(100, 101), 5);
                 case Assignment.H2:
                     if (actor.FindStatus(SID.CompressedLightning, DateTime.MaxValue) != null)
                         return new(new(100, 97), 1);
 
-                    return new(new(100, 101), 1);
+                    return new(new(100, 101), 4);
                 case Assignment.M1:
                     return new(new(93, 95), 1);
                 case Assignment.M2:
@@ -467,6 +474,12 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             // can't move until cast starts
             if (assignment == Assignment.OT)
                 return null;
+
+            if (assignment == Assignment.MT && Module.Enemies(OID.BruteJustice).FirstOrDefault()?.Position.AlmostEqual(BossPosition.DesiredBJ.Position ?? default, 0.5f) == true)
+                lineupPrio = -2;
+
+            if (actor.FindStatus(SID.WaterResistanceDownP2, WorldState.FutureTime(30))?.ExpireAt > WorldState.FutureTime(10))
+                lineupPrio = -3;
 
             var isDps = assignment.GetRole() is Role.Melee or Role.Ranged;
 

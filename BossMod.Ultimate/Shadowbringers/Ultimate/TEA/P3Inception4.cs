@@ -11,11 +11,14 @@ class P3Inception4Cleaves(BossModule module) : Components.GenericBaitAway(module
         if (source != null)
             CurrentBaits.AddRange(Raid.WithoutSlot().SortedByRange(source.Position).Take(3).Select(t => new Bait(source, t, _shape)));
     }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
 }
 
 class P3Inception4Hints(BossModule module) : BossComponent(module)
 {
     private List<WPos>[]? _safespots;
+    private readonly PartyRolesConfig.Assignment[] _assignments = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(module.Raid);
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
@@ -38,6 +41,8 @@ class P3Inception4Hints(BossModule module) : BossComponent(module)
 
         var bjDir = Angle.FromDirection(jumpSrc.Position - Arena.Center).ToDirection();
 
+        var jumpBait = Service.Config.Get<TEAConfig>().P3InceptionSuperjump;
+
         foreach (var (slot, actor) in Raid.WithSlot())
         {
             _safespots[slot] = [];
@@ -45,12 +50,17 @@ class P3Inception4Hints(BossModule module) : BossComponent(module)
             // phys vuln, player can't bait alpha sword
             if (actor.FindStatus(SID.PhysicalVulnerabilityUp, DateTime.MaxValue) != null)
             {
-                // wait on far side of CC
-                _safespots[slot].Add(Arena.Center - bjDir * 7);
 
-                // remind both tanks to bait super jump (TODO: add config option to define tank prio)
-                if (actor.Role == Role.Tank)
+                if (actor.Role == Role.Tank && (_assignments.Length == 0 || _assignments[slot] == jumpBait))
+                {
+                    // configured tank go far
                     _safespots[slot].Add(Arena.Center - bjDir * 18.5f);
+                }
+                else
+                {
+                    // dps, other tank: wait on far side of CC
+                    _safespots[slot].Add(Arena.Center - bjDir * 7);
+                }
             }
             else if (actor.Role == Role.Healer)
             {
@@ -76,5 +86,14 @@ class P3Inception4Hints(BossModule module) : BossComponent(module)
     {
         foreach (var spot in _safespots?.BoundSafeAt(slot) ?? [])
             movementHints.Add((actor.Position, spot, ArenaColor.Safe));
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_safespots?.BoundSafeAt(slot) is [var spot])
+            hints.AddDestinationForced(spot, actor.Position);
+
+        if (_safespots?.BoundSafeAt(slot) is [var spotN, var spotS])
+            hints.AddDestinationForced(assignment == PartyRolesConfig.Assignment.H1 ? spotN : spotS, actor.Position);
     }
 }

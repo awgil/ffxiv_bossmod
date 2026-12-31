@@ -1,6 +1,6 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
-class P2IntermissionLimitCut(BossModule module) : LimitCut(module, 3.2f);
+class P2IntermissionLimitCut(BossModule module) : LimitCut(module, 3.2f, false);
 
 class P2IntermissionHawkBlaster(BossModule module) : Components.GenericAOEs(module, AID.HawkBlasterIntermission)
 {

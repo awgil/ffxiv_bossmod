@@ -7,6 +7,7 @@ class P2Nisi : BossComponent
     public int ShowPassHint; // show hints for Nth pass
     public int NumActiveNisi { get; private set; }
     private int _numNisiApplications;
+    private bool ErrorOnExpire = true;
     private readonly int[] _partners = Utils.MakeArray(PartyState.MaxPartySize, -1);
     public readonly int[] PairNumber = Utils.MakeArray(PartyState.MaxPartySize, -1);
     public readonly Nisi[] Current = new Nisi[PartyState.MaxPartySize];
@@ -104,13 +105,21 @@ class P2Nisi : BossComponent
             --NumActiveNisi;
 
 #if DEBUG
-            if (!Current.Contains(nisi))
+            if (!Current.Contains(nisi) && ErrorOnExpire)
                 Service.ChatError($"{actor} loses {nisi} without passing!");
 #endif
         }
     }
 
-    public bool IsSameAndNotExpiring(int slot1, int slot2) => Current[slot1] == Current[slot2] && (Expiration[slot1] > WorldState.FutureTime(2) && Expiration[slot2] > WorldState.FutureTime(2) || Judgment[slot1] != Nisi.None && Judgment[slot1] == Judgment[slot2]);
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        base.OnEventCast(caster, spell);
+
+        if ((AID)spell.Action.ID == AID.Gavel)
+            ErrorOnExpire = false;
+    }
+
+    public bool IsSameAndNotExpiring(int slot1, int slot2) => Current[slot1] == Current[slot2] && (Expiration[slot1] > WorldState.FutureTime(1) && Expiration[slot2] > WorldState.FutureTime(1) || Judgment[slot1] != Nisi.None && Judgment[slot1] == Judgment[slot2]);
     public bool PassesPending => _numNisiApplications < 4 + 4 * ShowPassHint;
 
     private Nisi NisiForSID(SID sid) => sid switch

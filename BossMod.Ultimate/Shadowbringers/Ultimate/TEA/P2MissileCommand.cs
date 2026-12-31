@@ -186,7 +186,7 @@ class P2HiddenMinefield(BossModule module) : Components.StandardAOEs(module, AID
         else
         {
             foreach (var m in _mines)
-                hints.AddForbiddenZone(ShapeDistance.Circle(m, ExplosionRadius), DateTime.MaxValue);
+                hints.AddForbiddenZone(ShapeDistance.Circle(m, ExplosionRadius), WorldState.FutureTime(1));
         }
     }
 

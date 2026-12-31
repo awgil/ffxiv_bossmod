@@ -1,14 +1,16 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
-class P3WormholeLimitCut(BossModule module) : LimitCut(module, 2.7f);
+class P3WormholeLimitCut(BossModule module) : LimitCut(module, 2.7f, true);
 class P3WormholeSacrament(BossModule module) : Components.StandardAOEs(module, AID.SacramentWormhole, new AOEShapeCross(100, 8));
 
 class P3WormholeRepentance(BossModule module) : BossComponent(module)
 {
     public int NumSoaks { get; private set; }
+    private bool _chakramsStarted;
     private bool _chakramsDone;
     private readonly LimitCut? _limitCut = module.FindComponent<LimitCut>();
     private readonly List<WPos> _wormholes = [];
+    DateTime _nextActivation;
 
     private static readonly float[] _radiuses = [8, 6, 3];
 
@@ -53,6 +55,32 @@ class P3WormholeRepentance(BossModule module) : BossComponent(module)
         }
     }
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (!_chakramsStarted)
+            return;
+
+        var alex = ((TEA)Module).AlexPrime();
+        if (alex == null || NumSoaks >= 3)
+            return;
+
+        var order = _limitCut?.PlayerOrder[slot] ?? 0;
+        if (order == 0)
+            return;
+
+        // var shouldSoak = ShouldSoakWormhole(order);
+
+        var dirToAlex = (alex.Position - Module.Center).Normalized();
+        var dirToSide = SelectSide(order, dirToAlex);
+
+        var wormholeShape = ShapeDistance.Union([.. _wormholes.Select(w => ShapeDistance.Circle(w, _radiuses[NumSoaks]))]);
+
+        if (_chakramsDone)
+            hints.AddForbiddenZone(wormholeShape.Inverted(ShouldSoakWormhole(order)), _nextActivation);
+
+        hints.AddDestinationForced(Module.Center + SafeSpotOffset(order, dirToAlex, dirToSide), actor.Position, DateTime.MaxValue);
+    }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         var alex = ((TEA)Module).AlexPrime();
@@ -77,7 +105,11 @@ class P3WormholeRepentance(BossModule module) : BossComponent(module)
     public override void OnActorCreated(Actor actor)
     {
         if ((OID)actor.OID == OID.Wormhole1)
+        {
             _wormholes.Add(actor.Position);
+            if (_nextActivation == default)
+                _nextActivation = WorldState.FutureTime(10); // TODO: figure it out
+        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
@@ -97,6 +129,12 @@ class P3WormholeRepentance(BossModule module) : BossComponent(module)
                 NumSoaks = 3;
                 break;
         }
+    }
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if ((AID)spell.Action.ID == AID.EyeOfTheChakram)
+            _chakramsStarted = true;
     }
 
     private bool ShouldSoakWormhole(int order) => order switch
@@ -134,7 +172,10 @@ class P3WormholeRepentance(BossModule module) : BossComponent(module)
     }
 }
 
-class P3WormholeIncineratingHeat(BossModule module) : Components.StackWithCastTargets(module, AID.IncineratingHeat, 5, 8);
+class P3WormholeIncineratingHeat(BossModule module) : Components.StrictStackWithCastTargets(module, AID.IncineratingHeat, 5, 8)
+{
+    public override (WPos, float)? GetStackDestination(int order, Actor target) => (Arena.Center, 1);
+}
 
 class P3WormholeEnumeration(BossModule module) : Components.UniformStackSpread(module, 5, 0, 3, 3, raidwideOnResolve: false) // TODO: verify enumeration radius
 {

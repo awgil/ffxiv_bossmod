@@ -30,6 +30,7 @@ class TEAStates : StateMachineBuilder
         SimplePhase(2, Phase3AlexanderPrime, "P3: Alex Prime")
             .ActivateOnEnter<P34BossPositioning>()
             .ActivateOnEnter<P3AlexPrimeAI>()
+            .ActivateOnEnter<P3TrueHeart>()
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () => _module.AlexPrime() is { HPMP.CurHP: 1, CastInfo: null };
         SimplePhase(3, Phase4PerfectAlexander, "P4: Perfect Alex")
@@ -378,14 +379,14 @@ class TEAStates : StateMachineBuilder
     private void P2SuperJumpApocalypticRay(uint id, float delay)
     {
         ActorCastStart(id, _module.BruteJustice, AID.SuperJump, delay)
-            .ActivateOnEnter<P2SuperJump>();
+            .ActivateOnEnter<P2SuperJump>()
+            .ActivateOnEnter<ApocalypticRay>();
         ComponentCondition<P2SuperJump>(id + 2, 4.3f, comp => comp.NumCasts > 0, "Jump")
             .DeactivateOnExit<P2SuperJump>();
 
-        ComponentCondition<P2ApocalypticRay>(id + 0x10, 2.3f, comp => comp.Source != null)
-            .ActivateOnEnter<P2ApocalypticRay>();
-        ComponentCondition<P2ApocalypticRay>(id + 0x15, 4.9f, comp => comp.NumCasts >= 5, "AOE end")
-            .DeactivateOnExit<P2ApocalypticRay>();
+        ComponentCondition<ApocalypticRay>(id + 0x10, 2.3f, comp => comp.IsActive);
+        ComponentCondition<ApocalypticRay>(id + 0x15, 4.9f, comp => comp.NumCasts >= 5, "AOE end")
+            .DeactivateOnExit<ApocalypticRay>();
     }
 
     private void P2Whirlwind(uint id, float delay)
@@ -437,7 +438,7 @@ class TEAStates : StateMachineBuilder
     private void P3InceptionFormation(uint id, float delay)
     {
         ActorCast(id, _module.AlexPrime, AID.InceptionFormation, delay, 4, true);
-        ActorTargetable(id + 0x10, _module.AlexPrime, false, 3.1f, "Inception formation")
+        ActorTargetable(id + 0x10, _module.AlexPrime, false, 3.1f, "Boss disappears (inception)")
             .SetHint(StateMachine.StateHint.DowntimeStart)
             .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null);
         ComponentCondition<P3Inception1>(id + 0x20, 4.2f, comp => comp.AllSpheresSpawned)
@@ -446,7 +447,8 @@ class TEAStates : StateMachineBuilder
             .ActivateOnEnter<P3Inception2>(); // note: activated early, since spheres potentially could be intercepted early, and we track their casts to start showing hints
         ActorCast(id + 0x30, _module.AlexPrime, AID.JudgmentCrystal, 4.2f, 3, true);
         // +0.7s: remaining 4 players get icon 96
-        ComponentCondition<P3Inception1>(id + 0x40, 5.8f, comp => comp.CrystalsDone, "Crystals");
+        ComponentCondition<P3Inception1>(id + 0x40, 5.8f, comp => comp.CrystalsDone, "Crystals")
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 5));
         ActorTargetable(id + 0x50, _module.TrueHeart, true, 0.7f);
 
         ComponentCondition<P3Inception2>(id + 0x100, 10.6f, comp => comp.NumCasts >= 1, "Bait 1")
@@ -459,7 +461,8 @@ class TEAStates : StateMachineBuilder
         ActorCast(id + 0x200, _module.AlexPrime, AID.Inception, 2.2f, 5, true)
             .ActivateOnEnter<P3Inception3EarlyHints>()
             .ActivateOnEnter<P3Inception4Hints>(); // component self-activates when all debuffs are applied
-        Condition(id + 0x208, 4.0f, () => _module.TrueHeart()?.IsDead ?? true, "Heart disappears");
+        Condition(id + 0x208, 4.0f, () => _module.TrueHeart()?.IsDead ?? true, "Heart disappears")
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null);
         ComponentCondition<P3Inception3Sacrament>(id + 0x210, 4.3f, comp => comp.NumCasts > 0, "Shared sentence")
             .ActivateOnEnter<P3Inception3Sacrament>()
             .ActivateOnEnter<P3Inception3Debuffs>()
@@ -468,7 +471,7 @@ class TEAStates : StateMachineBuilder
             .DeactivateOnExit<P3Inception3EarlyHints>();
 
         ActorCastStart(id + 0x300, _module.BruteJustice, AID.SuperJump, 5.1f)
-            .ActivateOnEnter<P2SuperJump>()
+            .ActivateOnEnter<P3InceptionSuperJump>()
             .ActivateOnEnter<P3Inception4Cleaves>();
         ComponentCondition<P3Inception4Cleaves>(id + 0x301, 0.9f, comp => comp.NumCasts >= 1)
             .DeactivateOnExit<P3Inception4Hints>();
@@ -476,18 +479,20 @@ class TEAStates : StateMachineBuilder
         ComponentCondition<P3Inception4Cleaves>(id + 0x303, 1.1f, comp => comp.NumCasts >= 3)
             .DeactivateOnExit<P3Inception4Cleaves>();
         ActorCastEnd(id + 0x304, _module.BruteJustice, 0.8f);
-        ComponentCondition<P2SuperJump>(id + 0x305, 0.3f, comp => comp.NumCasts > 0, "Jump")
-            .DeactivateOnExit<P2SuperJump>();
+        ComponentCondition<P3InceptionSuperJump>(id + 0x305, 0.3f, comp => comp.NumCasts > 0, "Jump")
+            .DeactivateOnExit<P3InceptionSuperJump>()
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Center, 4));
 
-        ActorTargetable(id + 0x400, _module.AlexPrime, true, 2.1f, "Inception resolve")
+        ActorTargetable(id + 0x400, _module.AlexPrime, true, 2.1f, "Boss reappears (inception end)")
             .SetHint(StateMachine.StateHint.DowntimeEnd);
     }
 
     private void P3WormholeFormation(uint id, float delay)
     {
         ActorCast(id, _module.AlexPrime, AID.WormholeFormation, delay, 4);
-        ActorTargetable(id + 0x10, _module.AlexPrime, false, 3.1f, "Wormhole formation")
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+        ActorTargetable(id + 0x10, _module.AlexPrime, false, 3.1f, "Boss disappears (wormhole)")
+            .SetHint(StateMachine.StateHint.DowntimeStart)
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 1));
         // +2.2s: PATE 1E43 on alex & bj & cc in their spots
         // +3.4s: CC starts casting limit cut (to 5.4)
         // +5.4s: BJ starts casting link-up (to 8.4)
@@ -499,17 +504,17 @@ class TEAStates : StateMachineBuilder
         // +1.8s: eobjanim 00010002 on wormholes
         ActorCastStart(id + 0x110, _module.BruteJustice, AID.SuperJump, 3.2f);
         ComponentCondition<P2EyeOfTheChakram>(id + 0x120, 2.7f, comp => comp.NumCasts > 0, "Chakrams")
-            .ActivateOnEnter<P2SuperJump>() // TODO: reconsider activation time?..
+            .ActivateOnEnter<P3WormholeSuperJump>() // TODO: reconsider activation time?..
+            .ActivateOnEnter<P3ApocalypticRay>()
             .DeactivateOnExit<P2EyeOfTheChakram>();
         ActorCastEnd(id + 0x130, _module.BruteJustice, 1.1f);
         // +0.2s: alpha sword @ 1
         ComponentCondition<P2SuperJump>(id + 0x140, 0.3f, comp => comp.NumCasts > 0, "Jump")
-            .DeactivateOnExit<P2SuperJump>();
+            .DeactivateOnExit<P3WormholeSuperJump>();
 
-        ActorCastStart(id + 0x200, _module.AlexPrime, AID.SacramentWormhole, 0.8f, true)
-            .ActivateOnEnter<P3ApocalypticRay>();
+        ActorCastStart(id + 0x200, _module.AlexPrime, AID.SacramentWormhole, 0.8f, true);
         // +0.6s: blasty charge @ 2
-        ComponentCondition<P3ApocalypticRay>(id + 0x210, 1.6f, comp => comp.Source != null)
+        ComponentCondition<P3ApocalypticRay>(id + 0x210, 1.6f, comp => comp.IsActive)
             .ActivateOnEnter<P3WormholeSacrament>();
         // +1.8s: alpha sword @ 3
         ComponentCondition<P3WormholeRepentance>(id + 0x220, 2.1f, comp => comp.NumSoaks >= 1, "Wormhole 1");
@@ -535,7 +540,7 @@ class TEAStates : StateMachineBuilder
             .ActivateOnEnter<P3WormholeEnumeration>() // note: icons appear ~0.3s before cast end
             .DeactivateOnExit<P3WormholeIncineratingHeat>()
             .SetHint(StateMachine.StateHint.Raidwide);
-        ActorTargetable(id + 0x330, _module.AlexPrime, true, 4.2f)
+        ActorTargetable(id + 0x330, _module.AlexPrime, true, 4.2f, "Boss reappears (wormhole end)")
             .SetHint(StateMachine.StateHint.DowntimeEnd);
         ComponentCondition<P3WormholeEnumeration>(id + 0x340, 0.5f, comp => !comp.Active, "Enumerations")
             .DeactivateOnExit<P3WormholeEnumeration>();
