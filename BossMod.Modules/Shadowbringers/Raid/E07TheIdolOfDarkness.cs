@@ -192,10 +192,8 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
     private readonly List<(AOEInstance AOE, bool Astral, bool PortalExit, int Wave)> _aoes = [];
     private readonly List<(WPos Pos, Angle Rot)> _pendingExitPortals = [];
     private readonly List<(WPos Pos, Angle Rot)> _exitPortals = [];
-    private readonly List<(bool Astral, int Wave, DateTime Finish)> _pendingPortalEntries = [];
-    private int _portalEntries;
+    private readonly List<(bool Astral, int Wave, DateTime Finish, float Offset)> _pendingPortalEntries = [];
     private int _nextWave;
-    private DateTime _lastEntryFinish;
 
     private static readonly AOEShapeRect _shape50 = new(50, 5);
     private static readonly AOEShapeRect _shape25 = new(25, 5);
@@ -208,9 +206,8 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
 
         if (_pendingPortalEntries.Count > 0 && _exitPortals.Count > 0)
         {
-            // same-wave mixed, offset light first then dark
-            foreach (var e in _pendingPortalEntries.OrderBy(e => e.Finish).ThenByDescending(e => e.Astral))
-                PredictPortalExits(e.Astral, e.Wave, e.Finish);
+            foreach (var e in _pendingPortalEntries)
+                PredictPortalExits(e.Astral, e.Wave, e.Finish, e.Offset);
             _pendingPortalEntries.Clear();
         }
     }
@@ -264,9 +261,7 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
                 _exitPortals.AddRange(_pendingExitPortals);
                 _pendingExitPortals.Clear();
                 _pendingPortalEntries.Clear();
-                _portalEntries = 0;
                 _nextWave = 0;
-                _lastEntryFinish = default;
                 _aoes.RemoveAll(a => a.PortalExit);
                 break;
             case AID.LightsCourseExit:
@@ -314,7 +309,7 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
         }
 
         if (aid is AID.LightsCourseShort or AID.LightsCoursePortal or AID.DarksCoursePortal)
-            _pendingPortalEntries.Add((aid is not AID.DarksCoursePortal, wave, activation));
+            _pendingPortalEntries.Add((aid is not AID.DarksCoursePortal, wave, activation, (caster.Position - Arena.Center).Dot(spell.Rotation.ToDirection().OrthoR())));
     }
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
@@ -360,27 +355,18 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
         return _nextWave++;
     }
 
-    private void PredictPortalExits(bool astral, int wave, DateTime castFinish)
+    private void PredictPortalExits(bool astral, int wave, DateTime castFinish, float offset)
     {
         if (_exitPortals.Count == 0)
             return;
 
         // words of night + multi-portal resolves faster than words of motion portal redirects
         var night = Raid.WithoutSlot().Any(p => p.FindStatus(SID.AstralEffect) != null || p.FindStatus(SID.UmbralEffect) != null);
-        var delay = night ? 3.2f : 6.1f;
-        if (_portalEntries > 0 && Math.Abs((castFinish - _lastEntryFinish).TotalSeconds) < 0.5)
-            delay += 3.1f;
-        _lastEntryFinish = castFinish;
-        var act = castFinish.AddSeconds(delay);
-        var sign = (_portalEntries % 2 == 0) ? 1 : -1;
+        var act = castFinish.AddSeconds(night ? 3.2f : 6.1f);
 
         foreach (var (pos, rot) in _exitPortals)
-        {
-            // both facings emit +Z on the first entry. Second entry takes the other lane.
-            var origin = new WPos(pos.X, pos.Z + 5f * sign);
-            _aoes.Add((new(_shape55, origin, rot, act), astral, true, wave));
-        }
-        _portalEntries++;
+            // beam stays on the same side of its own direction when it goes through the portal
+            _aoes.Add((new(_shape55, pos + offset * rot.ToDirection().OrthoR(), rot, act), astral, true, wave));
     }
 }
 
