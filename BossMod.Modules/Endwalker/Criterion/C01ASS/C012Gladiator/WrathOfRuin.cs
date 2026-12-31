@@ -18,7 +18,12 @@ class GoldenSilverFlame(BossModule module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        // TODO: implement
+        if (!Active)
+            return;
+
+        var safe = SafeCenters(_debuffs[slot]).Select(c => ShapeDistance.Rect(c, new WDir(1, 0), 4.5f, 4.5f, 4.5f)).ToList();
+        if (safe.Count > 0)
+            hints.AddForbiddenZone(ShapeDistance.Union(safe).Inverted(), Module.CastFinishAt(_goldenFlames.Concat(_silverFlames).First().CastInfo));
     }
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)

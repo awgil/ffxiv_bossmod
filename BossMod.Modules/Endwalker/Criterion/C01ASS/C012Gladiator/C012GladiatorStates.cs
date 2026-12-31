@@ -17,7 +17,8 @@ class C012GladiatorStates : StateMachineBuilder
         SculptorsPassion(id + 0x20000, 2.6f);
         MightySmite(id + 0x30000, 10.2f);
         CurseOfTheFallen(id + 0x40000, 8.2f);
-        FlashOfSteel(id + 0x50000, 2.8f);
+        FlashOfSteel(id + 0x50000, 2.8f)
+            .DeactivateOnExit<LingeringEcho>();
         HatefulVisage(id + 0x60000, 12.5f);
         FlashOfSteel(id + 0x70000, 3.4f);
         AccursedVisage(id + 0x80000, 7.2f);
@@ -30,9 +31,9 @@ class C012GladiatorStates : StateMachineBuilder
         Cast(id + 0xF0000, AID.Enrage, 2.1f, 10, "Enrage");
     }
 
-    private void FlashOfSteel(uint id, float delay)
+    private State FlashOfSteel(uint id, float delay)
     {
-        Cast(id, _savage ? AID.SFlashOfSteel : AID.NFlashOfSteel, delay, 5, "Raidwide")
+        return Cast(id, _savage ? AID.SFlashOfSteel : AID.NFlashOfSteel, delay, 5, "Raidwide")
             .SetHint(StateMachine.StateHint.Raidwide);
     }
 
@@ -83,7 +84,8 @@ class C012GladiatorStates : StateMachineBuilder
     {
         Cast(id, _savage ? AID.SCurseOfTheFallen : AID.NCurseOfTheFallen, delay, 5);
         ComponentCondition<CurseOfTheFallen>(id + 2, 1.1f, comp => comp.Active)
-            .ActivateOnEnter<CurseOfTheFallen>();
+            .ActivateOnEnter<CurseOfTheFallen>()
+            .ActivateOnEnter<LingeringEcho>();
 
         CastMulti(id + 0x10, [_savage ? AID.SRingOfMight1Out : AID.NRingOfMight1Out, _savage ? AID.SRingOfMight2Out : AID.NRingOfMight2Out, _savage ? AID.SRingOfMight3Out : AID.NRingOfMight3Out], 3.7f, 10, "Out")
             .ActivateOnEnter<NRingOfMight1Out>(!_savage)
@@ -149,10 +151,10 @@ class C012GladiatorStates : StateMachineBuilder
         WrathOfRuin(id + 0x100, 2.2f);
     }
 
-    // TODO: component for tether?..
     private void CurseOfTheMonument(uint id, float delay)
     {
-        Cast(id, _savage ? AID.SCurseOfTheMonument : AID.NCurseOfTheMonument, delay, 4);
+        Cast(id, _savage ? AID.SCurseOfTheMonument : AID.NCurseOfTheMonument, delay, 4)
+            .ActivateOnEnter<ChainsOfResentment>();
         // +1.0s: debuffs/tethers appear
 
         // after central cast, other pairs are staggered by ~0.6s
@@ -167,7 +169,8 @@ class C012GladiatorStates : StateMachineBuilder
             .ActivateOnEnter<ScreamOfTheFallen>();
         ComponentCondition<ScreamOfTheFallen>(id + 0x110, 0.5f, comp => comp.NumCasts > 0, "Towers 1");
         ComponentCondition<ScreamOfTheFallen>(id + 0x120, 4, comp => comp.NumCasts > 2, "Towers 2")
-            .DeactivateOnExit<ScreamOfTheFallen>();
+            .DeactivateOnExit<ScreamOfTheFallen>()
+            .DeactivateOnExit<ChainsOfResentment>();
     }
 }
 

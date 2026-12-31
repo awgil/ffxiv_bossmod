@@ -152,7 +152,9 @@ class C011SilkieStates : StateMachineBuilder
     private void Tethers1(uint id, float delay)
     {
         CastMulti(id, [_savage ? AID.SBracingSuds : AID.NBracingSuds, _savage ? AID.SChillingSuds : AID.NChillingSuds], delay, 3)
-            .ActivateOnEnter<PuffTethers1>();
+            .ActivateOnEnter<PuffTethers1>()
+            .ActivateOnEnter<NPuffAndTumble>(!_savage)
+            .ActivateOnEnter<SPuffAndTumble>(_savage);
         Cast(id + 0x10, _savage ? AID.SFreshPuff : AID.NFreshPuff, 2.1f, 4);
         // +1.1s: puffs appear
         // +3.2s: tethers appear
@@ -160,13 +162,16 @@ class C011SilkieStates : StateMachineBuilder
         // +10.9s/+11.7s: puff and tumble end
 
         SoapingSpree(id + 0x1000, 12.3f, "Tethers + Puffs")
-            .DeactivateOnExit<PuffTethers1>();
+            .DeactivateOnExit<PuffTethers1>()
+            .DeactivateOnExit<PuffAndTumble>();
     }
 
     private void Tethers2(uint id, float delay)
     {
         Cast(id, _savage ? AID.SBracingSuds : AID.NBracingSuds, delay, 3)
-            .ActivateOnEnter<PuffTethers2>();
+            .ActivateOnEnter<PuffTethers2>()
+            .ActivateOnEnter<NPuffAndTumble>(!_savage)
+            .ActivateOnEnter<SPuffAndTumble>(_savage);
         Cast(id + 0x10, _savage ? AID.SFreshPuff : AID.NFreshPuff, 2.1f, 4);
         // +1.1s: puffs appear
         // +3.2s: tethers appear
@@ -175,7 +180,8 @@ class C011SilkieStates : StateMachineBuilder
 
         SqueakyClean(id + 0x20, 2.1f);
         SoapingSpree(id + 0x30, 4.1f, "Tethers + Puffs")
-            .DeactivateOnExit<PuffTethers2>();
+            .DeactivateOnExit<PuffTethers2>()
+            .DeactivateOnExit<PuffAndTumble>();
     }
 }
 

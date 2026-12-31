@@ -21,6 +21,13 @@ class EasternEwers(BossModule module) : Components.Exaflare(module, 4)
                 return;
             }
 
+            if ((AID)spell.Action.ID is AID.NBrimOver or AID.SBrimOver)
+            {
+                Lines[index].NextExplosion = WorldState.FutureTime(2.1f);
+                --Lines[index].ExplosionsLeft;
+                return;
+            }
+
             AdvanceLine(Lines[index], caster.Position);
             if (Lines[index].ExplosionsLeft == 0)
                 Lines.RemoveAt(index);

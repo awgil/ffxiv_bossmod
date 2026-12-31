@@ -61,6 +61,18 @@ class SlipperySoapCharge(BossModule module) : Components.Knockback(module)
         }
     }
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+        if (_chargeTarget == null)
+            return;
+
+        if (_chargeTarget != actor)
+            hints.AddForbiddenZone(ShapeDistance.InvertedRect(Module.PrimaryActor.Position, _chargeDir, _chargeShape.LengthFront, 0, _chargeShape.HalfWidth - 1), _chargeResolve);
+        if (_color == SlipperySoap.Color.Blue)
+            hints.AddSpecialMode(AIHints.SpecialMode.Freezing, _chargeResolve);
+    }
+
     public override void DrawArenaBackground(int pcSlot, Actor pc)
     {
         if (_chargeTarget != null)
@@ -84,7 +96,7 @@ class SlipperySoapCharge(BossModule module) : Components.Knockback(module)
         {
             case AID.SlipperySoapTargetSelection:
                 _chargeTarget = WorldState.Actors.Find(spell.MainTargetID);
-                _chargeResolve = WorldState.FutureTime(5.5f);
+                _chargeResolve = WorldState.FutureTime(5.2f);
                 break;
             case AID.NSlipperySoapAOEBlue:
             case AID.NSlipperySoapAOEGreen:
@@ -101,25 +113,25 @@ class SlipperySoapCharge(BossModule module) : Components.Knockback(module)
 class SlipperySoapAOE(BossModule module) : Components.GenericAOEs(module)
 {
     private SlipperySoap.Color _color;
+    private readonly DateTime _activation = module.WorldState.FutureTime(3.6f);
 
     public bool Active => _color != SlipperySoap.Color.None;
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        // TODO: activation
         switch (_color)
         {
             case SlipperySoap.Color.Green:
-                yield return new(C011Silkie.ShapeGreen, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation);
+                yield return new(C011Silkie.ShapeGreen, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation, _activation);
                 break;
             case SlipperySoap.Color.Blue:
-                yield return new(C011Silkie.ShapeBlue, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation);
+                yield return new(C011Silkie.ShapeBlue, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation, _activation);
                 break;
             case SlipperySoap.Color.Yellow:
-                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation + 45.Degrees());
-                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation + 135.Degrees());
-                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation - 135.Degrees());
-                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation - 45.Degrees());
+                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation + 45.Degrees(), _activation);
+                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation + 135.Degrees(), _activation);
+                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation - 135.Degrees(), _activation);
+                yield return new(C011Silkie.ShapeYellow, Module.PrimaryActor.Position, Module.PrimaryActor.Rotation - 45.Degrees(), _activation);
                 break;
         }
     }
@@ -147,6 +159,6 @@ class SoapsudStatic(BossModule module) : Components.UniformStackSpread(module, 0
     public override void OnStatusGain(Actor actor, ActorStatus status)
     {
         if (actor == Module.PrimaryActor && SlipperySoap.ColorForStatus(status.ID) == SlipperySoap.Color.Yellow)
-            AddSpreads(Raid.WithoutSlot(true));
+            AddSpreads(Raid.WithoutSlot(true), WorldState.FutureTime(3.9f));
     }
 }
