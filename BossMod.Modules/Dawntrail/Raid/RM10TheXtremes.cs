@@ -115,7 +115,24 @@ class CutbackBlazeVoidzones(BossModule module) : Components.VoidzoneAtCastTarget
 }
 class DiversDare(BossModule module) : Components.RaidwideCast(module, AID.DiversDare);
 class DiversDare1(BossModule module) : Components.RaidwideCast(module, AID.DiversDare1);
-class SickSwell(BossModule module) : Components.KnockbackFromCastTarget(module, AID.SickSwell1, 10, kind: Kind.DirForward);
+class SickSwell(BossModule module) : Components.KnockbackFromCastTarget(module, AID.SickSwell1, 10, kind: Kind.DirForward)
+{
+    public override RayTest TrajectoryUnsafe(int slot, Actor actor)
+    {
+        var res = base.TrajectoryUnsafe(slot, actor);
+        foreach (var aoe in Module.FindComponent<HotAerialVoidzone>()?.ActiveAOEs(slot, actor) ?? [])
+        {
+            var center = aoe.Origin;
+            res |= new RayTest((from, to) =>
+            {
+                var path = to - from;
+                var closest = from + path * VV.Clamp((center - from).Dot(path) / path.LengthSq(), VFloat.Zero, VFloat.One);
+                return (closest - center).LengthSq() < 6.5f * 6.5f;
+            });
+        }
+        return res;
+    }
+}
 class SickestTakeOff(BossModule module) : Components.StandardAOEs(module, AID.SickestTakeOff1, new AOEShapeRect(50f, 7.5f));
 class DeepVarial(BossModule module) : Components.GenericAOEs(module)
 {
