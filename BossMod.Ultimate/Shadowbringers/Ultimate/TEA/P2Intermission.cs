@@ -149,25 +149,24 @@ class P2IntermissionAI(BossModule module) : BossComponent(module)
         if (nextBlasterIndex == 4)
             nextBlasterIndex++;
 
-        var nextOuter = Blaster.BlasterCenters(nextBlasterIndex).FirstOrNull();
+        var nextOuter = Blaster.NumCasts is 0 or > 14
+            ? null
+            : Blaster.BlasterCenters(nextBlasterIndex).FirstOrNull();
 
-        // everyone should move to safe cone asap
-        if (Blaster.NumCasts == 2)
-            hints.AddForbiddenZone(ShapeDistance.DonutSector(Arena.Center, 10, 100, rotationStart, 80.Degrees()).Inverted(), Blaster.NextExpected.AddSeconds(2.2f));
-        else if (Blaster.NumCasts > 2 && LimitCut.NumCasts < 8)
+        if (Blaster.NumCasts is >= 2 and < 18)
             hints.AddForbiddenZone(ShapeDistance.Circle(Arena.Center, 10));
 
         void BaitSwordAt(Angle angle, int predictionLength = 0)
         {
             var baitPos = Arena.Center + angle.ToDirection() * 19;
-            hints.AddForbiddenZone(ShapeDistance.PrecisePosition(baitPos, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), LimitCut.NextTeleport);
+            hints.AddDestinationForced(baitPos, actor.Position, LimitCut.NextTeleport);
             hints.ForbiddenDirections.Add(((angle + 180.Degrees()).Normalized(), 175.Degrees(), LimitCut.NextTeleport.AddSeconds(predictionLength * 4.6f)));
         }
 
         void BaitChargeAt(Angle angle, int predictionLength = 0)
         {
             var baitPos = Arena.Center + angle.ToDirection() * 19;
-            hints.AddForbiddenZone(ShapeDistance.PrecisePosition(baitPos, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), LimitCut.NextHit.AddSeconds(predictionLength * 4.6f).AddSeconds(1));
+            hints.AddDestinationForced(baitPos, actor.Position, LimitCut.NextHit.AddSeconds(predictionLength * 4.6f).AddSeconds(1));
         }
 
         var (currentBaitAngle, nextBaitAngle) = LimitCut.NumCasts switch
@@ -199,7 +198,7 @@ class P2IntermissionAI(BossModule module) : BossComponent(module)
                 if (orderRelative == 1 && ((TEA)Module).CruiseChaser() is { } cc)
                 {
                     var ortho = (cc.Position - Arena.Center).Normalized().OrthoL() * 3;
-                    hints.AddForbiddenZone(ShapeDistance.PrecisePosition(cc.Position + ortho, new(0, 1), Arena.Bounds.MapResolution, actor.Position, 0.1f), LimitCut.NextHit);
+                    hints.AddDestinationForced(cc.Position + ortho, actor.Position, LimitCut.NextHit);
                 }
 
                 if (orderRelative == 2)
