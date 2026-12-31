@@ -1,3 +1,4 @@
+using BossMod.Data;
 using System.Diagnostics;
 
 namespace BossMod;
@@ -37,7 +38,7 @@ public sealed class AIHints
         public bool CanMove = true;
         public WPos? DesiredPosition; // tank AI will try to move enemy to this position
         public Angle? DesiredRotation; // tank AI will try to rotate enemy to this angle
-        public float TankDistance = 2; // enemy will start moving if distance between hitboxes is bigger than this
+        public float TankDistance = EnemyBehavior.DefaultTankDistance; // enemy will start moving if distance between hitboxes is bigger than this
         public bool ShouldBeTanked; // tank AI will try to tank this enemy
         public bool PreferProvoking; // tank AI will provoke enemy if not targeted
         public bool PreferShirking; // TODO: better name

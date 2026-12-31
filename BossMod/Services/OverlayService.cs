@@ -87,8 +87,8 @@ internal class OverlayService(
         {
             if (EnemyBehavior.TryGet(target.OID, out var rec))
             {
-                if (rec.CanMove)
-                    camera.AddCircle(tpos, target.HitboxRadius + rec.TankDistance + player.HitboxRadius, _uiConfig.FallbackColor.ABGR, 2);
+                if (rec.TankDistance is { } td)
+                    camera.AddCircle(tpos, target.HitboxRadius + td + player.HitboxRadius, _uiConfig.FallbackColor.ABGR, 2);
             }
             else
             {

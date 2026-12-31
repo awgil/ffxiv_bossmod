@@ -148,8 +148,10 @@ public sealed class AIHintsBuilder : IDisposable
 
             if (EnemyBehavior.TryGet(actor.OID, out var beh))
             {
-                enemy.TankDistance = beh.TankDistance;
-                enemy.CanMove = beh.CanMove;
+                if (beh.TankDistance is { } td)
+                    enemy.TankDistance = td;
+                else
+                    enemy.CanMove = false;
             }
 
             hints.PotentialTargets.Add(enemy);
