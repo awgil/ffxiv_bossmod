@@ -19,7 +19,7 @@ class EyeOfTheStorm(BossModule module) : Components.GenericAOEs(module, AID.EyeO
         if (spell.Action == WatchedAction)
         {
             _caster = caster;
-            _nextCastAt = Module.CastFinishAt(caster.CastInfo!);
+            _nextCastAt = Module.CastFinishAt(caster.CastInfo);
         }
     }
 

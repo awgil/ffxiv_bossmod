@@ -168,7 +168,7 @@ class DRS1States : StateMachineBuilder
     private State BalefulBladeCastStart(uint id, float delay)
     {
         // note: there could be an extra phantom edge cast (7.3 to 3.3 before next cast start), but it doesn't change the baleful blade delay
-        return Condition(id, delay, () => (Module.PrimaryActor.CastInfo?.IsSpell() ?? false) && (AID)Module.PrimaryActor.CastInfo!.Action.ID is AID.BalefulBlade1 or AID.BalefulBlade2, maxOverdue: 10000)
+        return Condition(id, delay, () => (Module.PrimaryActor.CastInfo?.IsSpell() ?? false) && (AID)Module.PrimaryActor.CastInfo.Action.ID is AID.BalefulBlade1 or AID.BalefulBlade2, maxOverdue: 10000)
             .SetHint(StateMachine.StateHint.BossCastStart);
     }
 

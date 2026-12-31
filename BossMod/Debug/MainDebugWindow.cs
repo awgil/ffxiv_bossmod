@@ -492,7 +492,7 @@ class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ActionManage
 
     private void DrawWindowSystem()
     {
-        ImGui.TextUnformatted($"Any focus: {Service.WindowSystem!.HasAnyFocus}");
+        ImGui.TextUnformatted($"Any focus: {Service.WindowSystem.HasAnyFocus}");
         foreach (var w in Service.WindowSystem.Windows)
         {
             ImGui.TextUnformatted($"{w.WindowName}: focus={w.IsFocused}");

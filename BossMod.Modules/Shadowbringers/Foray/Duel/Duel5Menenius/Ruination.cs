@@ -35,7 +35,7 @@ class RuinationExaflare(BossModule module) : Components.Exaflare(module, 4)
         {
             Next = caster.Position;
             Advance = 4 * caster.Rotation.ToDirection();
-            NextExplosion = module.CastFinishAt(caster.CastInfo!);
+            NextExplosion = module.CastFinishAt(caster.CastInfo);
             TimeToMove = 1.1f;
             ExplosionsLeft = 6;
             MaxShownExplosions = 7;

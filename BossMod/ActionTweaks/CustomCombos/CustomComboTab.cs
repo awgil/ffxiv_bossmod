@@ -108,7 +108,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
                 _config.Modified.Fire();
             }
         }
-        if (hotbars!.Messages.Count > 0)
+        if (hotbars.Messages.Count > 0)
         {
             foreach (var msg in hotbars.Messages)
                 ImGui.TextColored(0xff4c4cff, msg);
@@ -182,13 +182,13 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
         {
             ImGui.SameLine();
             if (ImGui.Button("Cover all"))
-                hotbars!.CoverBar(_bar);
+                hotbars.CoverBar(_bar);
         }
         if (covered > 0)
         {
             ImGui.SameLine();
             if (ImGui.Button("Uncover all"))
-                hotbars!.UncoverBar(_bar);
+                hotbars.UncoverBar(_bar);
         }
     }
 
@@ -313,9 +313,9 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
         if (ImGui.Button(entry != null ? "Uncover" : "Cover"))
         {
             if (entry != null)
-                hotbars!.UncoverSlot(_bar, slot);
+                hotbars.UncoverSlot(_bar, slot);
             else
-                hotbars!.CoverSlot(_bar, slot);
+                hotbars.CoverSlot(_bar, slot);
         }
     }
 
@@ -366,7 +366,7 @@ public sealed unsafe class CustomComboTab(WorldState ws, RotationDatabase db, Sl
         ImGui.SameLine();
         modified |= ImGui.Checkbox("Enabled", ref combo.Enabled);
 
-        var res = slotCombos!.Resolve(combo);
+        var res = slotCombos.Resolve(combo);
         UIMisc.Image(res.Action != 0 ? Service.Texture?.GetFromGameIcon(CustomComboData.ActionIcon(res.Action)) : null, new(ImGui.GetFrameHeight()));
         ImGui.SameLine();
         ImGui.AlignTextToFramePadding();

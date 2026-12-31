@@ -57,7 +57,7 @@ class Stance(BossModule module) : Components.GenericAOEs(module)
     {
         if (!(Module.PrimaryActor.CastInfo?.IsSpell() ?? false))
             return;
-        var hint = (AID)Module.PrimaryActor.CastInfo!.Action.ID switch
+        var hint = (AID)Module.PrimaryActor.CastInfo.Action.ID switch
         {
             AID.Brace1 or AID.Brace2 or AID.Brace3 or AID.Brace4 => "Select directions",
             AID.LickwhipStance => "Cleave sides literal",

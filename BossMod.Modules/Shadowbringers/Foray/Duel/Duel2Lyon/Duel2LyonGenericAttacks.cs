@@ -78,7 +78,7 @@ class NaturesBlood(BossModule module) : Components.Exaflare(module, 4)
         {
             Next = caster.Position;
             Advance = 6 * caster.Rotation.ToDirection();
-            NextExplosion = module.CastFinishAt(caster.CastInfo!);
+            NextExplosion = module.CastFinishAt(caster.CastInfo);
             TimeToMove = 1.1f; //note the actual time between exaflare moves seems to vary by upto 100ms, but all 4 exaflares move at the same time
             ExplosionsLeft = 7;
             MaxShownExplosions = 3;

@@ -44,9 +44,9 @@ public static class Food
     {
         static bool isUseful(Lumina.Excel.Sheets.ItemFood.ParamsStruct p) => p.BaseParam.RowId > 0 && Enum.IsDefined((PlayerStat)p.BaseParam.RowId);
 
-        var itemFoodSheet = Service.LuminaSheet<Lumina.Excel.Sheets.ItemFood>()!;
+        var itemFoodSheet = Service.LuminaSheet<Lumina.Excel.Sheets.ItemFood>();
         var res = new BattleFood[itemFoodSheet.Count];
-        foreach (var item in Service.LuminaSheet<Lumina.Excel.Sheets.Item>()!)
+        foreach (var item in Service.LuminaSheet<Lumina.Excel.Sheets.Item>())
         {
             var data = item.ItemAction.Value.Data;
             if (data[0] != StatusWellFed || !itemFoodSheet.TryGetRow(data[1], out var food))

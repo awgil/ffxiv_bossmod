@@ -78,7 +78,7 @@ class TargetPriorityHandler(BossModule module) : BossComponent(module)
             if (!playerIsAttacked)
             {
                 if (actor.DistanceToHitbox(BladeOfLight) > 5.5f)
-                    hints.ForcedMovement = (BladeOfLight!.Position - actor.Position).ToVec3();
+                    hints.ForcedMovement = (BladeOfLight.Position - actor.Position).ToVec3();
                 else
                     hints.InteractWithTarget = BladeOfLight;
             }

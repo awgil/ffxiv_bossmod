@@ -25,11 +25,11 @@ class EyeOfTheStormGeocrush(BossModule module) : BossComponent(module)
             // we want to stand in a small ring near inner edge of aoe
             var inner = ShapeDistance.Circle(_eotsCaster.Position, _aoeEOTS.InnerRadius - 2);
             var outer = ShapeDistance.InvertedCircle(_eotsCaster.Position, _aoeEOTS.InnerRadius);
-            hints.AddForbiddenZone(p => VV.Min(inner.Call(p), outer.Call(p)), Module.CastFinishAt(_eotsCaster.CastInfo!));
+            hints.AddForbiddenZone(p => VV.Min(inner.Call(p), outer.Call(p)), Module.CastFinishAt(_eotsCaster.CastInfo));
         }
         else if (_geocrushCaster != null)
         {
-            hints.AddForbiddenZone(_aoeGeocrush, _geocrushCaster.Position, new(), Module.CastFinishAt(_geocrushCaster.CastInfo!));
+            hints.AddForbiddenZone(_aoeGeocrush, _geocrushCaster.Position, new(), Module.CastFinishAt(_geocrushCaster.CastInfo));
         }
     }
 

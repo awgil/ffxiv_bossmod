@@ -87,7 +87,7 @@ public static class BossModuleRegistry
             if (primaryOID == 0 && oidType != null)
             {
                 if (Enum.TryParse(oidType, "Boss", out var oid))
-                    primaryOID = (uint)oid!;
+                    primaryOID = (uint)oid;
             }
             if (primaryOID == 0)
             {

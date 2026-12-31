@@ -77,7 +77,7 @@ public class AIHintsVisualizer(AIHints hints, WorldState ws, Actor player, float
             ImGui.TextUnformatted($"Obstacles={hints.PathfindMapObstacles}");
             ImGui.TextUnformatted($"Floors={hints.PathfindMapFloors?.ToString() ?? "none"}");
             _pathfindVisualizer ??= BuildPathfindingVisualizer();
-            _pathfindVisualizer!.Draw();
+            _pathfindVisualizer.Draw();
             ImGui.TextUnformatted($"Rasterize Time={_naviTime:f3}");
             ImGui.TextUnformatted($"Leeway={_navi.LeewaySeconds:f3}, ttg={_navi.TimeToGoal:f3}, dist={(_navi.Destination != null ? $"{(_navi.Destination.Value - player.Position).Length():f3}" : "---")}");
         }

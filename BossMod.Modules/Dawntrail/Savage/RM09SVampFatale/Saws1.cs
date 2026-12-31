@@ -66,7 +66,7 @@ class CoffinFiller(BossModule module) : Components.GenericAOEs(module)
             if (act.Caster.CastInfo == null)
                 continue;
 
-            yield return new AOEInstance(new AOEShapeRect(act.Length, 2.5f), act.Caster.CastInfo!.LocXZ, act.Caster.CastInfo!.Rotation, Module.CastFinishAt(act.Caster.CastInfo));
+            yield return new AOEInstance(new AOEShapeRect(act.Length, 2.5f), act.Caster.CastInfo.LocXZ, act.Caster.CastInfo.Rotation, Module.CastFinishAt(act.Caster.CastInfo));
         }
     }
 

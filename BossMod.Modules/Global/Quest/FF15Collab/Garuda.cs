@@ -70,7 +70,7 @@ class Microburst(BossModule module) : Components.StandardAOEs(module, AID.Microb
     {
         base.AddAIHints(slot, actor, assignment, hints);
         if (casting && actor.Position.AlmostEqual(Module.PrimaryActor.Position, 15))
-            hints.ActionsToExecute.Push(ActionID.MakeSpell(Roleplay.AID.WarpStrike), Module.Enemies(OID.Monolith).FirstOrDefault()!, ActionQueue.Priority.High);
+            hints.ActionsToExecute.Push(ActionID.MakeSpell(Roleplay.AID.WarpStrike), Module.Enemies(OID.Monolith).FirstOrDefault(), ActionQueue.Priority.High);
     }
 }
 
@@ -104,7 +104,7 @@ class MistralShriek(BossModule module) : Components.StandardAOEs(module, AID.Mis
     {
         base.AddAIHints(slot, actor, assignment, hints);
         if (casting)
-            hints.ActionsToExecute.Push(ActionID.MakeSpell(Roleplay.AID.WarpStrike), Module.Enemies(OID.Monolith).FirstOrDefault(p => !p.Position.AlmostEqual(Module.PrimaryActor.Position, 5))!, ActionQueue.Priority.High);
+            hints.ActionsToExecute.Push(ActionID.MakeSpell(Roleplay.AID.WarpStrike), Module.Enemies(OID.Monolith).FirstOrDefault(p => !p.Position.AlmostEqual(Module.PrimaryActor.Position, 5)), ActionQueue.Priority.High);
         if (WorldState.CurrentTime > done && WorldState.CurrentTime < done.AddSeconds(2))
             hints.ActionsToExecute.Push(ActionID.MakeSpell(Roleplay.AID.WarpStrike), Module.PrimaryActor, ActionQueue.Priority.High);
     }

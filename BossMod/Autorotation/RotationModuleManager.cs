@@ -457,7 +457,7 @@ public sealed class RotationModuleManager : IDisposable
 
     private static WPos? FindLosDestination(Bitmap.Region obstacleRegion, WPos mapCenter, Actor player, Actor target, out string debug)
     {
-        var map = obstacleRegion.Bitmap!;
+        var map = obstacleRegion.Bitmap;
         var w = map.Width;
         var h = map.Height;
         if (w <= 0 || h <= 0)
