@@ -75,9 +75,15 @@ class ToxicBreath(BossModule module) : Components.GenericAOEs(module, AID._Weapo
     }
 }
 
-class ToxicVomit(BossModule module) : Components.VoidzoneAtCastTarget(module, 6, AID._Weaponskill_ToxicVomit, OID.PoisonPuddle, 1.4f)
+class ToxicVomit : Components.VoidzoneAtCastTarget
 {
-    readonly ResistHelper Resists = module.FindComponent<ResistHelper>()!;
+    readonly ResistHelper Resists;
+
+    public ToxicVomit(BossModule module) : base(module, 6, AID._Weaponskill_ToxicVomit, OID.PoisonPuddle, 1.4f)
+    {
+        Resists = module.FindComponent<ResistHelper>()!;
+        HintDuringCast = false;
+    }
 
     bool PoisonImmune => Resists[ResistHelper.Resistance.Poison] > WorldState.FutureTime(5);
 
