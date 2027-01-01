@@ -144,7 +144,7 @@ class ReplayDetailsWindow : UIWindow
                 ImGui.TableNextRow();
 
                 ImGui.TableNextColumn();
-                using (ImRaii.Child("arena"))
+                using (ImRaii.Child("arena", FillCell))
                     DrawArenaColumn(module, pov);
 
                 ImGui.TableNextColumn();
@@ -155,6 +155,9 @@ class ReplayDetailsWindow : UIWindow
         if (resetPF)
             ResetPF();
     }
+
+    // the rest of a layout cell; the table adds its padding below it, which would give the whole window a scrollbar
+    private static Vector2 FillCell => new(0, -ImGui.GetStyle().CellPadding.Y);
 
     private static float ArenaColumnWidth(BossModule? module)
     {
@@ -426,7 +429,7 @@ class ReplayDetailsWindow : UIWindow
         using var tab = ImRaii.TabItem(name);
         if (!tab)
             return;
-        using var contents = ImRaii.Child("contents", default, false, ImGuiWindowFlags.HorizontalScrollbar);
+        using var contents = ImRaii.Child("contents", FillCell, false, ImGuiWindowFlags.HorizontalScrollbar);
         if (contents)
             draw();
     }
