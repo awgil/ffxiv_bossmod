@@ -1080,6 +1080,7 @@ class ReplayDetailsWindow : UIWindow
     private void ResetPF()
     {
         _pfVisu = null;
+        _zoneOverlay.Invalidate();
     }
 
     private void SplitLog()
