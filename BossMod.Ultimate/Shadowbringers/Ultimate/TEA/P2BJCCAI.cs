@@ -254,9 +254,9 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             switch (assignment)
             {
                 case Assignment.M1:
-                    return new(enumM1, prioOverride ?? 6);
+                    return new(enumM1, prioOverride ?? 1);
                 case Assignment.M2:
-                    return new(enumM2, prioOverride ?? 7);
+                    return new(enumM2, prioOverride ?? 2);
                 case Assignment.H1:
                     return new(enumH1, prioOverride ?? 5);
                 case Assignment.H2:

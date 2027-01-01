@@ -25,7 +25,8 @@ class P3EnragePriority(BossModule module) : BossComponent(module)
             switch ((OID)target.Actor.OID)
             {
                 case OID.CruiseChaser:
-                    target.Priority = 2;
+                    target.Priority = 1;
+                    target.ShouldBeTargeted = true; // kill CC first, but we should hit BJ with cleaves when possible
                     target.CanMove = false;
                     break;
                 case OID.BruteJustice:

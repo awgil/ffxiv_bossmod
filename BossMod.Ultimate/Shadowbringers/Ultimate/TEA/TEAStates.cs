@@ -568,11 +568,12 @@ class TEAStates : StateMachineBuilder
         var castEnd = 75f;
         ComponentCondition<P3JWave>(id + 0x30, 4, jw => jw.NumCasts > 0, "Raidwide 1");
         castEnd -= 4;
-        for (var i = 2u; i < 10; i++)
+        var i = 2u;
+        while (castEnd > 8)
         {
-            var x = i;
-            ComponentCondition<P3JWave>(id + 0x30 + i, 3, jw => jw.NumCasts == x, $"Raidwide {i}");
+            ComponentCondition<P3JWave>(id + 0x30 + i, 3, jw => jw.NumCasts == i, $"Raidwide {i}");
             castEnd -= 3;
+            i += 1;
         }
         ActorCastEnd(id + 0x100, _module.AlexPrime, castEnd, true, "Enrage");
         // +0.9s after cast start: bj targetable
