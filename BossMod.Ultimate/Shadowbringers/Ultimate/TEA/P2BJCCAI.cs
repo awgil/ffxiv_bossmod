@@ -92,6 +92,19 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         if (CurrentState == State.BlasterBait && assignment is not (Assignment.MT or Assignment.M1 or Assignment.M2))
             hints.AddForbiddenZone(ShapeDistance.Circle(Arena.Center, 15), NextDeadline);
 
+        if (CurrentState == State.Water1)
+        {
+            switch (assignment)
+            {
+                case Assignment.M1:
+                    hints.GoalZones.AddSimple(ShapeDistance.Cone(Arena.Center, 15, -90.Degrees(), 90.Degrees()).Discretize(), 0.75f);
+                    break;
+                case Assignment.M2:
+                    hints.GoalZones.AddSimple(ShapeDistance.Cone(Arena.Center, 15, 90.Degrees(), 90.Degrees()).Discretize(), 0.75f);
+                    break;
+            }
+        }
+
         // for the remainder of the phase until judgment, all actors need to not only have a destination but also know where all of their party members intend to go - naive pathfinding will give us accidental passes
         if (CurrentState is >= State.BlasterBait and <= State.Gavel)
         {
@@ -171,7 +184,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         };
 
         if (CurrentState is >= State.NisiAssign and < State.BlasterBait or State.Photon)
-            return new(clockSpot.ToDirection() * 4 + Arena.Center);
+            return new(clockSpot.ToDirection() * 4 + Arena.Center, UseForbiddenZone: true);
 
         if (CurrentState == State.BlasterBait)
         {
@@ -329,17 +342,17 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 case Assignment.M2:
                     return new(new(100, 99), -1);
                 case Assignment.R1:
-                    return new(destOverride ?? new(116.5f, 95.5f), 3);
+                    return new(destOverride ?? new(116.5f, 95.5f), 3, true);
                 case Assignment.R2:
                     return new(destOverride ?? new(113, 98), 6);
                 case Assignment.H1:
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                        return new(new(97, 86), -4);
+                        return new(new(97, 86), -4, true);
 
                     return new(destOverride ?? new(110.5f, 95), -2);
                 case Assignment.H2:
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                        return new(new(103, 86), -4);
+                        return new(new(103, 86), -4, true);
 
                     return new(destOverride ?? new(110.5f, 95), 5);
             }
@@ -422,7 +435,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             {
                 if (stack.WaterTarget == actor)
                     // water stack is always on a ranged player so they should move asap
-                    return new(new(113.75f, 91.75f), 5, true);
+                    return new(new(113.75f, 91.75f), 6, true);
 
                 if (stack.LightningTarget == actor)
                     return new(new(108, 108), 2, true);
@@ -435,8 +448,8 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             int buddyOrderNS;
             int myOrderNS;
 
-            MovementDecision meleeTop = new(new(107, 89.75f), ForceStraightLine: true);
-            MovementDecision meleeBottom = new(new(107, 93.75f), ForceStraightLine: true);
+            MovementDecision meleeTop = new(new(107, 89.75f), 5, true);
+            MovementDecision meleeBottom = new(new(107, 93.75f), 5, true);
 
             switch (assignment)
             {
@@ -584,6 +597,12 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             CurrentState++;
 
         Nisi ??= Module.FindComponent<P2Nisi>();
+
+        if (CurrentState == State.Water2 && Module.Enemies(OID.BruteJustice).FirstOrDefault() is { } bj && bj.Position.Z <= 92)
+            BossPosition.DesiredBJ.Position = new(100, bj.Position.Z);
+
+        if (CurrentState == State.Propeller && Module.Enemies(OID.CruiseChaser).FirstOrDefault() is { } cc && cc.Position.X <= 84)
+            BossPosition.DesiredCC.Position = new(cc.Position.X, 100);
     }
 
     protected override void OnStateChange(State prevState)
