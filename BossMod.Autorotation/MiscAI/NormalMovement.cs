@@ -193,7 +193,7 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
             Hints.AddForbiddenZone(ShapeDistance.Donut(Player.Position, 1, distance - 1), World.FutureTime(2));
         }
 
-        foreach (var enemy in Hints.PotentialTargets.Where(e => e.Actor.TargetID == Player.InstanceID))
+        foreach (var enemy in Hints.PotentialTargets.Where(e => e.Actor.TargetID == Player.InstanceID && e.Actor.CastInfo == null))
         {
             if (enemy.CanMove && enemy.DesiredPosition is { } pos)
                 Hints.GoalZones.Add(Hints.PullTargetToLocation(enemy.Actor, pos, Player, GCD, 0.5f, enemy.Priority >= 0));

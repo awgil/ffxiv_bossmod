@@ -11,7 +11,11 @@ public class GenericStackSpread(BossModule module, bool alwaysShowSpreads = fals
         public int MinSize = minSize;
         public int MaxSize = maxSize;
         public DateTime Activation = activation;
-        public BitMask ForbiddenPlayers = forbiddenPlayers; // raid members that aren't allowed to participate in the stack
+        // raid members that aren't allowed to participate in the stack
+        public BitMask ForbiddenPlayers = forbiddenPlayers;
+        // same as above, but used for AI mode only, when we have an ad-hoc sorting system that might not make sense for humans to follow (e.g. sorting by instanceid)
+        // AI should pick the correct stack, but if the player isn't using automation, they shouldn't be given confusing hints about where the component decided they should go
+        public BitMask ForbiddenForAI = forbiddenPlayers;
         public int Hits = hits;
     }
 
@@ -110,7 +114,7 @@ public class GenericStackSpread(BossModule module, bool alwaysShowSpreads = fals
             foreach (var p in Raid.WithoutSlot().Exclude(actor))
                 hints.AddForbiddenZone(ShapeDistance.Circle(p.Position, actorSpread.Radius), actorSpread.Activation);
 
-        foreach (var avoid in ActiveStacks.Where(s => s.Target != actor && (s.ForbiddenPlayers[slot] || numOthersInside(s) >= s.MaxSize)))
+        foreach (var avoid in ActiveStacks.Where(s => s.Target != actor && (s.ForbiddenForAI[slot] || numOthersInside(s) >= s.MaxSize)))
             hints.AddForbiddenZone(ShapeDistance.Circle(avoid.Target.Position, avoid.Radius), avoid.Activation);
 
         if (Stacks.FirstOrDefault(s => s.Target == actor) is var actorStack && actorStack.Target != null)
@@ -121,14 +125,14 @@ public class GenericStackSpread(BossModule module, bool alwaysShowSpreads = fals
                     hints.AddForbiddenZone(ShapeDistance.Circle(stackWith.Target.Position, stackWith.Radius), stackWith.Activation);
 
             // and try to stack with closest non-stack/spread player
-            var closest = Raid.WithSlot().Where(p => p.Item2 != actor && !IsSpreadTarget(p.Item2) && !IsStackTarget(p.Item2) && !actorStack.ForbiddenPlayers[p.Item1]).Select(p => p.Item2).Closest(actor.Position);
+            var closest = Raid.WithSlot().Where(p => p.Item2 != actor && !IsSpreadTarget(p.Item2) && !IsStackTarget(p.Item2) && !actorStack.ForbiddenForAI[p.Item1]).Select(p => p.Item2).Closest(actor.Position);
             if (closest != null)
                 hints.AddForbiddenZone(ShapeDistance.InvertedCircle(closest.Position, actorStack.Radius * 0.5f), actorStack.Activation);
         }
         else if (actorSpread.Target == null)
         {
             // TODO: handle multi stacks better...
-            var closestStack = ActiveStacks.Where(s => !s.ForbiddenPlayers[slot] && numOthersInside(s) < s.MaxSize).MinBy(s => (s.Target.Position - actor.Position).LengthSq());
+            var closestStack = ActiveStacks.Where(s => !s.ForbiddenForAI[slot] && numOthersInside(s) < s.MaxSize).MinBy(s => (s.Target.Position - actor.Position).LengthSq());
             if (closestStack.Target != null)
                 hints.AddForbiddenZone(ShapeDistance.InvertedCircle(closestStack.Target.Position, closestStack.Radius), closestStack.Activation);
         }
@@ -146,7 +150,7 @@ public class GenericStackSpread(BossModule module, bool alwaysShowSpreads = fals
             }
             foreach (var s in ActiveStacks)
             {
-                stackMask |= Raid.WithSlot().Mask() & ~s.ForbiddenPlayers; // assume everyone will take damage except forbidden players (so-so assumption really...)
+                stackMask |= Raid.WithSlot().Mask() & ~s.ForbiddenForAI; // assume everyone will take damage except forbidden players (so-so assumption really...)
                 firstActivation = firstActivation < s.Activation ? firstActivation : s.Activation;
             }
 

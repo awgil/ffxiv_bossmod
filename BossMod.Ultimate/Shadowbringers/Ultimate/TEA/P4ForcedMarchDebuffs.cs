@@ -9,6 +9,8 @@ abstract class P4ForcedMarchDebuffs(BossModule module) : BossComponent(module)
     protected Actor? LightBeacon;
     protected Actor? DarkBeacon;
 
+    protected DateTime SafeSpotDeadline;
+
     private const float _forcedMarchDistance = 20; // TODO: verify
     private const float _minLightDistance = 22; // TODO: verify
     private const float _maxDarkDistance = 5; // TODO: verify
@@ -67,6 +69,14 @@ abstract class P4ForcedMarchDebuffs(BossModule module) : BossComponent(module)
         }
 
         Arena.AddCircle(Module.Center + SafeSpotDirection(pcSlot), 1, ArenaColor.Safe);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (Done || Debuffs[slot] == Debuff.None)
+            return;
+
+        hints.AddDestinationForced(Module.Center + SafeSpotDirection(slot), actor.Position, SafeSpotDeadline);
     }
 
     protected abstract WDir SafeSpotDirection(int slot);

@@ -22,6 +22,7 @@ class P4FinalWordDebuffs(BossModule module) : P4ForcedMarchDebuffs(module)
                 break;
             case SID.FinalWordEscapeProhibition:
                 AssignDebuff(actor, Debuff.DarkFollow);
+                SafeSpotDeadline = status.ExpireAt;
                 break;
             case SID.FinalWordEscapeDetection:
                 AssignDebuff(actor, Debuff.DarkBeacon);
@@ -61,7 +62,7 @@ class P4FinalWordStillnessMotion(BossModule module) : Components.StayMove(module
         if (req != Requirement.None)
         {
             _first = req;
-            Array.Fill(PlayerStates, new(req, Module.CastFinishAt(spell)));
+            Array.Fill(PlayerStates, new(req, Module.CastFinishAt(spell, -0.5f)));
         }
     }
 

@@ -83,7 +83,7 @@ public abstract class StrictStackSpread : GenericStackSpread
                 else
                     hints.AddForbiddenZone(ShapeDistance.InvertedCircle(dest, destRadius), stack.Activation);
             }
-            else if (stack.ForbiddenPlayers[slot])
+            else if (stack.ForbiddenForAI[slot])
                 hints.AddForbiddenZone(ShapeDistance.Circle(dest, stack.Radius + MathF.Max(destRadius, 0.1f)), stack.Activation, _selfId);
             else
                 hints.AddForbiddenZone(ShapeDistance.InvertedCircle(dest, stack.Radius - MathF.Max(destRadius, 0.1f)), stack.Activation, _selfId);

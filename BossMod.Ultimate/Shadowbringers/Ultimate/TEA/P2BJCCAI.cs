@@ -448,8 +448,9 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             int buddyOrderNS;
             int myOrderNS;
 
-            MovementDecision meleeTop = new(new(107, 89.75f), 5, true);
-            MovementDecision meleeBottom = new(new(107, 93.75f), 5, true);
+            // one would assume that melees should have max prio since they can quickly move to their destination without stopping to cast, but in reality, due to movement interpolation, melee's position is effectively random
+            MovementDecision meleeTop = new(new(107, 89.75f), 0, true);
+            MovementDecision meleeBottom = new(new(107, 93.75f), 0, true);
 
             switch (assignment)
             {

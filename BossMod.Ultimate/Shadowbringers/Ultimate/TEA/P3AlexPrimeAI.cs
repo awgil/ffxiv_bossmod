@@ -41,6 +41,7 @@ class P3EnragePriority(BossModule module) : BossComponent(module)
 class P3JWave(BossModule module) : Components.CastCounter(module, AID.JWave)
 {
     DateTime _nextActivation;
+    public bool Ended { get; private set; }
 
     public override void AddGlobalHints(GlobalHints hints)
     {
@@ -57,7 +58,8 @@ class P3JWave(BossModule module) : Components.CastCounter(module, AID.JWave)
                 break;
             case AID.JWave:
                 NumCasts++;
-                _nextActivation = WorldState.FutureTime(3.1f);
+                if (!Ended)
+                    _nextActivation = WorldState.FutureTime(3.1f);
                 break;
         }
     }
@@ -66,5 +68,14 @@ class P3JWave(BossModule module) : Components.CastCounter(module, AID.JWave)
     {
         if (_nextActivation != default)
             hints.AddPredictedDamage(new(0xff), _nextActivation);
+    }
+
+    public override void Update()
+    {
+        if (((TEA)Module).BruteJustice()?.HPMP.CurHP == 1)
+        {
+            Ended = true;
+            _nextActivation = default;
+        }
     }
 }

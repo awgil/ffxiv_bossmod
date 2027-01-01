@@ -559,6 +559,7 @@ class TEAStates : StateMachineBuilder
             .ActivateOnEnter<P3JStorm>()
             .ActivateOnEnter<P3JWave>();
         ActorTargetable(id + 0x10, _module.AlexPrime, false, 6.2f, "Alex disappears")
+            // .ExecOnEnter<P34BossPositioning>(p => p.Reset())
             .ActivateOnEnter<P3AlexInvincibility>()
             .ActivateOnEnter<P3EnragePriority>();
         ComponentCondition<P3JStorm>(id + 0x13, 0.2f, p => p.NumCasts > 0, "Raidwide")
@@ -569,9 +570,9 @@ class TEAStates : StateMachineBuilder
         ComponentCondition<P3JWave>(id + 0x30, 4, jw => jw.NumCasts > 0, "Raidwide 1");
         castEnd -= 4;
         var i = 2u;
-        while (castEnd > 8)
+        while (i < 10)
         {
-            ComponentCondition<P3JWave>(id + 0x30 + i, 3, jw => jw.NumCasts == i, $"Raidwide {i}");
+            ComponentCondition<P3JWave>(id + 0x30 + i, 3, jw => jw.NumCasts == i || jw.Ended, $"Raidwide {i}", checkDelay: 3);
             castEnd -= 3;
             i += 1;
         }
