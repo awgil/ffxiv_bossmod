@@ -28,6 +28,8 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
         HitSomething,
         [Option("Use if it would hit all targets")]
         HitEverything,
+        [Option("Use ASAP")]
+        Heal,
         [Option("Don't use")]
         None
     }
@@ -156,6 +158,9 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
             case AssizeStrategy.HitSomething:
                 if (NumAssizeTargets > 0)
                     PushOGCD(AID.Assize, Player);
+                break;
+            case AssizeStrategy.Heal:
+                PushOGCD(AID.Assize, Player);
                 break;
         }
 

@@ -1,20 +1,6 @@
+using FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
+
 namespace BossMod.Shadowbringers.Ultimate.TEA;
-
-class P3AlexPrimeAI(BossModule module) : Components.StateMachineComponent<P3AlexPrimeAI.State>(module)
-{
-    // private readonly P34BossPositioning BossPosition = module.FindComponent<P34BossPositioning>()!;
-    // private readonly PartyPositioning PartyPosition = module.FindComponent<PartyPositioning>()!;
-
-    public enum State
-    {
-        Start,
-        End
-    }
-
-    protected override void OnStateChange(State prevState)
-    {
-    }
-}
 
 class P3TrueHeart(BossModule module) : BossComponent(module)
 {
@@ -25,5 +11,59 @@ class P3TrueHeart(BossModule module) : BossComponent(module)
             th.Priority = AIHints.Enemy.PriorityPointless;
             th.ShouldBeTargeted = true;
         }
+    }
+}
+
+class P3AlexInvincibility(BossModule module) : Components.InvincibleStatus(module, (uint)SID.Invincibility);
+
+class P3EnragePriority(BossModule module) : BossComponent(module)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var target in hints.PotentialTargets)
+        {
+            switch ((OID)target.Actor.OID)
+            {
+                case OID.CruiseChaser:
+                    target.Priority = 2;
+                    target.CanMove = false;
+                    break;
+                case OID.BruteJustice:
+                    target.Priority = 1;
+                    target.CanMove = false;
+                    break;
+            }
+        }
+    }
+}
+
+class P3JWave(BossModule module) : Components.CastCounter(module, AID.JWave)
+{
+    DateTime _nextActivation;
+
+    public override void AddGlobalHints(GlobalHints hints)
+    {
+        if (_nextActivation != default)
+            hints.Add("Raidwide");
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        switch ((AID)spell.Action.ID)
+        {
+            case AID.JStorm:
+                _nextActivation = WorldState.FutureTime(5);
+                break;
+            case AID.JWave:
+                NumCasts++;
+                _nextActivation = WorldState.FutureTime(3.1f);
+                break;
+        }
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_nextActivation != default)
+            hints.AddPredictedDamage(new(0xff), _nextActivation);
     }
 }

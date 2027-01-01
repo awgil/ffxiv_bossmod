@@ -29,7 +29,6 @@ class TEAStates : StateMachineBuilder
             };
         SimplePhase(2, Phase3AlexanderPrime, "P3: Alex Prime")
             .ActivateOnEnter<P34BossPositioning>()
-            .ActivateOnEnter<P3AlexPrimeAI>()
             .ActivateOnEnter<P3TrueHeart>()
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () => _module.AlexPrime() is { HPMP.CurHP: 1, CastInfo: null };
@@ -556,10 +555,26 @@ class TEAStates : StateMachineBuilder
 
     private void P3SummonAlexander(uint id, float delay)
     {
-        ActorCast(id, _module.AlexPrime, AID.SummonAlexander, delay, 3, true);
-        ActorTargetable(id + 0x10, _module.AlexPrime, false, 6.2f, "Alex disappers");
+        ActorCast(id, _module.AlexPrime, AID.SummonAlexander, delay, 3, true)
+            .ActivateOnEnter<P3JStorm>()
+            .ActivateOnEnter<P3JWave>();
+        ActorTargetable(id + 0x10, _module.AlexPrime, false, 6.2f, "Alex disappears")
+            .ActivateOnEnter<P3AlexInvincibility>()
+            .ActivateOnEnter<P3EnragePriority>();
+        ComponentCondition<P3JStorm>(id + 0x13, 0.2f, p => p.NumCasts > 0, "Raidwide")
+            .DeactivateOnExit<P3JStorm>();
         // +0.2s: j storm
-        ActorCast(id + 0x20, _module.AlexPrime, AID.DivineJudgment, 1.3f, 75, true, "Enrage");
+        ActorCastStart(id + 0x20, _module.AlexPrime, AID.DivineJudgment, 1.1f, true);
+        var castEnd = 75f;
+        ComponentCondition<P3JWave>(id + 0x30, 4, jw => jw.NumCasts > 0, "Raidwide 1");
+        castEnd -= 4;
+        for (var i = 2u; i < 10; i++)
+        {
+            var x = i;
+            ComponentCondition<P3JWave>(id + 0x30 + i, 3, jw => jw.NumCasts == x, $"Raidwide {i}");
+            castEnd -= 3;
+        }
+        ActorCastEnd(id + 0x100, _module.AlexPrime, castEnd, true, "Enrage");
         // +0.9s after cast start: bj targetable
         // +4.1s after cast start: j wave 1, then every 3s
     }

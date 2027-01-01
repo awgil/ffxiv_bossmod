@@ -64,7 +64,7 @@ public sealed class ClassSCHUtilityEx(RotationModuleManager manager, Actor playe
 
         var playersEnum = strategy.Shield.TrackRaw.Target == StrategyTarget.Automatic ? World.Party.WithoutSlot() : Manager.ResolvePartyMembers(strategy.Shield.TrackRaw.Target, strategy.Shield.TrackRaw.TargetParam);
 
-        var shieldPlayers = playersEnum.Where(p => ShouldShieldPlayer(p, entryEnd)).ToList();
+        var shieldPlayers = playersEnum.Where(p => ShouldShieldForDeadline(p, entryEnd)).ToList();
 
         // use succor to hit multiple allies
         // TODO: option to force adlo? not sure if it would ever be practical though
@@ -79,16 +79,16 @@ public sealed class ClassSCHUtilityEx(RotationModuleManager manager, Actor playe
             Hints.ActionsToExecute.Push(ActionID.MakeSpell(SCH.AID.Adloquium), p, strategy.Shield.Priority(), castTime: HaveSwift ? 0 : 2);
     }
 
-    bool ShouldShieldPlayer(Actor actor, DateTime deadline)
+    bool ShouldShieldForDeadline(Actor actor, DateTime deadline)
     {
         if (actor.IsDead || !actor.IsTargetable)
             return false;
 
         if (actor.FindStatus(SCH.SID.Galvanize, Player.InstanceID, World.FutureTime(30)) is { } status)
             // galvanize can't be reapplied while active
-            return status.ExpireAt > deadline;
+            return status.ExpireAt < deadline;
 
-        return false;
+        return true;
     }
 
     void Spreadlo(in Strategy strategy, ref Actor? primaryTarget)

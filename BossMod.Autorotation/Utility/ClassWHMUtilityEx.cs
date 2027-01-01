@@ -1,4 +1,5 @@
-﻿using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
+﻿using BossMod.AST;
+using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace BossMod.Autorotation.Utility;
 
@@ -84,7 +85,8 @@ public sealed class ClassWHMUtilityEx(RotationModuleManager manager, Actor playe
 
         if (numC3Targets > 1)
         {
-            Hints.ActionsToExecute.Push(ActionID.MakeSpell(WHM.AID.ThinAir), Player, ActionQueue.Priority.Medium);
+            if (Player.FindStatus(WHM.SID.ThinAir, DateTime.MaxValue) == null)
+                Hints.ActionsToExecute.Push(ActionID.MakeSpell(WHM.AID.ThinAir), Player, ActionQueue.Priority.Medium);
             Hints.ActionsToExecute.Push(ActionID.MakeSpell(WHM.AID.CureIII), c3target, ActionQueue.Priority.VeryHigh, castTime: swift ? 0 : 2);
         }
 

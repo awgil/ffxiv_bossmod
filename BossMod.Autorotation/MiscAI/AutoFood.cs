@@ -68,7 +68,7 @@ public sealed class AutoFood(RotationModuleManager manager, Actor player) : Type
             var food = Food.GetBattleFood(current.Extra);
             var isCorrectFood = food.Major == major && food.Minor == minor;
 
-            if (isCorrectFood && foodLeft > (Player.InCombat ? 600 : 1200))
+            if (isCorrectFood && foodLeft > (Player.InCombat ? 600 : 900))
                 return;
         }
 

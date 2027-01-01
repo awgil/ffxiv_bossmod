@@ -35,6 +35,7 @@ class P3ChasteningHeat(BossModule module) : Components.BaitAwayCast(module, AID.
 }
 class P3DivineSpear(BossModule module) : Components.Cleave(module, AID.DivineSpear, new AOEShapeCone(24.2f, 45.Degrees()), (uint)OID.AlexanderPrime);
 class P3DivineJudgmentRaidwide(BossModule module) : Components.CastCounter(module, AID.DivineJudgmentRaidwide);
+class P3JStorm(BossModule module) : Components.RaidwideCastDelay(module, AID.SummonAlexander, AID.JStorm, 6.3f);
 
 [ModuleInfo(PrimaryActorOID = (uint)OID.BossP1, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 694, PlanLevel = 80)]
 public class TEA : BossModule

@@ -1,4 +1,6 @@
-﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
+﻿using Lumina.Data.Parsing.Scd;
+
+namespace BossMod.Shadowbringers.Ultimate.TEA;
 
 class P3WormholeLimitCut(BossModule module) : LimitCut(module, 2.7f, true);
 class P3WormholeSacrament(BossModule module) : Components.StandardAOEs(module, AID.SacramentWormhole, new AOEShapeCross(100, 8));
@@ -177,10 +179,12 @@ class P3WormholeIncineratingHeat(BossModule module) : Components.StrictStackWith
     public override (WPos, float)? GetStackDestination(int order, Actor target) => (Arena.Center, 1);
 }
 
-class P3WormholeEnumeration(BossModule module) : Components.UniformStackSpread(module, 5, 0, 3, 3, raidwideOnResolve: false) // TODO: verify enumeration radius
+class P3WormholeEnumeration(BossModule module) : Components.StrictUniformStackSpread(module, 5, 0, 3, 3, raidwideOnResolve: false) // TODO: verify enumeration radius
 {
     private BitMask _targets; // we start showing stacks only after incinerating heat is resolved
     private DateTime _activation;
+
+    public override (WPos, float)? GetStackDestination(int order, Actor target) => (new(order == 0 ? 94.5f : 105.5f, 100), 0);
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
@@ -199,7 +203,15 @@ class P3WormholeEnumeration(BossModule module) : Components.UniformStackSpread(m
                 Stacks.Clear();
                 break;
             case AID.IncineratingHeat:
-                AddStacks(Raid.WithSlot(true).IncludedInMask(_targets).Actors(), _activation);
+                var fill = Raid.WithSlot(true).ExcludedFromMask(_targets).WhereActor(a => a.Role is Role.Healer or Role.Tank).OrderBy(a => a.Item2.Role).ToList();
+
+                foreach (var (slot, target) in Raid.WithSlot(true).IncludedInMask(_targets).OrderBy(s => s.Item2.InstanceID))
+                {
+                    var fills = fill.Take(2).Mask();
+                    fills.Set(slot);
+                    AddStack(target, _activation, ~fills);
+                    fill.RemoveRange(0, 2);
+                }
                 break;
         }
     }
