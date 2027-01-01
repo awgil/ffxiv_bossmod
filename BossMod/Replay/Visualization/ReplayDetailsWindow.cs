@@ -148,8 +148,7 @@ class ReplayDetailsWindow : UIWindow
                     DrawArenaColumn(module, pov);
 
                 ImGui.TableNextColumn();
-                using (ImRaii.Child("details", default, false, ImGuiWindowFlags.HorizontalScrollbar))
-                    resetPF |= DrawDetailsColumn(module, pov);
+                resetPF |= DrawDetailsColumn(module, pov);
             }
         }
 
@@ -400,50 +399,36 @@ class ReplayDetailsWindow : UIWindow
         if (!tabs)
             return false;
 
-        using (var tab = ImRaii.TabItem("Actors"))
+        DrawDetailsTab("Actors", () =>
         {
-            if (tab)
-            {
-                resetPF |= DrawPartyTable();
-                DrawEnemyTables();
-                DrawAllActorsTable();
-            }
-        }
-
-        using (var tab = ImRaii.TabItem("Casts"))
-            if (tab)
-                _castLog.Draw(_curTime);
-
-        using (var tab = ImRaii.TabItem("Plan execution"))
-            if (tab)
-                resetPF |= DrawPlanExecution(pov);
-
-        using (var tab = ImRaii.TabItem("AI hints"))
-            if (tab)
-                DrawAI();
-
-        using (var tab = ImRaii.TabItem("Events"))
+            resetPF |= DrawPartyTable();
+            DrawEnemyTables();
+            DrawAllActorsTable();
+        });
+        DrawDetailsTab("Casts", () => _castLog.Draw(_curTime));
+        DrawDetailsTab("Plan execution", () => resetPF |= DrawPlanExecution(pov));
+        DrawDetailsTab("AI hints", DrawAI);
+        DrawDetailsTab("Events", () =>
         {
-            if (tab)
-            {
-                ImGui.TextUnformatted($"Game version: {Player.Replay.GameVersion}");
-                _events.Draw();
-            }
-        }
-
-        using (var tab = ImRaii.TabItem("Analysis"))
-            if (tab)
-                _analysis.Draw();
-
-        using (var tab = ImRaii.TabItem("Module"))
-            if (tab)
-                DrawModuleInfo(module, pov);
-
-        using (var tab = ImRaii.TabItem("Config"))
-            if (tab)
-                _playerScope.Resolve<ConfigUI>().Draw();
+            ImGui.TextUnformatted($"Game version: {Player.Replay.GameVersion}");
+            _events.Draw();
+        });
+        DrawDetailsTab("Analysis", _analysis.Draw);
+        DrawDetailsTab("Module", () => DrawModuleInfo(module, pov));
+        DrawDetailsTab("Config", () => _playerScope.Resolve<ConfigUI>().Draw());
 
         return resetPF;
+    }
+
+    // each tab scrolls its own contents, so the tab bar stays in view
+    private static void DrawDetailsTab(string name, Action draw)
+    {
+        using var tab = ImRaii.TabItem(name);
+        if (!tab)
+            return;
+        using var contents = ImRaii.Child("contents", default, false, ImGuiWindowFlags.HorizontalScrollbar);
+        if (contents)
+            draw();
     }
 
     private bool DrawPlanExecution(Actor? pov)
