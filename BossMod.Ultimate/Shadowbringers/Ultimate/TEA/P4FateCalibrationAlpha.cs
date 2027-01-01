@@ -49,13 +49,19 @@ class P4FateCalibrationAlphaStillnessMotion(BossModule module) : Components.Stay
     }
 }
 
-class P4FateCalibrationAlphaDebuffs(BossModule module) : Components.UniformStackSpread(module, 4, 30, 3, alwaysShowSpreads: true)
+class P4FateCalibrationAlphaDebuffs : Components.UniformStackSpread
 {
     public enum Debuff { None, Defamation, SharedSentence, AggravatedAssault }
 
     public Debuff[] Debuffs = new Debuff[PartyState.MaxPartySize];
-    private readonly P4FateProjection? _proj = module.FindComponent<P4FateProjection>();
+    private readonly P4FateProjection? _proj;
     private BitMask _avoidMask;
+
+    public P4FateCalibrationAlphaDebuffs(BossModule module) : base(module, 4, 30, 3, alwaysShowSpreads: true)
+    {
+        _proj = module.FindComponent<P4FateProjection>();
+        EnableHints = false;
+    }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
@@ -94,16 +100,21 @@ class P4FateCalibrationAlphaDebuffs(BossModule module) : Components.UniformStack
                 break;
         }
     }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
 }
 
 class P4FateCalibrationAlphaSacrament(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly List<(Actor caster, DateTime activation)> _casters = [];
     private WPos[]? _safespots;
+    public bool Risky;
+
+    public DateTime SafeSpotDeadline { get; private set; }
 
     private static readonly AOEShapeCross _shape = new(100, 8);
 
-    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _casters.Select(c => new AOEInstance(_shape, c.caster.Position, c.caster.Rotation, c.activation));
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => _casters.Select(c => new AOEInstance(_shape, c.caster.Position, c.caster.Rotation, c.activation, Risky: Risky));
 
     public override void AddMovementHints(int slot, Actor actor, MovementHints movementHints)
     {
@@ -132,6 +143,22 @@ class P4FateCalibrationAlphaSacrament(BossModule module) : Components.GenericAOE
                 ++NumCasts;
                 break;
         }
+    }
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        base.OnCastStarted(caster, spell);
+
+        if ((AID)spell.Action.ID == AID.FateCalibrationAlpha)
+            SafeSpotDeadline = Module.CastFinishAt(spell, 10.2f);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        if (_safespots != null)
+            hints.AddDestinationForced(_safespots[slot], actor.Position, SafeSpotDeadline);
     }
 
     private void InitSafeSpots()

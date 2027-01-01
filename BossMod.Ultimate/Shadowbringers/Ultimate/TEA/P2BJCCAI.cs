@@ -347,12 +347,12 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                     return new(destOverride ?? new(113, 98), 6);
                 case Assignment.H1:
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                        return new(new(97, 86), -4, true);
+                        return new(new(97, 86), 4, true);
 
                     return new(destOverride ?? new(110.5f, 95), -2);
                 case Assignment.H2:
                     if (actor.FindStatus(SID.WaterResistanceDownP2) != null)
-                        return new(new(103, 86), -4, true);
+                        return new(new(103, 86), 4, true);
 
                     return new(destOverride ?? new(110.5f, 95), 5);
             }

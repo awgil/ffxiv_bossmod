@@ -559,15 +559,16 @@ class TEAStates : StateMachineBuilder
             .ActivateOnEnter<P3JStorm>()
             .ActivateOnEnter<P3JWave>();
         ActorTargetable(id + 0x10, _module.AlexPrime, false, 6.2f, "Alex disappears")
-            // .ExecOnEnter<P34BossPositioning>(p => p.Reset())
             .ActivateOnEnter<P3AlexInvincibility>()
-            .ActivateOnEnter<P3EnragePriority>();
+            .ActivateOnEnter<P3EnragePriority>()
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (new(109, 106), 5));
         ComponentCondition<P3JStorm>(id + 0x13, 0.2f, p => p.NumCasts > 0, "Raidwide")
             .DeactivateOnExit<P3JStorm>();
         // +0.2s: j storm
         ActorCastStart(id + 0x20, _module.AlexPrime, AID.DivineJudgment, 1.1f, true);
         var castEnd = 75f;
-        ComponentCondition<P3JWave>(id + 0x30, 4, jw => jw.NumCasts > 0, "Raidwide 1");
+        ComponentCondition<P3JWave>(id + 0x30, 4, jw => jw.NumCasts > 0, "Raidwide 1")
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = null);
         castEnd -= 4;
         var i = 2u;
         while (i < 10)
@@ -605,7 +606,8 @@ class TEAStates : StateMachineBuilder
             .DeactivateOnExit<P3DivineJudgmentRaidwide>()
             .SetHint(StateMachine.StateHint.Raidwide);
         ActorTargetable(id + 2, _module.PerfectAlex, true, 57.8f, "Alex appear")
-            .SetHint(StateMachine.StateHint.DowntimeEnd);
+            .SetHint(StateMachine.StateHint.DowntimeEnd)
+            .ExecOnEnter<PartyPositioning>(p => p.DesiredPosition = (Module.Center, 8));
     }
 
     private State P4OrdainedMotionStillness(uint id, float delay)
@@ -677,8 +679,10 @@ class TEAStates : StateMachineBuilder
         // +15.7s: sacrament 2
         // +16.2s: sacrament 3
 
-        ActorTargetable(id + 0x100, _module.PerfectAlex, false, 3, "Fate calibration alpha")
-            .SetHint(StateMachine.StateHint.DowntimeStart);
+        ActorTargetable(id + 0x100, _module.PerfectAlex, false, 3, "Boss disappears (fate cal A)")
+            .SetHint(StateMachine.StateHint.DowntimeStart)
+            .ExecOnExit<P4FateCalibrationAlphaDebuffs>(p => p.EnableHints = true)
+            .ExecOnExit<P4FateCalibrationAlphaSacrament>(p => p.Risky = true);
         ComponentCondition<P4FateCalibrationAlphaStillnessMotion>(id + 0x110, 4.1f, comp => comp.NumCasts >= 1, "Stay/move")
             .ExecOnEnter<P4FateCalibrationAlphaStillnessMotion>(comp => comp.ApplyNextRequirement());
         // +3.0s: defamation
@@ -713,7 +717,7 @@ class TEAStates : StateMachineBuilder
         // +22.7s: kill beacons with stack/spread
         // +26.2s: donut
 
-        ActorTargetable(id + 0x100, _module.PerfectAlex, false, 3.1f, "Fate calibration beta")
+        ActorTargetable(id + 0x100, _module.PerfectAlex, false, 3.1f, "Boss disappears (fate cal B)")
             .SetHint(StateMachine.StateHint.DowntimeStart);
         ComponentCondition<P4FateCalibrationBetaDebuffs>(id + 0x110, 2, comp => comp.Done); // forced march apply
         ComponentCondition<P4FateCalibrationBetaJJump>(id + 0x120, 8.1f, comp => comp.NumCasts > 0, "Jumps")
