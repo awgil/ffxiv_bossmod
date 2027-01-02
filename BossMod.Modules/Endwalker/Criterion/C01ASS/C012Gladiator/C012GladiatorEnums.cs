@@ -120,3 +120,8 @@ public enum SID : uint
     ScreamOfTheFallen = 3291, // none->player, extra=0x0
     ChainsOfResentment = 3294, // none->player, extra=0x0
 }
+
+public enum TetherID : uint
+{
+    ChainsOfResentment = 163, // player->player
+}

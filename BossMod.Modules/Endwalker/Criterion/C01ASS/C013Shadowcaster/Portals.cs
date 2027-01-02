@@ -58,6 +58,24 @@ class PortalsWave(BossModule module) : BossComponent(module)
     public bool Done { get; private set; }
     private readonly List<(WPos n, WPos s)> _portals = [];
     private readonly int[] _playerPortals = new int[PartyState.MaxPartySize]; // 0 = unassigned, otherwise 'z direction sign' (-1 if own portal points N, +1 for S)
+    private DateTime _activation;
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        var dir = _playerPortals[slot];
+        if (dir == 0 || Done || _portals.Count == 0)
+            return;
+
+        var spots = _portals.Select(p => dir > 0 ? p.s : p.n).ToList();
+        var spot = spots.MinBy(s => (s - actor.Position).LengthSq());
+        var partner = Raid.WithSlot().FirstOrDefault(p => p.Item1 != slot && _playerPortals[p.Item1] == dir).Item2;
+        if (partner != null && spots.Count == 2)
+        {
+            float cost(WPos mine, WPos theirs) => (mine - actor.Position).Length() + (theirs - partner.Position).Length();
+            spot = cost(spots[0], spots[1]) <= cost(spots[1], spots[0]) ? spots[0] : spots[1];
+        }
+        hints.AddForbiddenZone(ShapeDistance.InvertedCircle(spot, 1), _activation);
+    }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
@@ -73,6 +91,8 @@ class PortalsWave(BossModule module) : BossComponent(module)
 
     public override void OnStatusGain(Actor actor, ActorStatus status)
     {
+        if ((SID)status.ID == SID.CallOfThePortal)
+            _activation = status.ExpireAt;
         if ((SID)status.ID == SID.PlayerPortal)
         {
             if (Raid.TryFindSlot(actor, out var slot))

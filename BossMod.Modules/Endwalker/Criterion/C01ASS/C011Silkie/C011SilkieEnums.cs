@@ -109,3 +109,8 @@ public enum SID : uint
 
     ForkedLightning = 587, // Boss->player, extra=0x0, spread
 }
+
+public enum TetherID : uint
+{
+    PuffAndTumble = 216, // NSilkenPuff/SSilkenPuff->player
+}

@@ -74,15 +74,80 @@ class CurseOfTheFallen(BossModule module) : Components.UniformStackSpread(module
     }
 }
 
-class RingOfMight1Out(BossModule module, AID aid) : Components.StandardAOEs(module, aid, new AOEShapeCircle(8));
+class LingeringEcho(BossModule module) : Components.GenericAOEs(module)
+{
+    private Actor? _target;
+    private DateTime _expire;
+    private WPos _origin;
+    private int _hitsLeft;
+
+    private static readonly AOEShapeCircle _shape = new(5);
+
+    public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        if (_hitsLeft > 0)
+            yield return new(_shape, _origin, default, _expire);
+        else if (_target != null && _target != actor && _expire < WorldState.FutureTime(5))
+            yield return new(_shape, _target.Position, default, _expire);
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (_target == actor)
+            hints.Add("Bait puddle, then move!", false);
+    }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        if (_target == pc)
+            Arena.AddCircle(pc.Position, _shape.Radius, ArenaColor.Danger);
+    }
+
+    public override void OnStatusGain(Actor actor, ActorStatus status)
+    {
+        if ((SID)status.ID == SID.LingeringEchoes)
+        {
+            _target = actor;
+            _expire = status.ExpireAt;
+        }
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if ((AID)spell.Action.ID is AID.NLingeringEcho or AID.SLingeringEcho)
+        {
+            if (NumCasts++ == 0)
+            {
+                _target = null;
+                _origin = caster.Position;
+                _hitsLeft = 5;
+            }
+            --_hitsLeft;
+            _expire = WorldState.FutureTime(1.1f);
+        }
+    }
+}
+
+class RingOfMightOut(BossModule module, AID aid, float radius) : Components.StandardAOEs(module, aid, new AOEShapeCircle(radius))
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+        foreach (var c in Casters)
+            hints.AddForbiddenZone(ShapeDistance.InvertedCircle(c.Position, radius + 5), Module.CastFinishAt(c.CastInfo));
+    }
+}
+
+class RingOfMight1Out(BossModule module, AID aid) : RingOfMightOut(module, aid, 8);
 class NRingOfMight1Out(BossModule module) : RingOfMight1Out(module, AID.NRingOfMight1Out);
 class SRingOfMight1Out(BossModule module) : RingOfMight1Out(module, AID.SRingOfMight1Out);
 
-class RingOfMight2Out(BossModule module, AID aid) : Components.StandardAOEs(module, aid, new AOEShapeCircle(13));
+class RingOfMight2Out(BossModule module, AID aid) : RingOfMightOut(module, aid, 13);
 class NRingOfMight2Out(BossModule module) : RingOfMight2Out(module, AID.NRingOfMight2Out);
 class SRingOfMight2Out(BossModule module) : RingOfMight2Out(module, AID.SRingOfMight2Out);
 
-class RingOfMight3Out(BossModule module, AID aid) : Components.StandardAOEs(module, aid, new AOEShapeCircle(18));
+class RingOfMight3Out(BossModule module, AID aid) : RingOfMightOut(module, aid, 18);
 class NRingOfMight3Out(BossModule module) : RingOfMight3Out(module, AID.NRingOfMight3Out);
 class SRingOfMight3Out(BossModule module) : RingOfMight3Out(module, AID.SRingOfMight3Out);
 

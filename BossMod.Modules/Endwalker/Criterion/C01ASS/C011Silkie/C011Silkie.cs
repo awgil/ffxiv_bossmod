@@ -28,6 +28,10 @@ class FizzlingDusterPuff(BossModule module, AID aid) : Components.StandardAOEs(m
 class NFizzlingDusterPuff(BossModule module) : FizzlingDusterPuff(module, AID.NFizzlingDusterPuff);
 class SFizzlingDusterPuff(BossModule module) : FizzlingDusterPuff(module, AID.SFizzlingDusterPuff);
 
+class PuffAndTumble(BossModule module, AID aid) : Components.StandardAOEs(module, aid, 4);
+class NPuffAndTumble(BossModule module) : PuffAndTumble(module, AID.NPuffAndTumbleAOE);
+class SPuffAndTumble(BossModule module) : PuffAndTumble(module, AID.SPuffAndTumbleAOE);
+
 public abstract class C011Silkie(ModuleInit init) : BossModule(init, new(-335, -155), new ArenaBoundsSquare(20))
 {
     public static readonly AOEShapeCross ShapeBlue = new(60, 5);
@@ -35,8 +39,8 @@ public abstract class C011Silkie(ModuleInit init) : BossModule(init, new(-335, -
     public static readonly AOEShapeCone ShapeYellow = new(60, 22.5f.Degrees());
 }
 
-[ModuleInfo(PrimaryActorOID = (uint)OID.NBoss, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 878, NameID = 11369, SortOrder = 5, PlanLevel = 90)]
+[ModuleInfo(Contributors = "Kagekazu", PrimaryActorOID = (uint)OID.NBoss, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 878, NameID = 11369, SortOrder = 5, PlanLevel = 90)]
 public class C011NSilkie(ModuleInit init) : C011Silkie(init);
 
-[ModuleInfo(PrimaryActorOID = (uint)OID.SBoss, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 879, NameID = 11369, SortOrder = 5, PlanLevel = 90)]
+[ModuleInfo(Contributors = "Kagekazu", PrimaryActorOID = (uint)OID.SBoss, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 879, NameID = 11369, SortOrder = 5, PlanLevel = 90)]
 public class C011SSilkie(ModuleInit init) : C011Silkie(init);
