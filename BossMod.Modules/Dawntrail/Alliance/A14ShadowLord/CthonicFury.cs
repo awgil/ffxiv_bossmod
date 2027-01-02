@@ -61,14 +61,14 @@ class BurningCourtMoatKeepBattlements(BossModule module) : Components.GenericAOE
     {
         var shape = ShapeForAction(spell.Action);
         if (shape != null)
-            AOEs.Add(new(shape, caster.Position, spell.Rotation, Module.CastFinishAt(spell)));
+            AOEs.Add(new(shape, spell.LocXZ, spell.Rotation, Module.CastFinishAt(spell)));
     }
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
     {
         var shape = ShapeForAction(spell.Action);
         if (shape != null)
-            AOEs.RemoveAll(aoe => aoe.Shape == shape && aoe.Origin.AlmostEqual(caster.Position, 1));
+            AOEs.RemoveAll(aoe => aoe.Shape == shape && aoe.Origin.AlmostEqual(spell.LocXZ, 1));
     }
 
     private AOEShape? ShapeForAction(ActionID aid) => (AID)aid.ID switch
@@ -122,11 +122,6 @@ class EchoesOfAgony(BossModule module) : Components.StackWithIcon(module, (uint)
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action == StackAction)
-        {
-            if (++NumFinishedStacks >= 5)
-            {
-                Stacks.Clear();
-            }
-        }
+            ++NumFinishedStacks;
     }
 }
