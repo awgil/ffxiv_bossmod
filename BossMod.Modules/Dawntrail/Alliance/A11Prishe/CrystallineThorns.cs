@@ -8,12 +8,18 @@ class CrystallineThorns(BossModule module) : Components.CastCounter(module, AID.
 
     public bool Active => Activation != default;
     public bool Dangerous(WPos pos) => _poly?.Contains(pos - Module.Center) ?? false;
-    public PointTest IsDangerous => _poly is { } p ? ShapeDistance.Polygon(default, default, p).Inverted().Discretize() : PointTest.Never;
+    public PointTest IsDangerous => _poly is { } p ? ShapeDistance.Polygon(Module.Center, default, p).Discretize() : PointTest.Never;
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         if (Dangerous(actor.Position))
             hints.Add("GTFO from spikes!");
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_poly is { } p)
+            hints.AddForbiddenZone(ShapeDistance.Polygon(Module.Center, default, p), Activation);
     }
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)
@@ -67,10 +73,11 @@ class AuroralUppercut(BossModule module) : Components.Knockback(module, AID.Auro
     private readonly CrystallineThorns? _thorns = module.FindComponent<CrystallineThorns>();
     private float _distance;
     private DateTime _activation;
+    private DateTime _expire;
 
     public override IEnumerable<Source> Sources(int slot, Actor actor)
     {
-        if (_distance > 0)
+        if (_distance > 0 && (_expire == default || WorldState.CurrentTime < _expire))
             yield return new(Module.Center, _distance, _activation);
     }
 
@@ -89,6 +96,7 @@ class AuroralUppercut(BossModule module) : Components.Knockback(module, AID.Auro
         {
             _distance = distance;
             _activation = Module.CastFinishAt(spell, 1.4f);
+            _expire = default;
         }
     }
 
@@ -97,8 +105,7 @@ class AuroralUppercut(BossModule module) : Components.Knockback(module, AID.Auro
         if (spell.Action == WatchedAction)
         {
             ++NumCasts;
-            _distance = 0;
-            _activation = default;
+            _expire = WorldState.FutureTime(1);
         }
     }
 }

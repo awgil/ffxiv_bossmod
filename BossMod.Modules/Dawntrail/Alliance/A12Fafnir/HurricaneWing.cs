@@ -50,6 +50,19 @@ class GreatWhirlwind(BossModule module) : Components.GenericAOEs(module)
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor) => AOEs.Select(aoe => new AOEInstance(aoe.shape, aoe.wind.Position, default, aoe.activation));
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var (wind, shape, activation) in AOEs)
+        {
+            if (shape is AOEShapeCircle circle)
+            {
+                hints.AddForbiddenZone(ShapeDistance.Circle(wind.Position, circle.Radius), activation);
+                if (shape == _shapeLarge)
+                    hints.AddForbiddenZone(ShapeDistance.Capsule(wind.Position, wind.Rotation, 3, circle.Radius), WorldState.FutureTime(1.5f));
+            }
+        }
+    }
+
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         var shape = (AID)spell.Action.ID switch
