@@ -52,32 +52,6 @@ public sealed class RotationModuleManager : IDisposable
     public volatile float LastRasterizeMs;
     public volatile float LastPathfindMs;
 
-    // list of status effects that disable the player's default action set, but do not disable *all* actions
-    // in these cases, we want to prevent active rotation modules from queueing any actions, because they might affect positioning or rotation, or interfere with player's attempt to manually use an action
-    // TODO can this be sourced entirely from sheet data? i can't find a field that uniquely identifies these statuses while excluding "stuns" and transformations that do not inhibit the use of actions
-    public static readonly uint[] TransformationStatuses = [
-        (uint)Roleplay.SID.RolePlaying, // used for almost all solo duties
-        (uint)Roleplay.SID.BorrowedFlesh, // used specifically for In from the Cold (Endwalker)
-        (uint)Roleplay.SID.FreshPerspective, // sapphire weapon quest
-
-        2632, 2633, // hacking interlude gimmick from shadowbringers alliance 3 B3
-
-        1448, // "Transfiguration" from Skalla B2
-
-        565, // "Transfiguration" from certain pomanders in Palace of the Dead
-        439, // "Toad", palace of the dead
-        1546, // "Odder", heaven-on-high
-        3502, // "Owlet", EO
-        1284, // "Out of the Action", bardam's mettle b2 and probably some others
-        404, // "Transporting", not a transformation but prevents actions
-        4235, // "Rage" status from Phantom Berserker, prevents all actions and movement
-        4376, // "Transporting", variant in Occult Crescent
-        4586, // "Away with the Fae", PT
-        4708, // "Transfiguration", PT
-    ];
-
-    public static bool IsTransformStatus(ActorStatus st) => TransformationStatuses.Contains(st.ID);
-
     public RotationModuleManager(RotationDatabase db, BossModuleManager bmm, AIHints hints, int playerSlot = PartyState.PlayerSlot)
     {
         Database = db;
@@ -92,8 +66,8 @@ public sealed class RotationModuleManager : IDisposable
             WorldState.Actors.InCombatChanged.Subscribe(OnCombatChanged),
             WorldState.Actors.IsDeadChanged.Subscribe(OnDeadChanged),
             WorldState.Actors.CastEvent.Subscribe(OnCastEvent),
-            WorldState.Actors.StatusGain.Subscribe((a, idx) => DirtyActiveModules(PlayerInstanceId == a.InstanceID && IsTransformStatus(a.Statuses[idx]))),
-            WorldState.Actors.StatusLose.Subscribe((a, idx) => DirtyActiveModules(PlayerInstanceId == a.InstanceID && IsTransformStatus(a.Statuses[idx]))),
+            WorldState.Actors.StatusGain.Subscribe((a, idx) => DirtyActiveModules(PlayerInstanceId == a.InstanceID && StatusRestrictions.IsTransform(a.Statuses[idx]))),
+            WorldState.Actors.StatusLose.Subscribe((a, idx) => DirtyActiveModules(PlayerInstanceId == a.InstanceID && StatusRestrictions.IsTransform(a.Statuses[idx]))),
             WorldState.Party.Modified.Subscribe(op => DirtyActiveModules(op.Slot == PlayerSlot)),
             WorldState.Client.ActionRequested.Subscribe(OnActionRequested),
             WorldState.Client.CountdownChanged.Subscribe(OnCountdownChanged),
@@ -155,10 +129,18 @@ public sealed class RotationModuleManager : IDisposable
 
         // auto actions
         var target = Hints.ForcedTarget ?? WorldState.Actors.Find(Player?.TargetID ?? 0);
+        // some pvp actions can be used while stunned
+        var isLocked = !WorldState.IsPvPArea && Player is { } player && StatusRestrictions.IsLocked(player);
         foreach (var (slot, m) in _activeModules ?? [])
         {
+            // modules that only use actions have nothing to do, and could affect positioning or rotation for no reason
+            if (isLocked && !m.Definition.CanUseWhileRoleplaying)
+                continue;
+
             var values = Presets.BoundSafeAt(slot)?.ActiveStrategyOverrides(m.DataIndex) ?? Planner?.ActiveStrategyOverrides(m.DataIndex, WorldState, PlayerSlot) ?? throw new InvalidOperationException("Both preset and plan are null, but there are active modules");
+            Hints.ZoneSource = m.Module.GetType().ToString();
             m.Module.Execute(values, ref target, estimatedAnimLockDelay, isMoving);
+            Hints.ZoneSource = null;
         }
     }
 
@@ -310,7 +292,7 @@ public sealed class RotationModuleManager : IDisposable
         var player = Player;
         if (player != null)
         {
-            var isRPMode = player.Statuses.Any(IsTransformStatus);
+            var isRPMode = StatusRestrictions.IsTransformed(player);
             for (var i = 0; i < modules.Count; ++i)
             {
                 var def = modules[i].Definition;
@@ -477,7 +459,7 @@ public sealed class RotationModuleManager : IDisposable
 
     private static WPos? FindLosDestination(Bitmap.Region obstacleRegion, WPos mapCenter, Actor player, Actor target, out string debug)
     {
-        var map = obstacleRegion.Bitmap!;
+        var map = obstacleRegion.Bitmap;
         var w = map.Width;
         var h = map.Height;
         if (w <= 0 || h <= 0)

@@ -14,6 +14,11 @@ public class Map
     public int Height { get; private set; } // always even
     public float[] PixelMaxG = []; // == MaxValue if not dangerous (TODO: consider changing to a byte per pixel?), < 0 if impassable
     public float[] PixelPriority = [];
+    public float[] PixelHeight = []; // floor height, NaN if unknown; only valid if HasHeights is set
+
+    public bool HasHeights { get; private set; }
+    private float _maxStep; // max height difference between neighbouring pixels that can be walked up
+    private float _maxDrop; // same, but for moving down
 
     public Dictionary<int, List<int>> Portals = [];
 
@@ -54,6 +59,8 @@ public class Map
 
         MaxG = 0;
         MaxPriority = 0;
+        HasHeights = false;
+        Portals.Clear();
 
         MinX = MinY = 0;
         MaxX = Width - 1;
@@ -80,12 +87,29 @@ public class Map
 
         MaxG = source.MaxG;
         MaxPriority = source.MaxPriority;
+        HasHeights = false;
+        Portals.Clear();
 
         MinX = source.MinX;
         MinY = source.MinY;
         MaxX = source.MaxX;
         MaxY = source.MaxY;
     }
+
+    // start using floor heights to determine whether it's possible to move between neighbouring pixels; heights are initially unknown
+    public void EnableHeights(float maxStep, float maxDrop)
+    {
+        var numPixels = Width * Height;
+        if (PixelHeight.Length < numPixels)
+            PixelHeight = new float[numPixels];
+        Array.Fill(PixelHeight, float.NaN, 0, numPixels);
+        _maxStep = maxStep;
+        _maxDrop = maxDrop;
+        HasHeights = true;
+    }
+
+    // note: this is directional, it might be possible to drop off a ledge but not to climb back
+    public bool CanStep(int fromIndex, int toIndex) => !HasHeights || FloorGrid.CanStep(PixelHeight[fromIndex], PixelHeight[toIndex], _maxStep, _maxDrop);
 
     public Vector2 WorldToGridFrac(WPos world)
     {

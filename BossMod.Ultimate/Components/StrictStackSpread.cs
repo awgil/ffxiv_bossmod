@@ -13,7 +13,7 @@ public abstract class StrictStackSpread : GenericStackSpread
     protected StrictStackSpread(BossModule module, bool alwaysShowSpreads = false, bool raidwideOnResolve = true, bool includeDeadTargets = false) : base(module, alwaysShowSpreads, raidwideOnResolve, includeDeadTargets)
     {
         _selfId = (ulong)GetHashCode();
-        AssignmentsPerSlot = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(Raid).OrUnassigned();
+        AssignmentsPerSlot = Service.Config.Get<PartyRolesConfig>().TryAssignmentsPerSlot(Raid);
         SlotsPerAssignment = Utils.MakeArray(PartyState.MaxPartySize, -1);
         for (var slot = 0; slot < AssignmentsPerSlot.Length; slot++)
             if (AssignmentsPerSlot[slot] < PartyRolesConfig.Assignment.Unassigned)
@@ -83,7 +83,7 @@ public abstract class StrictStackSpread : GenericStackSpread
                 else
                     hints.AddForbiddenZone(ShapeDistance.InvertedCircle(dest, destRadius), stack.Activation);
             }
-            else if (stack.ForbiddenPlayers[slot])
+            else if (stack.ForbiddenForAI[slot])
                 hints.AddForbiddenZone(ShapeDistance.Circle(dest, stack.Radius + MathF.Max(destRadius, 0.1f)), stack.Activation, _selfId);
             else
                 hints.AddForbiddenZone(ShapeDistance.InvertedCircle(dest, stack.Radius - MathF.Max(destRadius, 0.1f)), stack.Activation, _selfId);

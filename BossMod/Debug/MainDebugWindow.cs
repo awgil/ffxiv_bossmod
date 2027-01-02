@@ -3,7 +3,6 @@ using BossMod.Debug;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Plugin;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
@@ -11,9 +10,8 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 
 namespace BossMod;
 
-class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ActionManagerEx amex, MovementOverride move, Camera camera, AIHintsBuilder hintBuilder, IDalamudPluginInterface dalamud, Shadowcast shadows) : UIWindow("Boss mod debug UI", false, new(300, 200))
+class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ActionManagerEx amex, MovementOverride move, Camera camera, Shadowcast shadows) : UIWindow("Boss mod debug UI", false, new(300, 200))
 {
-    private readonly DebugObstacles _debugObstacles = new(hintBuilder.Obstacles, dalamud);
     private readonly DebugObjects _debugObjects = new();
     private readonly DebugRaycast _debugRaycast = new(ws, camera, shadows);
     private readonly DebugParty _debugParty = new();
@@ -66,10 +64,6 @@ class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ActionManage
             DebugGraphics.DumpScene();
         }
 
-        if (ImGui.CollapsingHeader("Obstacles"))
-        {
-            _debugObstacles.Draw();
-        }
         if (ImGui.CollapsingHeader("Shadowcasting"))
         {
             _debugRaycast.Draw();
@@ -498,7 +492,7 @@ class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ActionManage
 
     private void DrawWindowSystem()
     {
-        ImGui.TextUnformatted($"Any focus: {Service.WindowSystem!.HasAnyFocus}");
+        ImGui.TextUnformatted($"Any focus: {Service.WindowSystem.HasAnyFocus}");
         foreach (var w in Service.WindowSystem.Windows)
         {
             ImGui.TextUnformatted($"{w.WindowName}: focus={w.IsFocused}");

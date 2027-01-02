@@ -5,7 +5,7 @@ using static BossMod.AIHints;
 
 namespace BossMod.Autorotation.xan;
 
-public sealed class DRG(RotationModuleManager manager, Actor player) : Attackxan<AID, TraitID, DRG.Strategy>(manager, player, PotionType.Strength)
+public sealed class DRG(RotationModuleManager manager, Actor player) : Attackxan<AID, TraitID, DRG.Strategy>(manager, player, PlayerStat.Strength)
 {
     public struct Strategy : IStrategyCommon
     {
@@ -243,7 +243,7 @@ public sealed class DRG(RotationModuleManager manager, Actor player) : Attackxan
         if (StrategyOk(strategy.LanceCharge.Cast<OffensiveStrategy>(), primaryTarget, extraCondition: DowntimeIn > AnimLock + 20))
             PushOGCD(AID.LanceCharge, Player);
 
-        if (StrategyOk(strategy.Buffs, primaryTarget, extraCondition: LanceCharge > AnimLock && DowntimeIn > AnimLock + 20))
+        if (StrategyOk(strategy.Buffs, primaryTarget, extraCondition: DowntimeIn > AnimLock + 20))
             PushOGCD(AID.BattleLitany, Player);
 
         if (NastrondReady == 0 && LanceCharge > AnimLock)
@@ -288,7 +288,8 @@ public sealed class DRG(RotationModuleManager manager, Actor player) : Attackxan
     private bool StrategyOk(OffensiveStrategy t, Enemy? primaryTarget, bool extraCondition = true) => t switch
     {
         OffensiveStrategy.Force => true,
-        OffensiveStrategy.Automatic => primaryTarget?.Priority >= 0 && Player.InCombat && PowerSurge > GCD && extraCondition,
+        // TODO: the extra condition is a hack and should be moved into the OGCD function
+        OffensiveStrategy.Automatic => primaryTarget?.Priority >= 0 && Player.InCombat && (PowerSurge > GCD || CombatTimer > 60) && extraCondition,
         _ => false
     };
 

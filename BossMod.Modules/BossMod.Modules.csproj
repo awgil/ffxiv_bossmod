@@ -9,6 +9,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Dawntrail\**\*.json" />
     <EmbeddedResource Include="Heavensward\**\*.json" />
+    <EmbeddedResource Include="Stormblood\**\*.json" />
     <EmbeddedResource Include="Global\**\*.json" />
   </ItemGroup>
 

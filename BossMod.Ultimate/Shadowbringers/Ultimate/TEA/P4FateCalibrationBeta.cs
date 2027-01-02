@@ -41,12 +41,28 @@ class P4FateCalibrationBetaDebuffs(BossModule module) : P4ForcedMarchDebuffs(mod
         switch ((TetherID)tether.ID)
         {
             case TetherID.RestrainingOrder:
-                _farTethers[0] = _proj?.ProjectionOwner(source.InstanceID) ?? -1;
-                _farTethers[1] = _proj?.ProjectionOwner(tether.Target) ?? -1;
+                if (source.OID == 0)
+                {
+                    _farTethers[0] = Raid.FindSlot(source.InstanceID);
+                    _farTethers[1] = Raid.FindSlot(tether.Target);
+                }
+                else
+                {
+                    _farTethers[0] = _proj?.ProjectionOwner(source.InstanceID) ?? -1;
+                    _farTethers[1] = _proj?.ProjectionOwner(tether.Target) ?? -1;
+                }
                 break;
             case TetherID.HouseArrest:
-                _nearTethers[0] = _proj?.ProjectionOwner(source.InstanceID) ?? -1;
-                _nearTethers[1] = _proj?.ProjectionOwner(tether.Target) ?? -1;
+                if (source.OID == 0)
+                {
+                    _nearTethers[0] = Raid.FindSlot(source.InstanceID);
+                    _nearTethers[1] = Raid.FindSlot(tether.Target);
+                }
+                else
+                {
+                    _nearTethers[0] = _proj?.ProjectionOwner(source.InstanceID) ?? -1;
+                    _nearTethers[1] = _proj?.ProjectionOwner(tether.Target) ?? -1;
+                }
                 break;
         }
     }
@@ -67,15 +83,33 @@ class P4FateCalibrationBetaDebuffs(BossModule module) : P4ForcedMarchDebuffs(mod
                 if (slot >= 0)
                     InitColor(_colors[slot], slot);
                 break;
+            case AID.PlaintOfSurety:
+                Array.Fill(_nearTethers, -1);
+                Array.Fill(_farTethers, -1);
+                break;
+        }
+    }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        base.DrawArenaForeground(pcSlot, pc);
+
+        (int, int, bool)[] pairs = [(_nearTethers[0], _nearTethers[1], true), (_nearTethers[1], _nearTethers[0], true), (_farTethers[0], _farTethers[1], false), (_farTethers[1], _farTethers[0], false)];
+
+        if (pairs.FirstOrNull(p => p.Item1 == pcSlot) is { } pair && Raid[pair.Item2] is { } buddy)
+        {
+            var distance = (pc.Position - buddy.Position).Length();
+            var isOk = pair.Item3 ? (distance < 5) : (distance > 30);
+            Arena.AddLineWithShadow(pc.Position, buddy.Position, isOk ? ArenaColor.Safe : ArenaColor.Danger);
         }
     }
 
     protected override WDir SafeSpotDirection(int slot) => Debuffs[slot] switch
     {
         Debuff.LightBeacon => new(-8, -16), // between N and NW
-        Debuff.LightFollow => new(11, -2), // slightly N from E
-        Debuff.DarkBeacon => new(14, 0), // E
-        _ => new(11, _nearTethers.Contains(slot) ? -2 : _farTethers.Contains(slot) ? +2 : 0), // around E, depending on tether
+        Debuff.LightFollow => new(12.65f, -1.1f), // slightly N from E
+        Debuff.DarkBeacon => new(13.75f, 0), // E
+        _ => new(12.65f, _nearTethers.Contains(slot) ? -1.1f : _farTethers.Contains(slot) ? +1.1f : 0), // around E, depending on tether
     };
 
     private int GuessLightBeacon()
@@ -107,6 +141,43 @@ class P4FateCalibrationBetaDebuffs(BossModule module) : P4ForcedMarchDebuffs(mod
             }
         }
     }
+
+    private bool _jumpersAssigned;
+
+    public override void Update()
+    {
+        base.Update();
+
+        if (_jumpersAssigned)
+            return;
+
+        if (Module.FindComponent<P4FateCalibrationBetaJJump>() is not { } jj)
+            return;
+
+        if (Debuffs.Contains(Debuff.None) || _farTethers.Contains(-1) || _nearTethers.Contains(-1))
+            return;
+
+        var jumpBaiters = Raid.WithSlot(true).Where(p =>
+        {
+            var (slot, player) = p;
+
+            // E baiter
+            if (Debuffs[slot] == Debuff.DarkBeacon)
+                return true;
+
+            // one dark gets near tether (needs to stack)
+            // one dark gets far tether (S bait)
+            // one dark gets nothing (W bait)
+            if (Debuffs[slot] == Debuff.DarkFollow)
+                return !_nearTethers.Contains(slot);
+
+            return false;
+        }).Mask();
+
+        jj.Baiters |= jumpBaiters;
+
+        _jumpersAssigned = true;
+    }
 }
 
 class P4FateCalibrationBetaJJump(BossModule module) : Components.GenericBaitAway(module, centerAtTarget: true)
@@ -115,6 +186,8 @@ class P4FateCalibrationBetaJJump(BossModule module) : Components.GenericBaitAway
     private readonly List<Actor> _jumpers = [];
 
     private static readonly AOEShapeCircle _shape = new(10);
+
+    public BitMask Baiters;
 
     public void Show() => _enabled = true;
 
@@ -145,9 +218,43 @@ class P4FateCalibrationBetaJJump(BossModule module) : Components.GenericBaitAway
                 break;
         }
     }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (CurrentBaits.Count > 0)
+            hints.AddForbiddenZone(ShapeDistance.Cross(Arena.Center, 45.Degrees(), 100, 12));
+    }
 }
 
-class P4FateCalibrationBetaOpticalSight(BossModule module) : Components.UniformStackSpread(module, 6, 6, 4)
+class P4FateCalibrationBetaSharedSentence(BossModule module) : Components.UniformStackSpread(module, 4, 0, 3)
+{
+    private readonly P4FateProjection? _proj = module.FindComponent<P4FateProjection>();
+    int _target;
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        switch ((AID)spell.Action.ID)
+        {
+            case AID.FateCalibrationAlphaSharedSentence:
+                _target = _proj?.ProjectionOwner(spell.MainTargetID) ?? -1;
+                break;
+            case AID.PlaintOfSolidarity:
+                Stacks.Clear();
+                break;
+        }
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints) { }
+
+    // TODO: using status gain since we don't have an op that detects the application of forcedmove yet
+    public override void OnStatusGain(Actor actor, ActorStatus status)
+    {
+        if ((SID)status.ID == SID.HouseArrest && Stacks.Count == 0 && Raid[_target] is { } target)
+            AddStack(target, WorldState.FutureTime(7.1f), Module.FindComponent<P4FateCalibrationBetaJJump>()?.Baiters ?? default);
+    }
+}
+
+class P4FateCalibrationBetaOpticalSight(BossModule module) : Components.StrictUniformStackSpread(module, 6, 6, 4)
 {
     private enum Mechanic { Unknown, Stack, Spread }
 
@@ -155,15 +262,23 @@ class P4FateCalibrationBetaOpticalSight(BossModule module) : Components.UniformS
     private Mechanic _mechanic;
     private readonly List<Actor> _stackTargets = [];
 
+    public override (WPos, float)? GetSpreadDestination(int order, Actor target)
+    {
+        if (AssignmentForActor(target) == PartyRolesConfig.Assignment.H1)
+            return (Module.Center, 0);
+
+        return ((45 * order).Degrees().ToDirection() * 10 + Module.Center, 0);
+    }
+
     public void Show()
     {
         switch (_mechanic)
         {
             case Mechanic.Stack:
-                AddStacks(_stackTargets, WorldState.FutureTime(6.1f));
+                AddStacks(_stackTargets.OrderBy(s => s.InstanceID), WorldState.FutureTime(6.1f));
                 break;
             case Mechanic.Spread:
-                AddSpreads(Raid.WithoutSlot(true), WorldState.FutureTime(6.1f));
+                AddSpreads(Raid.WithoutSlot(true).OrderBy(s => s.InstanceID), WorldState.FutureTime(6.1f));
                 break;
         }
     }

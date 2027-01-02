@@ -51,7 +51,6 @@ class ReplayDetailsWindow : UIWindow
     private float _rulerHalfWidth = 1;
     private float _rulerHalfAngle = 45;
     private RulerShape _rulerShape;
-    bool _drawPaused;
 
     private readonly UITree _pfTree = new();
     private AIHintsVisualizer? _pfVisu;
@@ -92,13 +91,11 @@ class ReplayDetailsWindow : UIWindow
         _trail = new(data, _viewerConfig);
         _zoneOverlay = new(_viewerConfig);
         _subscriptions = new(
-            _parentScope.Resolve<ModulePackService>().BeforeModified.Subscribe(() => _drawPaused = true),
             _parentScope.Resolve<ModulePackService>().Modified.Subscribe(() =>
             {
                 var ts = Player.WorldState.CurrentTime;
                 MoveTo(_first); // recreate player state
                 MoveTo(ts);
-                _drawPaused = false;
             })
         );
     }
@@ -115,12 +112,6 @@ class ReplayDetailsWindow : UIWindow
 
     public override void Draw()
     {
-        if (_drawPaused)
-        {
-            ImGui.Text("Reloading modules...");
-            return;
-        }
-
         var curFrame = DateTime.Now;
         if (_playSpeed > 0)
             MoveTo(_curTime + (curFrame - _prevFrame) * _playSpeed);
@@ -153,18 +144,20 @@ class ReplayDetailsWindow : UIWindow
                 ImGui.TableNextRow();
 
                 ImGui.TableNextColumn();
-                using (ImRaii.Child("arena"))
+                using (ImRaii.Child("arena", FillCell))
                     DrawArenaColumn(module, pov);
 
                 ImGui.TableNextColumn();
-                using (ImRaii.Child("details", default, false, ImGuiWindowFlags.HorizontalScrollbar))
-                    resetPF |= DrawDetailsColumn(module, pov);
+                resetPF |= DrawDetailsColumn(module, pov);
             }
         }
 
         if (resetPF)
             ResetPF();
     }
+
+    // the rest of a layout cell; the table adds its padding below it, which would give the whole window a scrollbar
+    private static Vector2 FillCell => new(0, -ImGui.GetStyle().CellPadding.Y);
 
     private static float ArenaColumnWidth(BossModule? module)
     {
@@ -409,50 +402,36 @@ class ReplayDetailsWindow : UIWindow
         if (!tabs)
             return false;
 
-        using (var tab = ImRaii.TabItem("Actors"))
+        DrawDetailsTab("Actors", () =>
         {
-            if (tab)
-            {
-                resetPF |= DrawPartyTable();
-                DrawEnemyTables();
-                DrawAllActorsTable();
-            }
-        }
-
-        using (var tab = ImRaii.TabItem("Casts"))
-            if (tab)
-                _castLog.Draw(_curTime);
-
-        using (var tab = ImRaii.TabItem("Plan execution"))
-            if (tab)
-                resetPF |= DrawPlanExecution(pov);
-
-        using (var tab = ImRaii.TabItem("AI hints"))
-            if (tab)
-                DrawAI();
-
-        using (var tab = ImRaii.TabItem("Events"))
+            resetPF |= DrawPartyTable();
+            DrawEnemyTables();
+            DrawAllActorsTable();
+        });
+        DrawDetailsTab("Casts", () => _castLog.Draw(_curTime));
+        DrawDetailsTab("Plan execution", () => resetPF |= DrawPlanExecution(pov));
+        DrawDetailsTab("AI hints", DrawAI);
+        DrawDetailsTab("Events", () =>
         {
-            if (tab)
-            {
-                ImGui.TextUnformatted($"Game version: {Player.Replay.GameVersion}");
-                _events.Draw();
-            }
-        }
-
-        using (var tab = ImRaii.TabItem("Analysis"))
-            if (tab)
-                _analysis.Draw();
-
-        using (var tab = ImRaii.TabItem("Module"))
-            if (tab)
-                DrawModuleInfo(module, pov);
-
-        using (var tab = ImRaii.TabItem("Config"))
-            if (tab)
-                _playerScope.Resolve<ConfigUI>().Draw();
+            ImGui.TextUnformatted($"Game version: {Player.Replay.GameVersion}");
+            _events.Draw();
+        });
+        DrawDetailsTab("Analysis", _analysis.Draw);
+        DrawDetailsTab("Module", () => DrawModuleInfo(module, pov));
+        DrawDetailsTab("Config", () => _playerScope.Resolve<ConfigUI>().Draw());
 
         return resetPF;
+    }
+
+    // each tab scrolls its own contents, so the tab bar stays in view
+    private static void DrawDetailsTab(string name, Action draw)
+    {
+        using var tab = ImRaii.TabItem(name);
+        if (!tab)
+            return;
+        using var contents = ImRaii.Child("contents", FillCell, false, ImGuiWindowFlags.HorizontalScrollbar);
+        if (contents)
+            draw();
     }
 
     private bool DrawPlanExecution(Actor? pov)
@@ -1104,6 +1083,7 @@ class ReplayDetailsWindow : UIWindow
     private void ResetPF()
     {
         _pfVisu = null;
+        _zoneOverlay.Invalidate();
     }
 
     private void SplitLog()

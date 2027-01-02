@@ -41,7 +41,7 @@ public enum Trance
     Lightwyrm
 }
 
-public sealed class SMN(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, SMN.Strategy>(manager, player, PotionType.Intelligence)
+public sealed class SMN(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, SMN.Strategy>(manager, player, PlayerStat.Intelligence)
 {
     public struct Strategy : IStrategyCommon
     {

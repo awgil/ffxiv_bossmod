@@ -4,7 +4,7 @@ using static BossMod.AIHints;
 
 namespace BossMod.Autorotation.xan;
 
-public sealed class SGE(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, SGE.Strategy>(manager, player, PotionType.Mind)
+public sealed class SGE(RotationModuleManager manager, Actor player) : Castxan<AID, TraitID, SGE.Strategy>(manager, player, PlayerStat.Mind)
 {
     public struct Strategy : IStrategyCommon
     {

@@ -156,9 +156,9 @@ public sealed record class ActionDefinition(ActionID ID)
         return AllowedClasses[(int)player.Class] && checkLevel >= MinLevel && LinkUnlocked(UnlockLink);
     }
 
-    // FIXME: replays need to have quest state attached, this will just return whatever is unlocked on your actual character
+    // FIXME: replays need to have quest state attached, this will just return whatever is unlocked on your actual character (or everything, if running standalone)
     // TODO: make a convenient UI for editing these in dalamock
-    private static bool LinkUnlocked(uint link) => Service.IsMock || link == 0 || Service.UnlockState.IsUnlockLinkUnlocked(link);
+    private static bool LinkUnlocked(uint link) => link == 0 || Service.UnlockState.IsUnlockLinkUnlocked(link);
 }
 
 // database of all supported player-initiated actions
@@ -167,7 +167,7 @@ public sealed class ActionDefinitions
 {
     private readonly Lumina.Excel.ExcelSheet<Lumina.Excel.Sheets.Action> _actionsSheet = Service.LuminaSheet<Lumina.Excel.Sheets.Action>();
     private readonly Lumina.Excel.ExcelSheet<Lumina.Excel.Sheets.Item> _itemsSheet = Service.LuminaSheet<Lumina.Excel.Sheets.Item>();
-    private readonly Lumina.Excel.ExcelSheet<Lumina.Excel.RawRow> _cjcSheet = Service.LuminaGameData!.Excel.GetSheet<Lumina.Excel.RawRow>(null, "ClassJobCategory");
+    private readonly Lumina.Excel.ExcelSheet<Lumina.Excel.RawRow> _cjcSheet = Service.LuminaGameData.Excel.GetSheet<Lumina.Excel.RawRow>(null, "ClassJobCategory");
     private readonly Lumina.Excel.ExcelSheet<Lumina.Excel.Sheets.Trait> _traitSheet = Service.LuminaSheet<Lumina.Excel.Sheets.Trait>();
     private readonly Dictionary<ActionID, ActionDefinition> _definitions = [];
 
@@ -194,10 +194,11 @@ public sealed class ActionDefinitions
     public static readonly ActionID IDPotionMnd = new(ActionType.Item, 1049238); // hq grade 3 gemdraught of mind
 
     // TODO: generalize based on primary stats -> highest available
-    public static readonly ActionID IDClamCake = new(ActionType.Item, 1049247);
-    public static readonly ActionID IDFruitcake = new(ActionType.Item, 1049242);
     public static readonly ActionID IDPopcorn = new(ActionType.Item, 1049240);
     public static readonly ActionID IDNachos = new(ActionType.Item, 1049239);
+
+    // boiled egg - it's cheap and full of protein!
+    public static readonly ActionID IDEgg = new(ActionType.Item, 4650);
 
     // content specific consumables
     public static readonly ActionID IDPotionSustaining = new(ActionType.Item, 20309);
@@ -245,11 +246,10 @@ public sealed class ActionDefinitions
         RegisterItem(IDPotionUltra, 1.1f);
         RegisterItem(IDPotionPilgrim, 1.1f);
 
-        RegisterItem(IDClamCake, 2.1f);
-        RegisterItem(IDFruitcake, 2.1f);
-        RegisterItem(IDPopcorn, 2.1f);
-        RegisterItem(IDNachos, 2.1f);
+        foreach (var food in Food.BattleFoods)
+            RegisterItem(new(ActionType.Item, food.ItemId), 2.1f);
 
+        RegisterItem(IDEgg, 2.1f);
         RegisterItem(IDMiscItemGreens, 1.1f);
 
         // general actions modules may queue

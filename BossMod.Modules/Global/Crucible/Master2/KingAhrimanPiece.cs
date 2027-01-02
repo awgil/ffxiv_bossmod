@@ -73,7 +73,7 @@ class DoubleVision(BossModule module) : Components.GroupedAOEs(module, [AID._Wea
         foreach (var c in Casters)
         {
             if (c.CastInfo?.IsSpell(AID._Weaponskill_IrefulGaze) == true && actor.FindStatus(SID._Gen_BrandOfTheIreful) != null || c.CastInfo?.IsSpell(AID._Weaponskill_SullenGaze) == true && actor.FindStatus(SID._Gen_BrandOfTheSullen) != null)
-                yield return new(Shape, c.CastInfo!.LocXZ, c.CastInfo!.Rotation, Module.CastFinishAt(c.CastInfo));
+                yield return new(Shape, c.CastInfo.LocXZ, c.CastInfo.Rotation, Module.CastFinishAt(c.CastInfo));
         }
     }
 }
@@ -108,4 +108,3 @@ class KingAhrimanPieceStates : StateMachineBuilder
 
 [ModuleInfo(Incomplete = true, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 1092, NameID = 14688)]
 public class KingAhrimanPiece(ModuleInit init) : BossModule(init, new(120, -420), new ArenaBoundsCircle(20));
-

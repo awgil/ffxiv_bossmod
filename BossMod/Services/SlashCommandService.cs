@@ -1,6 +1,5 @@
 ﻿using BossMod.AI;
 using BossMod.Autorotation;
-using BossMod.Pathfinding;
 using DalaMock.Host.Mediator;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Plugin.Services;
@@ -15,9 +14,7 @@ namespace BossMod.Services;
 internal sealed class SlashCommandService(
     ICommandManager commandManager,
     MediatorService mediator,
-    AutoBitmapService bitmaps,
-    ObstacleMapManager obstacles,
-    AIHints hintsGlobal,
+    FloorGridService floors,
     IAmex amex,
     RotationModuleManager rotation,
     WorldState worldstateGlobal,
@@ -45,12 +42,6 @@ internal sealed class SlashCommandService(
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
-        });
-
-        _slashCmd.AddSubcommand("clear-maps").SetSimpleHandler("clear all generated bitmaps (for pathfinding)", () =>
-        {
-            obstacles.ClearGenerated();
-            bitmaps.Paused = false;
         });
 
         _slashCmd.AddSubcommand("macro").SetSimpleHandler("enables VBM action queue inside macros (by default, any actions used in macros bypass the queue)", () =>
@@ -386,29 +377,7 @@ internal sealed class SlashCommandService(
         if (player != null)
         {
             diag.AppendLine();
-            diag.AppendLine("bitmap:");
-
-            var (entry, _) = obstacles.Find(player.PosRot.XYZ());
-            if (entry != null)
-                diag.AppendLine(entry.ToString());
-
-            var (map, rect) = hintsGlobal.PathfindMapObstacles;
-            diag.AppendLine($"current bounds: {rect}");
-
-            if (map != null)
-            {
-                var offX = -rect.Left;
-                var offY = -rect.Top;
-                var r = rect.Clamped(map.FullRect).Clamped(new(0, 0, map.Width, map.Height), offX, offY);
-                var allPx = (r.Bottom - r.Top) * (r.Right - r.Left);
-                var filledPx = 0;
-                for (var y = r.Top; y < r.Bottom; ++y)
-                    for (var x = r.Left; x < r.Right; ++x)
-                        if (map[x, y])
-                            filledPx++;
-
-                diag.AppendLine($"map is {filledPx}/{allPx} filled ({filledPx / (float)allPx * 100:f2}%)");
-            }
+            diag.AppendLine($"floors: {floors}");
         }
 
         ImGui.SetClipboardText($"```{diag.ToString()}```");

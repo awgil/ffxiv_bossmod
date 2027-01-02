@@ -65,6 +65,7 @@ public class VoidzoneAtCastTarget(BossModule module, float radius, Enum aid, uin
     protected Func<Actor, bool>? IsDeactivated = isDeactivated;
     public float CastEventToSpawn { get; init; } = castEventToSpawn;
     public float ActivationDelay { get; init; } = activationDelay;
+    public bool HintDuringCast = true;
     protected readonly List<(WPos pos, DateTime time)> _predictedByEvent = [];
     private readonly List<(Actor caster, DateTime time)> _predictedByCast = [];
 
@@ -77,7 +78,7 @@ public class VoidzoneAtCastTarget(BossModule module, float radius, Enum aid, uin
         foreach (var p in _predictedByCast)
         {
             var target = WorldState.Actors.Find(p.caster.CastInfo!.TargetID);
-            yield return new(Shape, target?.Position ?? p.caster.CastInfo.LocXZ, Activation: p.time);
+            yield return new(Shape, target?.Position ?? p.caster.CastInfo.LocXZ, Activation: p.time, Risky: HintDuringCast);
         }
         foreach (var (z, spawn) in _sources)
             yield return new(Shape, z.Position, Activation: spawn.AddSeconds(ActivationDelay));

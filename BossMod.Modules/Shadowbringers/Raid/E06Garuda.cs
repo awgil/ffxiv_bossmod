@@ -334,7 +334,7 @@ class HotFoot(BossModule module) : Components.GenericAOEs(module, AID.SpikeOfFla
 
         if (_aoes.Count == 0)
         {
-            var kicked = orbs.MinBy(o => (o.Position - ifritPos).LengthSq())!; // ifrit tps next to the orb that gets kicked to center
+            var kicked = orbs.MinBy(o => (o.Position - ifritPos).LengthSq()); // ifrit tps next to the orb that gets kicked to center
             foreach (var orb in orbs)
                 _aoes.Add(new(_shape, orb == kicked ? Arena.Center : orb.Position, default, activation));
         }

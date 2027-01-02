@@ -26,7 +26,7 @@ public abstract class UIWindow : Window, IDisposable
         {
             TitleBarButtons = titleBarButtons;
         }
-        var existingWindow = Service.WindowSystem!.Windows.FirstOrDefault(w => w.WindowName == WindowName);
+        var existingWindow = Service.WindowSystem.Windows.FirstOrDefault(w => w.WindowName == WindowName);
         if (existingWindow == null)
         {
             // standard case - just register window in window system

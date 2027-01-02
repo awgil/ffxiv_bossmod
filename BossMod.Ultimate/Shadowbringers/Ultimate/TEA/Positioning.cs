@@ -87,6 +87,12 @@ class P34BossPositioning : BossComponent
             p4.DesiredRotation = DesiredRotation;
         }
     }
+
+    public void Reset()
+    {
+        DesiredPosition = null;
+        DesiredRotation = null;
+    }
 }
 
 class PartyPositioning : BossComponent

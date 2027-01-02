@@ -1,3 +1,4 @@
+using BossMod.Data;
 using System.Diagnostics;
 
 namespace BossMod;
@@ -37,7 +38,7 @@ public sealed class AIHints
         public bool CanMove = true;
         public WPos? DesiredPosition; // tank AI will try to move enemy to this position
         public Angle? DesiredRotation; // tank AI will try to rotate enemy to this angle
-        public float TankDistance = 2; // enemy will start moving if distance between hitboxes is bigger than this
+        public float TankDistance = EnemyBehavior.DefaultTankDistance; // enemy will start moving if distance between hitboxes is bigger than this
         public bool ShouldBeTanked; // tank AI will try to tank this enemy
         public bool PreferProvoking; // tank AI will provoke enemy if not targeted
         public bool PreferShirking; // TODO: better name
@@ -108,7 +109,8 @@ public sealed class AIHints
     // information needed to build base pathfinding map (onto which forbidden/goal zones are later rasterized), if needed (lazy, since it's somewhat expensive and not always needed)
     public WPos PathfindMapCenter;
     public ArenaBounds PathfindMapBounds = DefaultBounds;
-    public Bitmap.Region PathfindMapObstacles;
+    public Pathfinding.FloorGrid? PathfindMapFloors; // null if we don't have any data for current zone
+    public Bitmap.Region PathfindMapObstacles; // part of the floors grid that is inside map bounds, used for line of sight checks
     private float PathfindMapResolution;
     private WDir PathfindMapOrientation;
 
@@ -178,6 +180,8 @@ public sealed class AIHints
     public TempObstaclesList TemporaryObstacles = [];
     // teleporters for pathfind
     public List<(WPos from, float fromRadius, WPos to)> Portals = [];
+    // lines that pathfinder is allowed to cross regardless of height difference, by jumping over them
+    public List<Pathfinding.JumpEdge> JumpEdges = [];
 
     // only used for "dash safety" functionality, not read by pathfinder
     public List<(WPos Center, float Radius)> Voidzones = [];
@@ -253,6 +257,7 @@ public sealed class AIHints
         PathfindMapCenter = default;
         PathfindMapBounds = DefaultBounds;
         PathfindMapObstacles = default;
+        PathfindMapFloors = null;
         PathfindMapResolution = 0.5f;
         PathfindMapOrientation = new(0, 1);
         Array.Fill(Enemies, null);
@@ -268,6 +273,7 @@ public sealed class AIHints
         Voidzones.Clear();
         TemporaryObstacles.Clear();
         Portals.Clear();
+        JumpEdges.Clear();
         RecommendedPositional = default;
         ForbiddenDirections.Clear();
         ImminentSpecialMode = default;
@@ -373,16 +379,7 @@ public sealed class AIHints
         foreach (var (from, radius, to) in Portals)
             map.AddPortal(from, radius, to);
 
-        if (PathfindMapObstacles.Bitmap != null)
-        {
-            var offX = -PathfindMapObstacles.Rect.Left;
-            var offY = -PathfindMapObstacles.Rect.Top;
-            var r = PathfindMapObstacles.Rect.Clamped(PathfindMapObstacles.Bitmap.FullRect).Clamped(new(0, 0, map.Width, map.Height), offX, offY);
-            for (var y = r.Top; y < r.Bottom; ++y)
-                for (var x = r.Left; x < r.Right; ++x)
-                    if (PathfindMapObstacles.Bitmap[x, y])
-                        map.PixelMaxG[(y + offY) * map.Width + x + offX] = -900;
-        }
+        PathfindMapFloors?.Rasterize(map, Portals.Count > 0, JumpEdges);
     }
 
     public T[] GenerateFromMap<T>(Func<WPos, int, T> init)

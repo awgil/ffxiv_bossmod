@@ -1,6 +1,5 @@
 using BossMod.AI;
 using BossMod.Autorotation;
-using BossMod.Pathfinding;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Microsoft.Extensions.Hosting;
@@ -15,7 +14,6 @@ namespace BossMod.Services;
 internal sealed class IpcService(
     IDalamudPluginInterface dalamud,
     RotationModuleManager autorotation,
-    ObstacleMapManager obstacles,
     IMovementOverride movement,
     IPluginLog logger,
     ConfigRoot config,
@@ -250,12 +248,6 @@ internal sealed class IpcService(
                 ms.TransientSettings.Clear();
             return true;
         });
-
-        Register("ObstacleMap.Generate", (Vector3 centerWorld, float radius, bool writeToFile) => obstacles.GenerateMap(centerWorld, radius, writeToFile, false));
-        Register("ObstacleMap.GetGenerationStatus", () => obstacles.GenerationStatus);
-        Register("ObstacleMap.HasTempMap", obstacles.HasTempMap);
-        Register("ObstacleMap.ClearTempMap", obstacles.ClearTempMap);
-        Register("ObstacleMap.EvaluateTempMapQuality", obstacles.EvaluateTempMapQuality);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

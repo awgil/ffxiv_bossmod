@@ -25,9 +25,17 @@ class P2PropellerWind(BossModule module) : Components.CastLineOfSightAOE(module,
 }
 
 class P2DoubleRocketPunch(BossModule module) : Components.CastSharedTankbuster(module, AID.DoubleRocketPunch, 3);
-class P3ChasteningHeat(BossModule module) : Components.BaitAwayCast(module, AID.ChasteningHeat, new AOEShapeCircle(5), true);
-class P3DivineSpear(BossModule module) : Components.Cleave(module, AID.DivineSpear, new AOEShapeCone(24.2f, 45.Degrees()), (uint)OID.AlexanderPrime); // TODO: verify angle
+class P3ChasteningHeat(BossModule module) : Components.BaitAwayCast(module, AID.ChasteningHeat, new AOEShapeCircle(5), true)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (!CurrentBaits.Any(p => p.Target == actor))
+            base.AddAIHints(slot, actor, assignment, hints);
+    }
+}
+class P3DivineSpear(BossModule module) : Components.Cleave(module, AID.DivineSpear, new AOEShapeCone(24.2f, 45.Degrees()), (uint)OID.AlexanderPrime);
 class P3DivineJudgmentRaidwide(BossModule module) : Components.CastCounter(module, AID.DivineJudgmentRaidwide);
+class P3JStorm(BossModule module) : Components.RaidwideCastDelay(module, AID.SummonAlexander, AID.JStorm, 6.3f);
 
 [ModuleInfo(PrimaryActorOID = (uint)OID.BossP1, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 694, PlanLevel = 80)]
 public class TEA : BossModule
@@ -48,6 +56,8 @@ public class TEA : BossModule
 
     private Actor? _perfectAlex;
     public Actor? PerfectAlex() => _perfectAlex;
+
+    public const float EstimatedStillnessSnapshot = 0.6f;
 
     public TEA(ModuleInit init) : base(init, new(100, 100), new ArenaBoundsCircle(20))
     {

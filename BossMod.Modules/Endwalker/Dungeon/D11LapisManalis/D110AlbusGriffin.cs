@@ -13,7 +13,8 @@ public enum AID : uint
     GoldenTalons = 32787, // Boss->self, 4.5s cast, range 8 90-degree cone
 }
 
-class WindsOfWinter(BossModule module) : Components.RaidwideCast(module, AID.WindsOfWinter, "Stun Albus Griffin, Raidwide");
+class WindsOfWinter(BossModule module) : Components.RaidwideCast(module, AID.WindsOfWinter, "Raidwide");
+class WindsOfWinterStun(BossModule module) : Components.CastInterruptHint(module, AID.WindsOfWinter, canBeInterrupted: false, canBeStunned: true, showNameInHint: true);
 class GoldenTalons(BossModule module) : Components.StandardAOEs(module, AID.GoldenTalons, new AOEShapeCone(8, 45.Degrees()));
 class Freefall(BossModule module) : Components.StandardAOEs(module, AID.Freefall, 8);
 
@@ -24,6 +25,7 @@ class D110AlbusGriffinStates : StateMachineBuilder
         TrivialPhase()
             .ActivateOnEnter<Freefall>()
             .ActivateOnEnter<WindsOfWinter>()
+            .ActivateOnEnter<WindsOfWinterStun>()
             .ActivateOnEnter<GoldenTalons>()
             .Raw.Update = () => module.Enemies(OID.Boss).All(e => e.IsDead);
     }

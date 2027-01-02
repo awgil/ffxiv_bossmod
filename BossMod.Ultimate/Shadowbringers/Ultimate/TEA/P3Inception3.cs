@@ -41,6 +41,8 @@ class P3Inception3Debuffs(BossModule module) : Components.GenericStackSpread(mod
             hints.Add("Stay farther from partner!");
     }
 
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         base.DrawArenaForeground(pcSlot, pc);
@@ -117,5 +119,11 @@ class P3Inception3EarlyHints(BossModule module) : BossComponent(module)
             var safeSide = actor.Role is Role.Tank || actor.FindStatus(SID.SharedSentence) != null ? 90.Degrees() : -90.Degrees();
             _safespots[slot] = Arena.Center + (relNorth + safeSide).ToDirection() * 18;
         }
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_safespots != null && _safespots[slot] != default)
+            hints.AddDestinationForced(_safespots[slot], actor.Position, DateTime.MaxValue);
     }
 }

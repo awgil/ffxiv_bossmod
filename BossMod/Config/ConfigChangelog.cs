@@ -196,9 +196,12 @@ public class ConfigChangelogWindow : UIWindow
     {
         Fields.Clear();
         Notices.Clear();
-        Fields.AddRange(GetAllFields().Where(f => f.AddedVersion > PreviousVersion));
-        Notices.AddRange(GetNotices().Where(f => f.Since > PreviousVersion));
+        Fields.AddRange(GetAllFields().Where(f => ShouldShow(f.AddedVersion)));
+        Notices.AddRange(GetNotices().Where(f => ShouldShow(f.Since)));
     }
+
+    // changes that are newer than installed version only exist in dev builds; they would be shown again on every reload, since they never become older than previous version
+    bool ShouldShow(Version since) => since > PreviousVersion && since <= Service.Config.AssemblyVersion;
 
     public override void Draw()
     {

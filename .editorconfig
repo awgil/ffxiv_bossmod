@@ -120,7 +120,7 @@ dotnet_diagnostic.IDE0027.severity = suggestion # suggest expression vs body for
 dotnet_diagnostic.IDE0053.severity = suggestion # suggest expression vs body for lambdas
 dotnet_diagnostic.IDE0061.severity = suggestion # suggest expression vs body for local functions
 csharp_style_expression_bodied_constructors = true
-csharp_style_expression_bodied_methods = true
+csharp_style_expression_bodied_methods = false
 csharp_style_expression_bodied_operators = true
 csharp_style_expression_bodied_properties = true
 csharp_style_expression_bodied_indexers = true
@@ -369,3 +369,6 @@ dotnet_naming_style.begins_with_i.required_prefix = I
 dotnet_naming_style.begins_with_i.required_suffix = 
 dotnet_naming_style.begins_with_i.word_separator = 
 dotnet_naming_style.begins_with_i.capitalization = pascal_case
+
+[*.tsv]
+indent_style = tab

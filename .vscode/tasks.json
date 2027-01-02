@@ -31,6 +31,26 @@
         "/property:Platform=x64"
       ],
       "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "watch new files",
+      "command": "pwsh",
+      "type": "process",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/.vscode/watch-new-files.ps1"
+      ],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "never",
+        "panel": "dedicated"
+      },
+      "runOptions": {
+        "runOn": "folderOpen",
+        "instanceLimit": 1
+      }
     }
   ]
 }

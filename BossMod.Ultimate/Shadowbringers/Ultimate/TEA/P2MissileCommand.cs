@@ -143,7 +143,7 @@ class P2Enumeration(BossModule module) : Components.StrictUniformStackSpread(mod
 
 class P2HiddenMinefield(BossModule module) : Components.StandardAOEs(module, AID.HiddenMinefield, new AOEShapeCircle(5))
 {
-    private readonly PartyRolesConfig.Assignment[] Assignments = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(module.WorldState.Party).OrUnassigned();
+    private readonly PartyRolesConfig.Assignment[] Assignments = Service.Config.Get<PartyRolesConfig>().TryAssignmentsPerSlot(module.WorldState.Party);
     private readonly PartyRolesConfig.Assignment Soaker = Service.Config.Get<TEAConfig>().P2MineSoaker;
     private readonly List<WPos> _mines = [];
 
@@ -186,7 +186,7 @@ class P2HiddenMinefield(BossModule module) : Components.StandardAOEs(module, AID
         else
         {
             foreach (var m in _mines)
-                hints.AddForbiddenZone(ShapeDistance.Circle(m, ExplosionRadius), DateTime.MaxValue);
+                hints.AddForbiddenZone(ShapeDistance.Circle(m, ExplosionRadius), WorldState.FutureTime(1));
         }
     }
 

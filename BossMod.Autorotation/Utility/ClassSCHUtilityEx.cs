@@ -1,4 +1,6 @@
-﻿namespace BossMod.Autorotation.Utility;
+﻿using BossMod.AST;
+
+namespace BossMod.Autorotation.Utility;
 
 public sealed class ClassSCHUtilityEx(RotationModuleManager manager, Actor player) : TypedRotationModule<ClassSCHUtilityEx.Strategy>(manager, player)
 {
@@ -62,8 +64,7 @@ public sealed class ClassSCHUtilityEx(RotationModuleManager manager, Actor playe
 
         var playersEnum = strategy.Shield.TrackRaw.Target == StrategyTarget.Automatic ? World.Party.WithoutSlot() : Manager.ResolvePartyMembers(strategy.Shield.TrackRaw.Target, strategy.Shield.TrackRaw.TargetParam);
 
-        // TODO: ignore players that have an existing shield that will expire before the entry end, succor/adlo does not reapply
-        var shieldPlayers = playersEnum.Where(p => p.IsTargetable && !(p.FindStatus(SCH.SID.Galvanize, World.FutureTime(30))?.ExpireAt > entryEnd)).ToList();
+        var shieldPlayers = playersEnum.Where(p => ShouldShieldForDeadline(p, entryEnd)).ToList();
 
         // use succor to hit multiple allies
         // TODO: option to force adlo? not sure if it would ever be practical though
@@ -76,6 +77,18 @@ public sealed class ClassSCHUtilityEx(RotationModuleManager manager, Actor playe
 
         foreach (var p in shieldPlayers)
             Hints.ActionsToExecute.Push(ActionID.MakeSpell(SCH.AID.Adloquium), p, strategy.Shield.Priority(), castTime: HaveSwift ? 0 : 2);
+    }
+
+    bool ShouldShieldForDeadline(Actor actor, DateTime deadline)
+    {
+        if (actor.IsDead || !actor.IsTargetable)
+            return false;
+
+        if (actor.FindStatus(SCH.SID.Galvanize, Player.InstanceID, World.FutureTime(30)) is { } status)
+            // galvanize can't be reapplied while active
+            return status.ExpireAt < deadline;
+
+        return true;
     }
 
     void Spreadlo(in Strategy strategy, ref Actor? primaryTarget)

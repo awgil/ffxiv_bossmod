@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
-    <Version>7.5.8.31</Version>
+    <Version>7.5.8.32</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,11 +13,6 @@
     <Using Include="System.Numerics" />
     <Using Include="Lumina.Extensions" />
   </ItemGroup>
-
-  <PropertyGroup>
-    <!-- FIXME when Pictomancy -> KTK -> ImageSharp is updated -->
-    <NuGetAudit>false</NuGetAudit>
-  </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <AnalysisMode>All</AnalysisMode>

@@ -1,54 +1,79 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
-class ApocalypticRay(BossModule module, bool faceCenter) : Components.GenericAOEs(module)
+class ApocalypticRay(BossModule module) : Components.GenericAOEs(module)
 {
-    public Actor? Source { get; private set; }
-    private readonly bool _faceCenter = faceCenter;
-    private Angle _rotation;
-    private DateTime _activation;
+    public WPos? PredictedSource { get; private set; }
+    public DateTime Activation { get; private set; }
+    protected Actor? CurrentTarget;
 
-    private readonly AOEShapeCone _shape = new(25.5f, 45.Degrees()); // TODO: verify angle
+    (WPos, Angle)? ActiveSource;
+
+    public bool IsActive => ActiveSource.HasValue;
 
     public override IEnumerable<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        if (Source != null)
-            yield return new(_shape, Source.Position, _rotation, _activation);
+        if (ActiveSource is { } asrc)
+            yield return new(new AOEShapeCone(25.5f, 45.Degrees()), asrc.Item1, asrc.Item2, Activation);
+
+        if (PredictedSource is { } src && CurrentTarget is { } target)
+            yield return new(new AOEShapeCone(25.5f, 45.Degrees()), src, (target.Position - src).ToAngle(), Activation);
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        if ((AID)spell.Action.ID == AID.SuperJumpAOE)
         {
-            case AID.ApocalypticRay:
-                Source = caster;
-                if (_faceCenter)
-                {
-                    _rotation = Angle.FromDirection(Module.Center - caster.Position);
-                }
-                else
-                {
-                    var target = WorldState.Actors.Find(caster.TargetID);
-                    _rotation = target != null ? Angle.FromDirection(target.Position - caster.Position) : caster.Rotation; // this seems to be how it is baited
-                }
-                _activation = WorldState.FutureTime(0.6f);
-                break;
-            case AID.ApocalypticRayAOE:
-                ++NumCasts;
-                _activation = WorldState.FutureTime(1.1f);
-                _rotation = caster.Rotation; // fix possible mistake
-                break;
+            PredictedSource = spell.TargetXZ;
+            Activation = WorldState.FutureTime(3);
         }
+
+        if ((AID)spell.Action.ID == AID.ApocalypticRayAOE)
+        {
+            NumCasts++;
+            PredictedSource = null;
+            CurrentTarget = null;
+            ActiveSource = (caster.Position, spell.Rotation);
+        }
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        if (PredictedSource.HasValue || ActiveSource.HasValue)
+            hints.FindEnemy(((TEA)Module).BruteJustice())?.CanMove = false;
+    }
+
+    public override void Update()
+    {
+        CurrentTarget = null;
+        if (PredictedSource is { } src)
+            CurrentTarget = Raid.WithoutSlot().Farthest(src);
     }
 }
 
-class P2ApocalypticRay(BossModule module) : ApocalypticRay(module, false)
+class P2ApocalypticRay(BossModule module) : ApocalypticRay(module)
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (Source == null)
-            hints.AddForbiddenZone(ShapeDistance.Cone(new(118, 100), 25.5f, -90.Degrees(), 70.Degrees()));
-        else
-            base.AddAIHints(slot, actor, assignment, hints);
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        // FIXME: rasterization error kills R1 at random
+        if (PredictedSource is { } src)
+            hints.AddForbiddenZone(ShapeDistance.Circle(src, 1), Activation);
     }
 }
-class P3ApocalypticRay(BossModule module) : ApocalypticRay(module, true);
+
+class P3ApocalypticRay(BossModule module) : ApocalypticRay(module)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        if (CurrentTarget == actor && PredictedSource is { } src)
+        {
+            var opposite = (Module.Center - src).Normalized() * 19 + Module.Center;
+            hints.AddDestinationForced(opposite, actor.Position, Activation);
+        }
+    }
+}

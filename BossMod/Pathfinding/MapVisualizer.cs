@@ -120,6 +120,9 @@ public class MapVisualizer
             dl.AddLine(tl + off, tr + off, 0xffffffff, 1);
         }
 
+        if (Map.HasHeights)
+            DrawLedges(dl, tl);
+
         DrawPath(dl, tl, hoverNode >= 0 ? hoverNode : _pathfind.BestIndex());
 
         // shapes
@@ -160,6 +163,9 @@ public class MapVisualizer
             {
                 ImGui.TextUnformatted($"Pixel at {x}x{y} ({wpos}): normal");
             }
+
+            if (Map.HasHeights)
+                ImGui.TextUnformatted($"Floor height: {Map.PixelHeight[hoverNode]:f2}");
 
             ref var pfNode = ref _pathfind.NodeByIndex(hoverNode);
             if (pfNode.OpenHeapIndex != 0)
@@ -253,6 +259,32 @@ public class MapVisualizer
             dl.PathArcTo(sCenter, ir / Map.Resolution * ScreenPixelSize, sDir + halfWidth.Rad, sDir - halfWidth.Rad);
             dl.PathArcTo(sCenter, or / Map.Resolution * ScreenPixelSize, sDir - halfWidth.Rad, sDir + halfWidth.Rad);
             dl.PathStroke(0xff0000ff, ImDrawFlags.Closed, 1);
+        }
+    }
+
+    // borders between passable cells that can't be crossed because of height difference: red if completely blocked, yellow if it's possible to drop down
+    private void DrawLedges(ImDrawListPtr dl, Vector2 tl)
+    {
+        for (var y = 0; y < Map.Height; ++y)
+        {
+            for (var x = 0; x < Map.Width; ++x)
+            {
+                var cell = Map.GridToIndex(x, y);
+                if (x + 1 < Map.Width)
+                    DrawLedge(cell, cell + 1, new(x + 1, y), new(x + 1, y + 1));
+                if (y + 1 < Map.Height)
+                    DrawLedge(cell, cell + Map.Width, new(x, y + 1), new(x + 1, y + 1));
+            }
+        }
+
+        void DrawLedge(int a, int b, Vector2 from, Vector2 to)
+        {
+            if (Map.PixelMaxG[a] < 0 || Map.PixelMaxG[b] < 0)
+                return;
+            var forward = Map.CanStep(a, b);
+            var backward = Map.CanStep(b, a);
+            if (!forward || !backward)
+                dl.AddLine(tl + from * ScreenPixelSize, tl + to * ScreenPixelSize, forward || backward ? 0xff00ffff : 0xff0000ff, 3);
         }
     }
 

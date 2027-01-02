@@ -4,7 +4,7 @@ class Cloudsplitter(BossModule module) : Components.BaitAwayCast(module, AID.Clo
 class TachiYukikaze(BossModule module) : Components.StandardAOEs(module, AID.TachiYukikaze, new AOEShapeRect(50, 2.5f));
 class TachiGekko(BossModule module) : Components.CastGaze(module, AID.TachiGekko);
 class TachiKasha(BossModule module) : Components.StandardAOEs(module, AID.TachiKasha, new AOEShapeCircle(20));
-class ConcertedDissolution(BossModule module) : Components.StandardAOEs(module, AID.ConcertedDissolution, new AOEShapeCone(40, 15.Degrees())); // TODO: verify angle
+class ConcertedDissolution(BossModule module) : Components.StandardAOEs(module, AID.ConcertedDissolution, new AOEShapeCone(40, 20.Degrees()));
 class LightsChain(BossModule module) : Components.StandardAOEs(module, AID.LightsChain, new AOEShapeDonut(3, 40)); // TODO: verify inner radius
 class Meteor(BossModule module) : Components.CastInterruptHint(module, AID.Meteor);
 class CrossReaver(BossModule module) : Components.StandardAOEs(module, AID.CrossReaverAOE, new AOEShapeCross(50, 6));

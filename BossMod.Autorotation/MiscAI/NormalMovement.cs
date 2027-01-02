@@ -162,32 +162,22 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
                 Hints.WantJump = true;
         }
 
-        if (Hints.InteractWithTarget != null)
+        if (Hints.InteractWithTarget is { } interactTarget)
         {
-            var targetPos = Hints.InteractWithTarget.Position;
+            var targetPos = interactTarget.Position;
+            var hitboxes = Player.HitboxRadius + interactTarget.HitboxRadius;
             // strongly prefer moving towards interact target
-            Hints.GoalZones.Add(p =>
-            {
-                var length = (p - targetPos).Length();
-
-                // 99% of eventobjects have an interact range of 3.5y, while the rest have a range of 2.09y
-                // checking only for the shorter range here would be fine in the vast majority of cases, but it can break interact pathfinding in the case that the target object is partially covered by a forbidden zone with a radius between 2.1 and 3.5
-                // this is specifically an issue in the metal gear thancred solo duty in endwalker
-                return Vector.ConditionalSelect(
-                    length <= 2.09f,
-                    Vector.Create(101f),
-                    Vector.ConditionalSelect(
-                        length <= 3.5f,
-                        Vector.Create(100f),
-                        VFloat.Zero
-                    )
-                );
-            });
+            // 99% of eventobjects have an interact range of 3.5y, while the rest have a range of 2.09y (not including hitboxes)
+            // checking only for the shorter range here would be fine in the vast majority of cases, but it can break interact pathfinding in the case that the target object is partially covered by a forbidden zone with a radius between 2.1 and 3.5
+            // this is specifically an issue in the metal gear thancred solo duty in endwalker
+            Hints.GoalZones.AddSimple(p => p.InCircle(targetPos, 3.5f + hitboxes), 100);
+            Hints.GoalZones.AddSimple(p => p.InCircle(targetPos, 2.09f + hitboxes), 1);
         }
 
         // fallback so that we can automatically start some quest battles xddd (the RP rotation is a component on the module, which isn't active until we pull, so no goal zone)
-        if (Hints.GoalZones.Count == 0 && primaryTarget is { IsAlly: false, IsDead: false } && Player.Statuses.Any(s => RotationModuleManager.TransformationStatuses.Contains(s.ID)))
-            Hints.GoalZones.Add(Hints.GoalSingleTarget(primaryTarget, Player, World.Actors, 3));
+        // TODO: find a better solution
+        //if (Hints.GoalZones.Count == 0 && primaryTarget is { IsAlly: false, IsDead: false } && Player.Statuses.Any(s => RotationModuleManager.TransformationStatuses.Contains(s.ID)))
+        //    Hints.GoalZones.Add(Hints.GoalSingleTarget(primaryTarget, Player, World.Actors, 3));
 
         var isSpinning = Player.FindStatus(SID.Spinning) != null;
         // simulate forward forced movement; this is kind of a hack, but it definitely doesn't belong in modules because it's part of the movement constraint
@@ -203,7 +193,7 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
             Hints.AddForbiddenZone(ShapeDistance.Donut(Player.Position, 1, distance - 1), World.FutureTime(2));
         }
 
-        foreach (var enemy in Hints.PotentialTargets.Where(e => e.Actor.TargetID == Player.InstanceID))
+        foreach (var enemy in Hints.PotentialTargets.Where(e => e.Actor.TargetID == Player.InstanceID && e.Actor.CastInfo == null))
         {
             if (enemy.CanMove && enemy.DesiredPosition is { } pos)
                 Hints.GoalZones.Add(Hints.PullTargetToLocation(enemy.Actor, pos, Player, GCD, 0.5f, enemy.Priority >= 0));
@@ -379,6 +369,9 @@ public sealed class NormalMovement(RotationModuleManager manager, Actor player) 
             var allowMovement = Player.CastInfo == null || Player.CastInfo.EventHappened || castStrategy is CastStrategy.DropMove or CastStrategy.DropInstants;
             Hints.ForcedMovement = allowMovement ? dir.ToVec3() : default;
         }
+
+        if (Hints.ForcedMovement is { } movement)
+            Hints.WantJump |= JumpEdge.NeedJump(Hints.JumpEdges, Player.Position, new(movement.XZ()));
 
         var maxCastTime = castStrategy switch
         {

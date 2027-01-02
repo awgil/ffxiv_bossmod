@@ -33,4 +33,14 @@ class P4AlmightyJudgment(BossModule module) : Components.GenericAOEs(module)
         if ((AID)spell.Action.ID == AID.AlmightyJudgmentAOE)
             _casters.RemoveAll(c => c.pos.AlmostEqual(caster.Position, 1));
     }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        if (_casters.Count > 0)
+            hints.AddForbiddenZone(ShapeDistance.Rect(new WPos(104, 104), new WDir(0, 1), 5.5f, 5.5f, 5.5f).Inverted(), _casters[^1].activation);
+    }
 }
+
+class P4IrresistibleGrace(BossModule module) : Components.StackWithCastTargets(module, AID.IrresistibleGrace, 6, 8);

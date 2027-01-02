@@ -47,6 +47,9 @@ class ReplayZoneOverlay(ReplayViewerConfig config)
         }
     }
 
+    // call when something other than the replay time changes the hints, like the POV player or the plan
+    public void Invalidate() => _builtAt = default;
+
     public void DrawOverlay(MiniArena arena)
     {
         for (var i = 0; i < _zones.Count; ++i)

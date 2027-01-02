@@ -47,14 +47,6 @@
         "resolved": "15.0.0",
         "contentHash": "411vwC8/X8Z/sQ2TI6v3SvOn66xFPeOjFn3Zn+h0d3Ox2t1kFm66AhDvmx/qcMwVrR+Hidxj0dadpQ2dgyXMBQ=="
       },
-      "KamiToolKit": {
-        "type": "Transitive",
-        "resolved": "1.1.2",
-        "contentHash": "pyydp+XFd+E00uEXXd44GGNCCH2uAK1ndwjLVHKVrHg059g65ry+92a5UdDISWZRJMhK+LcDpDUPSijnFavCvQ==",
-        "dependencies": {
-          "SixLabors.ImageSharp": "3.1.12"
-        }
-      },
       "Microsoft.Extensions.Caching.Abstractions": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -376,10 +368,9 @@
       },
       "Pictomancy": {
         "type": "Transitive",
-        "resolved": "1.0.10",
-        "contentHash": "xHRbKtdyT15T58oZH4QSHdsnjlRMc3Vi4DbrnnIWeeZfDX3yyBu0CiVYUR37ALIGcOd1sl0bpX/9GpLl+PEMTg==",
+        "resolved": "2.0.0",
+        "contentHash": "NOj71TUwhVkQCt1gqGLu7gSVwl1zYYCSQVEx0Mz1mvXuFZ0NFdfcenaF6/BfLAx/f4ZUICbzU+zpJJRYcNISSw==",
         "dependencies": {
-          "KamiToolKit": "1.1.2",
           "SharpDX.D3DCompiler": "4.2.0",
           "SharpDX.Direct2D1": "4.2.0",
           "SharpDX.Direct3D11": "4.2.0",
@@ -441,11 +432,6 @@
           "SharpDX": "4.2.0"
         }
       },
-      "SixLabors.ImageSharp": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "iAg6zifihXEFS/t7fiHhZBGAdCp3FavsF4i2ZIDp0JfeYeDVzvmlbY1CNhhIKimaIzrzSi5M/NBFcWvZT2rB/A=="
-      },
       "System.Diagnostics.DiagnosticSource": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -462,20 +448,9 @@
           "DalaMock.Host": "[6.2.2, )",
           "DalaMock.Shared": "[6.2.2, )",
           "DalamudPackager": "[15.0.0, )",
-          "FFXIVClientStructs": "[1.0.0, )",
-          "InteropGenerator.Runtime": "[1.0.0, )",
           "Microsoft.Extensions.Caching.Memory": "[11.0.0, )",
-          "Pictomancy": "[1.0.10, )"
+          "Pictomancy": "[2.0.0, )"
         }
-      },
-      "ffxivclientstructs": {
-        "type": "Project",
-        "dependencies": {
-          "InteropGenerator.Runtime": "[1.0.0, )"
-        }
-      },
-      "interopgenerator.runtime": {
-        "type": "Project"
       }
     }
   }

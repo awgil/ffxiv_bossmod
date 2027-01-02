@@ -78,7 +78,27 @@ public enum TetherID : uint
 
 class RayOfLight(BossModule module) : Components.StandardAOEs(module, AID.RayOfLight, new AOEShapeRect(60, 5));
 class RayOfLightAdd(BossModule module) : Components.StandardAOEs(module, AID.RayOfLightAdd, new AOEShapeRect(60, 5));
-class WhiteFlame(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(100, 2), (uint)TetherID.WhiteFlame, AID.WhiteFlameAOE);
+class WhiteFlame(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(100, 2), (uint)TetherID.WhiteFlame, AID.WhiteFlameAOE)
+{
+    public override void OnTethered(Actor source, ActorTetherInfo tether)
+    {
+        if (tether.ID == TID && WorldState.Actors.Find(tether.Target) is { } target)
+        {
+            CurrentBaits.RemoveAll(b => b.Source == source);
+            CurrentBaits.Add(new(source, target, Shape, WorldState.FutureTime(5.9f)));
+        }
+    }
+
+    public override void OnUntethered(Actor source, ActorTetherInfo tether) { }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        base.OnEventCast(caster, spell);
+        if ((AID)spell.Action.ID == AID.WhiteFlameAOE)
+            CurrentBaits.RemoveAll(b => b.Source.Position.AlmostEqual(caster.Position, 1));
+    }
+}
+
 class ClearCut(BossModule module) : Components.StandardAOEs(module, AID.ClearCut, new AOEShapeCone(4, 135.Degrees()));
 class PalladionCut(BossModule module) : Components.StandardAOEs(module, AID.PalladionCut, new AOEShapeRect(20, 20));
 class TheossUltima(BossModule module) : Components.RaidwideCast(module, AID.TheossUltima);

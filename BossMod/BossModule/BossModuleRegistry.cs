@@ -87,7 +87,7 @@ public static class BossModuleRegistry
             if (primaryOID == 0 && oidType != null)
             {
                 if (Enum.TryParse(oidType, "Boss", out var oid))
-                    primaryOID = (uint)oid!;
+                    primaryOID = (uint)oid;
             }
             if (primaryOID == 0)
             {
@@ -137,11 +137,12 @@ public static class BossModuleRegistry
                 sortOrder = (int)primaryOID;
             }
 
+            // TODO: since MTR now live-updates in response to scene changes, can we keep bitmaps on globally?
             var bitmapEnabled = (infoAttr?.BitmapType ?? BossModuleInfo.BitmapType.Auto) switch
             {
                 // basic assumption is that only "outdoor" content needs a map loaded (including quest battles which generally take place in roped-off areas of overworld zones or cities)
                 // most multiplayer duties have static or relatively simple arena bounds that are controlled by map effects
-                // even for dynamic arenas, bitmaps are likely to be counterproductive since non-permanent sections of the arena geometry are marked with the 0x2000000 flag, meaning vnav does not generate tiles on them
+                // even for dynamic arenas, floor data is likely to be counterproductive, since it might not include non-permanent sections of the arena geometry (marked with the 0x2000000 flag)
                 BossModuleInfo.BitmapType.Auto => category is BossModuleInfo.Category.Foray or BossModuleInfo.Category.Hunt or BossModuleInfo.Category.FATE or BossModuleInfo.Category.Quest or BossModuleInfo.Category.PVP,
                 BossModuleInfo.BitmapType.Enabled => true,
                 _ => false

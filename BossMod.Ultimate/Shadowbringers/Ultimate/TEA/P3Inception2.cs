@@ -15,16 +15,6 @@ class P3Inception2 : Components.GenericBaitAway
         // assume first two are baited by tanks
         ForbiddenPlayers = Raid.WithSlot(true).WhereActor(a => a.Role != Role.Tank).Mask();
         _nextBait = WorldState.FutureTime(28.5f);
-
-        var assignments = Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(Raid);
-
-        for (var i = 0; i < _takeOrder.Length; i++)
-            _takeOrder[i] = assignments[i] switch
-            {
-                PartyRolesConfig.Assignment.MT => 0,
-                PartyRolesConfig.Assignment.OT => 1,
-                _ => 2
-            };
     }
 
     public override void Update()
@@ -39,24 +29,21 @@ class P3Inception2 : Components.GenericBaitAway
         }
     }
 
+    // AI impl ignores the visual hints, we just have the closest 3 tethered players bait; flarethrower isn't a stack so it's fine
+    // the standard MT -> OT -> party strat is for ease of human consumption, but if the tank gets the worst possible tether spot, it's a bit silly
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (((TEA)Module).BruteJustice() is not { } bj || ((TEA)Module).AlexPrime() is not { } alex)
             return;
 
-        hints.GoalZones.Add(AIHints.GoalProximity(bj.Position, 15, 2));
+        var order = _takeOrder[slot];
+        if (order >= 0)
+            hints.GoalZones.Add(AIHints.GoalProximity(bj.Position, 15, 2));
 
         if (_numAetheroplasmsDone < 4)
             return;
 
-        Angle[] baitAngles = [
-            bj.DirectionTo(alex).MirrorZ().ToAngle(),
-            (Arena.Center - bj.Position).ToAngle(),
-            bj.AngleTo(alex)
-        ];
-
-        var order = _takeOrder[slot];
-        var baiterAngle = baitAngles.BoundSafeAt(NumCasts);
+        var baiterAngle = bj.DirectionTo(alex).MirrorZ().ToAngle();
         if (order == NumCasts)
         {
             var dest = bj.Position + baiterAngle.ToDirection() * 5;
@@ -92,5 +79,23 @@ class P3Inception2 : Components.GenericBaitAway
                 }
                 break;
         }
+    }
+
+    // crystals have spot=default so we skip
+    internal void AssignBaiters(WPos[] baitSpots)
+    {
+        if (((TEA)Module).BruteJustice() is not { } bj)
+        {
+            ReportError("BJ is missing, good luck!");
+            return;
+        }
+
+        var indexed = baitSpots.Index().Where(p => p.Item != default).ToList();
+
+        indexed.SortBy(i => (bj.Position - i.Item).LengthSq());
+
+        var i = 0;
+        foreach (var (slot, _) in indexed.Take(3))
+            _takeOrder[slot] = i++;
     }
 }

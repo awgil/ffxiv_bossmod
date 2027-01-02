@@ -95,8 +95,14 @@ public enum SID : uint
 }
 
 class HotImpact(BossModule module) : Components.IconSharedTankbuster(module, (uint)IconID.HotImpactSharedTankbuster, AID.HotImpact, 6);
-class AlleyOopInferno(BossModule module) : Components.IconStackSpread(module, 0, (uint)IconID.AlleyOopInfernoSpread, null, AID.AlleyOopInferno1, 0, 5, 0);
-class AlleyOopInfernoVoidzones(BossModule module) : Components.VoidzoneAtCastTarget(module, 5, AID.AlleyOopInferno1, OID.InfernoVoidzone, 0.9f);
+class AlleyOopInferno(BossModule module) : Components.SpreadFromCastTargets(module, AID.AlleyOopInferno1, 5, false);
+class AlleyOopInfernoVoidzones : Components.VoidzoneAtCastTarget
+{
+    public AlleyOopInfernoVoidzones(BossModule module) : base(module, 5, AID.AlleyOopInferno1, OID.InfernoVoidzone, 0.9f)
+    {
+        HintDuringCast = false;
+    }
+}
 class CutbackBlaze(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCone(60, 30.Degrees()), (uint)IconID.CutbackBlaze, AID.CutbackBlaze1, 5.3f);
 class CutbackBlazeVoidzones(BossModule module) : Components.VoidzoneAtCastTarget(module, 5, AID.CutbackBlaze, OID.CutbackBlazeVoidzone, 0.9f)
 {
@@ -109,7 +115,24 @@ class CutbackBlazeVoidzones(BossModule module) : Components.VoidzoneAtCastTarget
 }
 class DiversDare(BossModule module) : Components.RaidwideCast(module, AID.DiversDare);
 class DiversDare1(BossModule module) : Components.RaidwideCast(module, AID.DiversDare1);
-class SickSwell(BossModule module) : Components.KnockbackFromCastTarget(module, AID.SickSwell1, 10, kind: Kind.DirForward);
+class SickSwell(BossModule module) : Components.KnockbackFromCastTarget(module, AID.SickSwell1, 10, kind: Kind.DirForward)
+{
+    public override RayTest TrajectoryUnsafe(int slot, Actor actor)
+    {
+        var res = base.TrajectoryUnsafe(slot, actor);
+        foreach (var aoe in Module.FindComponent<HotAerialVoidzone>()?.ActiveAOEs(slot, actor) ?? [])
+        {
+            var center = aoe.Origin;
+            res |= new RayTest((from, to) =>
+            {
+                var path = to - from;
+                var closest = from + path * VV.Clamp((center - from).Dot(path) / path.LengthSq(), VFloat.Zero, VFloat.One);
+                return (closest - center).LengthSq() < 6.5f * 6.5f;
+            });
+        }
+        return res;
+    }
+}
 class SickestTakeOff(BossModule module) : Components.StandardAOEs(module, AID.SickestTakeOff1, new AOEShapeRect(50f, 7.5f));
 class DeepVarial(BossModule module) : Components.GenericAOEs(module)
 {
@@ -147,7 +170,7 @@ class XtremeSpectacular(BossModule module) : Components.StandardAOEs(module, AID
 class HotAerial(BossModule module) : Components.CastTowers(module, AID.HotAerial2, 6, 1);
 class HotAerialVoidzone(BossModule module) : Components.VoidzoneAtCastTarget(module, 6, AID.HotAerial1, OID.HotAerialVoidzone, 0.9f);
 class SteamBurst(BossModule module) : Components.StandardAOEs(module, AID.SteamBurst, 9f);
-class Pyrotation(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Pyrotation, AID.Pyrotation1, 6, 0);
+class Pyrotation(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Pyrotation, AID.Pyrotation1, 6, 5.3f);
 class AlleyOopMaelstrom1(BossModule module) : Components.StandardAOEs(module, AID.AlleyOopMaelstrom1, new AOEShapeCone(60f, 15f.Degrees()));
 class AlleyOopMaelstrom2(BossModule module) : Components.StandardAOEs(module, AID.AlleyOopMaelstrom2, new AOEShapeCone(60f, 7.5f.Degrees()));
 

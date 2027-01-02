@@ -1,7 +1,7 @@
 ﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
 // chaser plays action timeline 1E43 and appears behind target ~1.05s before casting Alpha Sword
-class LimitCut(BossModule module, float alphaDelay) : Components.GenericBaitAway(module)
+class LimitCut(BossModule module, float alphaDelay, bool forbidDirection) : Components.GenericBaitAway(module)
 {
     public enum State { Teleport, Alpha, Blasty }
 
@@ -49,6 +49,9 @@ class LimitCut(BossModule module, float alphaDelay) : Components.GenericBaitAway
                 var action = actor.Class.GetClassCategory() is ClassCategory.Healer or ClassCategory.Caster ? ActionID.MakeSpell(ClassShared.AID.Surecast) : ActionID.MakeSpell(ClassShared.AID.ArmsLength);
                 hints.ActionsToExecute.Push(action, actor, ActionQueue.Priority.High, hitIn);
             }
+
+            if (PlayerOrder[slot] == NumCasts + 1 && NextState == State.Teleport && forbidDirection)
+                hints.ForbiddenDirections.Add(((Module.Center - actor.Position).ToAngle(), 170.Degrees(), NextHit.AddSeconds(-1.1f)));
         }
 
         foreach (var b in ActiveBaitsNotOn(actor))

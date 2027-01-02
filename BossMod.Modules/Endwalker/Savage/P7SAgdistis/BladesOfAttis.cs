@@ -10,7 +10,7 @@ class BladesOfAttis(BossModule module) : Components.Exaflare(module, 7)
         {
             Next = caster.Position;
             Advance = 7 * caster.Rotation.ToDirection();
-            NextExplosion = module.CastFinishAt(caster.CastInfo!);
+            NextExplosion = module.CastFinishAt(caster.CastInfo);
             TimeToMove = 2;
             ExplosionsLeft = 8;
             MaxShownExplosions = 8;

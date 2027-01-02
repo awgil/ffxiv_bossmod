@@ -1,4 +1,4 @@
-# OID	Name	TankDistance
+# OID	Name	TankDistance	AggroDistance
 0x963	Atomos	-
 0x967	Allagan Bomb	-
 0x969	Allagan Napalm	-
@@ -19,13 +19,13 @@
 0x1968	Proto Bit	-
 0x1969	Aether Collector	-
 0x1FC3	Archaeodemon	-
-0x1FDF	Twintania	0
+0x1FDF	Twintania	0	14
 0x1FE1	Nael Deus Darnus	0
 0x1FE8	Bahamut Prime	0
 0x1F86	Command Tower	-
 0x1F9A	Shard of Emptiness	-
 0x1F9F	Aqua Sphere	-
-0x2212	Garuda	0
+0x2212	Garuda	0	14
 0x2215	Satin Plume	0
 0x2216	Spiny Plume	0
 0x221A	Ifrit	0
@@ -41,6 +41,8 @@
 0x2624	Shield Knight	-
 0x2625	Emblazoned Shield	-
 0x2626	Halidom	-
+0x2C47	Living Liquid	2	14
+0x2C52	True Heart	-
 0x3D9A	Tiamat's Clone	-
 0x4B8E	Wisp Piece	-
 0x4C63	Devilet Piece	-

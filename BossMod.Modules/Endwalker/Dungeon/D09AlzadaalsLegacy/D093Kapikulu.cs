@@ -72,7 +72,7 @@ class ManaExplosion(BossModule module) : Components.GenericAOEs(module)
     {
         if (tether.ID == (uint)TetherID.ManaExplosion)
         {
-            _target = WorldState.Actors.Find(tether.Target)!;
+            _target = WorldState.Actors.Find(tether.Target);
             _activation = WorldState.FutureTime(11.5f); // some variation here, have seen upto almost 12.3s
         }
     }

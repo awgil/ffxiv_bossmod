@@ -281,7 +281,7 @@ class Tether(BossModule module) : BossComponent(module)
         if (tethered)
         {
             hints.SetPriority(Module.PrimaryActor, AIHints.Enemy.PriorityInvincible);
-            hints.SetPriority(Dawon!, AIHints.Enemy.PriorityInvincible);
+            hints.SetPriority(Dawon, AIHints.Enemy.PriorityInvincible);
         }
     }
 

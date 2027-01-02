@@ -4,7 +4,12 @@ namespace BossMod.Data;
 
 public static class EnemyBehavior
 {
-    public record struct Record(uint OID, string Name, float TankDistance, bool CanMove);
+    public const float DefaultTankDistance = 2f;
+
+    public record struct Record(uint OID, string Name, float? TankDistance, float? AggroDistance)
+    {
+        public readonly bool CanMove => TankDistance.HasValue;
+    }
 
     private static readonly Dictionary<uint, Record> AllRecords = [];
 
@@ -17,12 +22,13 @@ public static class EnemyBehavior
             if (line.StartsWith('#'))
                 continue;
 
-            var fields = line.Split('\t');
-            if (fields is not [var oidText, var name, var distanceText])
+            if (line.Split('\t') is not [var oidText, var name, var distanceText, .. var rest] || rest.Length > 1)
             {
-                Service.PluginLog.Warning($"Error parsing EnemyBehavior: malformed line {line}");
+                Service.PluginLog.Warning($"Error parsing EnemyBehavior: malformed line {line}, expected 3 or 4 fields");
                 continue;
             }
+
+            var aggroText = rest.Length == 1 ? rest[0] : null;
 
             var start = 0;
             if (oidText.StartsWith("0x", StringComparison.Ordinal))
@@ -34,21 +40,35 @@ public static class EnemyBehavior
                 continue;
             }
 
-            float distance;
-            var canMove = true;
+            float? tankDistance = null;
 
-            if (distanceText == "-")
+            if (distanceText != "-")
             {
-                distance = 0;
-                canMove = false;
-            }
-            else if (!float.TryParse(distanceText, out distance))
-            {
-                Service.PluginLog.Warning($"invalid TankDistance value: {distanceText}");
-                continue;
+                if (float.TryParse(distanceText, out var td))
+                {
+                    tankDistance = td;
+                }
+                else
+                {
+                    Service.PluginLog.Warning($"invalid TankDistance value: {distanceText}");
+                    continue;
+                }
             }
 
-            AllRecords.Add(oid, new(oid, name, distance, canMove));
+            float? aggroDistance = null;
+
+            if (aggroText is { } t)
+            {
+                if (float.TryParse(t, out var ad))
+                    aggroDistance = ad;
+                else
+                {
+                    Service.PluginLog.Warning($"invalid AggroDistance value: {t}");
+                    continue;
+                }
+            }
+
+            AllRecords.Add(oid, new(oid, name, tankDistance, aggroDistance));
         }
     }
 

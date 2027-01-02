@@ -24,7 +24,7 @@ class A13ArkAngelsStates : StateMachineBuilder
         UtsusemiDominionSlash(id + 0x110000, 3.2f);
         Holy(id + 0x120000, 4.2f);
         MijinGakure(id + 0x130000, 7.9f);
-        Rampage(id + 0x140000, 5.8f);
+        Rampage(id + 0x140000, 10.5f);
         Guillotine(id + 0x150000, 6.0f);
         MeikyoShisuiCrossReaverMeteor(id + 0x160000, 4.4f);
         ArroganceIncarnate(id + 0x170000, 4.2f);
@@ -183,7 +183,7 @@ class A13ArkAngelsStates : StateMachineBuilder
         ActorTargetable(id, _module.BossEV, false, delay, "Shield")
             .ActivateOnEnter<MijinGakure>()
             .ActivateOnEnter<ArkShield>();
-        ActorCast(id + 0x10, _module.BossHM, AID.MijinGakure, 1, 30, true, "Interrupt", true)
+        ActorCast(id + 0x10, _module.BossHM, AID.MijinGakure, 1, 30, true, "Interrupt")
             .DeactivateOnExit<MijinGakure>()
             .DeactivateOnExit<ArkShield>();
     }
@@ -253,7 +253,7 @@ class A13ArkAngelsStates : StateMachineBuilder
         ComponentCondition<CriticalReaverRaidwide>(id + 0x13, 2.1f, comp => comp.NumCasts >= 4, "Raidwide 4")
             .DeactivateOnExit<CriticalReaverRaidwide>()
             .SetHint(StateMachine.StateHint.Raidwide);
-        ActorCast(id + 0x20, _module.BossHM, AID.CriticalReaverEnrage, 2.1f, 10, true, "Interrupt", true)
+        ActorCast(id + 0x20, _module.BossHM, AID.CriticalReaverEnrage, 2.1f, 10, true, "Interrupt")
             .ActivateOnEnter<CriticalReaverEnrage>()
             .DeactivateOnExit<CriticalReaverEnrage>();
     }

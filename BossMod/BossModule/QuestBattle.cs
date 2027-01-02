@@ -5,7 +5,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin.Ipc;
-using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace BossMod.QuestBattle;
@@ -235,20 +235,26 @@ public abstract class QuestBattle : ZoneModule
 
     // these fields are moved here from QBD
     private readonly record struct NavigationWaypoint(Vector3 Position, bool SpecifiedInPath);
-    private Task<List<NavigationWaypoint>>? PathfindTask;
+    private readonly record struct NavigationPath(List<NavigationWaypoint> Waypoints, bool Incomplete);
+    private Task<NavigationPath>? PathfindTask;
     private List<NavigationWaypoint> CurrentWaypoints = [];
     private int CurrentObjectiveNavigationProgress;
     //private List<Waypoint> CurrentConnections = [];
     private bool Paused;
     private const float Tolerance = 0.25f;
+    private const float MaxDestinationError = 10;
     private readonly ICallGateSubscriber<Vector3, Vector3, bool, Task<List<Vector3>>?> _pathfind;
+    private readonly ICallGateSubscriber<Vector3, Vector3, bool, float, Task<List<Vector3>>?>? _pathfindWithTolerance;
     private readonly ICallGateSubscriber<bool> _meshIsReady;
+    private readonly ICallGateSubscriber<uint, Vector2, Vector2, object>? _groundChanged;
+    private int _groundVersion; // incremented whenever mesh changes, eg when temporary wall disappears
+    private int _pathGroundVersion; // version at the time of last pathfind request
+    private QuestObjective? _pathObjective; // objective that last pathfind request was made for
+    private bool _pathIncomplete; // last path doesn't reach its destination, retry when mesh changes
     private bool _combatFlag;
     private bool _playerLoaded;
 
     // and these are from QBW
-    private delegate void AbandonDuty(bool a1);
-    private readonly AbandonDuty? _abandonDuty;
     private readonly List<WPos> _debugWaymarks = [];
 
     private static void Log(string msg) => Service.Log($"[QBD] {msg}");
@@ -296,14 +302,17 @@ public abstract class QuestBattle : ZoneModule
         else
         {
             _pathfind = Service.PluginInterface.GetIpcSubscriber<Vector3, Vector3, bool, Task<List<Vector3>>?>("vnavmesh.Nav.Pathfind");
+            _pathfindWithTolerance = Service.PluginInterface.GetIpcSubscriber<Vector3, Vector3, bool, float, Task<List<Vector3>>?>("vnavmesh.Nav.PathfindWithTolerance");
             _meshIsReady = Service.PluginInterface.GetIpcSubscriber<bool>("vnavmesh.Nav.IsReady");
-            _abandonDuty = Marshal.GetDelegateForFunctionPointer<AbandonDuty>(Service.SigScanner.ScanText("E8 ?? ?? ?? ?? 41 B2 01 EB 39"));
+            _groundChanged = Service.PluginInterface.GetIpcSubscriber<uint, Vector2, Vector2, object>("MappingTheRealm.GroundChanged");
+            _groundChanged.Subscribe(OnGroundChanged);
         }
     }
 
     protected override void Dispose(bool disposing)
     {
         _subscriptions.Dispose();
+        _groundChanged?.Unsubscribe(OnGroundChanged);
 
         // TODO: get rid of stuff below, this is bad...
         Service.Condition?.ConditionChange -= OnConditionChange;
@@ -327,10 +336,18 @@ public abstract class QuestBattle : ZoneModule
             }
         }
 
-        if (PathfindTask?.IsCompletedSuccessfully ?? false)
+        if (PathfindTask is { IsCompleted: true } task)
         {
-            CurrentWaypoints = PathfindTask.Result;
             PathfindTask = null;
+            if (task.IsCompletedSuccessfully)
+            {
+                (CurrentWaypoints, _pathIncomplete) = task.Result;
+            }
+            else
+            {
+                Log($"pathfind failed: {task.Exception?.InnerException?.Message ?? "cancelled"}");
+                _pathIncomplete = true;
+            }
         }
     }
 
@@ -351,6 +368,7 @@ public abstract class QuestBattle : ZoneModule
                 if (CurrentObjective is QuestObjective obj && obj.NavigationStrategy is NavigationStrategy.Stop or NavigationStrategy.Pause)
                 {
                     CurrentWaypoints.Clear();
+                    _pathIncomplete = false;
                 }
             }
             else
@@ -379,7 +397,11 @@ public abstract class QuestBattle : ZoneModule
         {
             curObjective.AddAIHints?.Invoke(player, hints);
 
-            if (restartPathfind)
+            var retryIncomplete = !restartPathfind && ShouldRetryIncompletePath(curObjective);
+            if (retryIncomplete)
+                Log($"mesh changed, retrying incomplete path");
+
+            if (restartPathfind || retryIncomplete)
             {
                 TryPathfind(player.PosRot.XYZ(), curObjective.Connections[CurrentObjectiveNavigationProgress..]);
             }
@@ -414,15 +436,6 @@ public abstract class QuestBattle : ZoneModule
             ImGui.Button("Stuck?");
             return;
         }
-
-        if (ImGui.Button("Leave duty"))
-            _abandonDuty?.Invoke(false);
-        ImGui.SameLine();
-        UIMisc.HelpMarker("Attempt to leave duty by directly sending the \"abandon duty\" packet, which may be able to bypass the out-of-combat restriction. Only works in some duties.");
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
 
         ImGui.TextUnformatted($"Zone: {World.CurrentZone} / CFC: {World.CurrentCFCID}");
         ImGui.SameLine();
@@ -476,6 +489,20 @@ public abstract class QuestBattle : ZoneModule
 
     public static bool HaveTarget(Actor player, AIHints hints) => player.InCombat || hints.PriorityTargets.Any(x => hints.PathfindMapBounds.Contains(x.Actor.Position - hints.PathfindMapCenter));
 
+    // note: this can be called from any thread
+    private void OnGroundChanged(uint territory, Vector2 min, Vector2 max)
+    {
+        if (territory == World.CurrentZone)
+            Interlocked.Increment(ref _groundVersion);
+    }
+
+    // comparing versions also handles mesh changing while request was still in progress
+    private bool ShouldRetryIncompletePath(QuestObjective objective) => _pathIncomplete
+        && PathfindTask == null
+        && _pathObjective == objective
+        && _pathGroundVersion != Volatile.Read(ref _groundVersion)
+        && (!_combatFlag || objective.NavigationStrategy == NavigationStrategy.Continue);
+
     // returns true if we want to restart pathfinding
     private bool OnObjectiveChanged()
     {
@@ -483,10 +510,11 @@ public abstract class QuestBattle : ZoneModule
         CurrentObjectiveNavigationProgress = 0;
         Log($"next objective: {obj}");
         CurrentWaypoints.Clear();
+        _pathIncomplete = false;
         return obj != null && (!_combatFlag || obj.NavigationStrategy == NavigationStrategy.Continue);
     }
 
-    private void TryPathfind(Vector3 start, List<Waypoint> connections, int maxRetries = 5)
+    private void TryPathfind(Vector3 start, List<Waypoint> connections)
     {
         //CurrentConnections = connections;
 
@@ -500,10 +528,12 @@ public abstract class QuestBattle : ZoneModule
             return;
         }
 
+        _pathObjective = CurrentObjective;
+        _pathGroundVersion = Volatile.Read(ref _groundVersion);
         PathfindTask = Task.Run(() => TryPathfind([new Waypoint(start), .. connections]));
     }
 
-    private async Task<List<NavigationWaypoint>> TryPathfind(IEnumerable<Waypoint> connectionPoints)
+    private async Task<NavigationPath> TryPathfind(IEnumerable<Waypoint> connectionPoints)
     {
         while (!MeshIsReady())
         {
@@ -514,7 +544,7 @@ public abstract class QuestBattle : ZoneModule
         if (points.Count < 2)
         {
             Log($"pathfind called with too few points (need 2, got {string.Join(", ", points)})");
-            return [];
+            return new([], false);
         }
         var start = points[0];
         var end = points[1];
@@ -526,15 +556,35 @@ public abstract class QuestBattle : ZoneModule
             var task = Pathfind(start.Position, end.Position);
             if (task == null)
             {
-                Log($"Pathfind failure");
-                return [];
+                Log($"Pathfinder didn't accept request from {Utils.Vec3String(start.Position)} to {Utils.Vec3String(end.Position)}");
+                return new([], true);
             }
 
             var ptVecs = await task.ConfigureAwait(true);
-            // returned path always contains the destination point twice for whatever reason
-            ptVecs.RemoveAt(ptVecs.Count - 1);
+            if (ptVecs.Count == 0)
+            {
+                Log($"No path from {Utils.Vec3String(start.Position)} to {Utils.Vec3String(end.Position)}");
+                // some temporary walls only disappear when player approaches them, so get as close as possible and wait for the mesh to change
+                var partial = await PathfindClosest(start.Position, end.Position).ConfigureAwait(true);
+                if (partial.Count > 0)
+                    Log($"moving to closest reachable point {Utils.Vec3String(partial[^1])}, {(partial[^1] - end.Position).Length():f1}y away from destination: {string.Join(", ", partial.Select(Utils.Vec3String))}");
+                return new([.. partial.Select(p => new NavigationWaypoint(p, false))], true);
+            }
+            // vnavmesh returns destination point twice for whatever reason, MappingTheRealm doesn't
+            if (ptVecs.Count > 1 && ptVecs[^1] == ptVecs[^2])
+                ptVecs.RemoveAt(ptVecs.Count - 1);
 
             Log(string.Join(", ", ptVecs.Select(Utils.Vec3String)));
+
+            // if destination is unreachable (eg it's behind a temporary wall), path leads to the closest point that isn't
+            var distanceToDestination = (ptVecs[^1] - end.Position).Length();
+            // go there and wait for the mesh to change; this doesn't count as reaching the destination, and there's no point in looking for a path past it yet
+            if (distanceToDestination > MaxDestinationError)
+            {
+                Log($"Path to {Utils.Vec3String(end.Position)} ends {distanceToDestination:f1}y away, at {Utils.Vec3String(ptVecs[^1])}");
+                return new([.. ptVecs.Select(p => new NavigationWaypoint(p, false))], true);
+            }
+
             thesePoints = [.. ptVecs.Take(ptVecs.Count - 1).Select(p => new NavigationWaypoint(p, false))];
             thesePoints.Add(new NavigationWaypoint(ptVecs.Last(), true));
         }
@@ -544,8 +594,51 @@ public abstract class QuestBattle : ZoneModule
         }
 
         if (points.Count > 2)
-            thesePoints.AddRange(await TryPathfind(connectionPoints.Skip(1)).ConfigureAwait(true));
-        return thesePoints;
+        {
+            var (nextPoints, incomplete) = await TryPathfind(connectionPoints.Skip(1)).ConfigureAwait(true);
+            thesePoints.AddRange(nextPoints);
+            return new(thesePoints, incomplete);
+        }
+        return new(thesePoints, false);
+    }
+
+    // find path to the reachable point that is closest to the target; returns empty list if there is none
+    private async Task<List<Vector3>> PathfindClosest(Vector3 source, Vector3 target)
+    {
+        if (_pathfindWithTolerance is not { HasFunction: true } pathfind)
+            return [];
+
+        // pathfinder only tells us whether anything within given range of the target is reachable, so do a binary search
+        // source is always reachable from itself, add some extra in case it's slightly off mesh
+        List<Vector3> best = [];
+        var min = 0f;
+        var max = (target - source).Length() + 5;
+        var range = max;
+        do
+        {
+            var task = pathfind.InvokeFunc(source, target, false, range);
+            var path = task != null ? await task.ConfigureAwait(true) : [];
+            if (path.Count > 0)
+            {
+                best = path;
+                max = range;
+            }
+            else if (best.Count == 0)
+            {
+                return [];
+            }
+            else
+            {
+                min = range;
+            }
+            range = (min + max) * 0.5f;
+        }
+        while (max - min > 1);
+
+        // MappingTheRealm always adds target to the end of the path, even though last segment is not walkable
+        while (best.Count > 0 && best[^1] == target)
+            best.RemoveAt(best.Count - 1);
+        return best;
     }
 
     private void MoveNext(Actor player, QuestObjective objective, AIHints hints)
@@ -565,7 +658,7 @@ public abstract class QuestBattle : ZoneModule
                 CurrentObjectiveNavigationProgress++;
 
             CurrentWaypoints.RemoveAt(0);
-            if (CurrentWaypoints.Count == 0)
+            if (CurrentWaypoints.Count == 0 && !_pathIncomplete)
                 objective.OnNavigationComplete?.Invoke();
             MoveNext(player, objective, hints);
         }
@@ -573,18 +666,13 @@ public abstract class QuestBattle : ZoneModule
         {
             Dash(player, direction, hints);
             hints.ForcedMovement = direction;
+            hints.WantJump |= Pathfinding.JumpEdge.NeedJump(hints.JumpEdges, player.Position, new(direction.XZ()));
         }
-    }
-
-    enum ActionsProhibitedStatus : uint
-    {
-        OutOfTheAction = 2109,
-        InEvent = 1268,
     }
 
     private void Dash(Actor player, Vector3 direction, AIHints hints)
     {
-        if (!_config.UseDash || player.MountId > 0 || player.Statuses.Any(s => (ActionsProhibitedStatus)s.ID is ActionsProhibitedStatus.OutOfTheAction or ActionsProhibitedStatus.InEvent || RotationModuleManager.IsTransformStatus(s)))
+        if (!_config.UseDash || player.MountId > 0 || StatusRestrictions.IsLocked(player) || StatusRestrictions.IsTransformed(player))
             return;
 
         var moveDistance = direction.Length();

@@ -68,7 +68,7 @@ class ImmortalsObol(BossModule module) : Components.ProximityAOEs(module, AID.Im
 
 class HemitheossAeroIV(BossModule module) : Components.Knockback(module, AID.HemitheossAeroIVAOE, maxCasts: 1)
 {
-    private static readonly float[] _distances = [24, 26];
+    private static readonly float[] _distances = [25, 24, 26];
     private readonly List<Actor> _casters = [];
 
     public override IEnumerable<Source> Sources(int slot, Actor actor)
@@ -107,7 +107,7 @@ class BoughOfAttisSide(BossModule module) : Components.StandardAOEs(module, AID.
             hints.AddForbiddenZone(_margin, c.CastInfo!.LocXZ, c.CastInfo.Rotation, Module.CastFinishAt(c.CastInfo));
     }
 }
-class BoughOfAttisSideKnockback(BossModule module) : Components.KnockbackFromCastTarget(module, AID.BoughOfAttisSideAOE, 60, shape: new AOEShapeRect(50, 12.5f), kind: Kind.DirForward);
+class BoughOfAttisSideKnockback(BossModule module) : Components.KnockbackFromCastTarget(module, AID.BoughOfAttisSideAOE, 20, shape: new AOEShapeRect(50, 12.5f), kind: Kind.DirForward);
 class BoughOfAttisBack(BossModule module) : Components.StandardAOEs(module, AID.BoughOfAttisBackAOE, 25);
 class StaticMoon(BossModule module) : Components.StandardAOEs(module, AID.StaticMoon, 10);
 

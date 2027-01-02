@@ -324,6 +324,7 @@ public class StateMachineBuilder(BossModule module)
         => ActorCastStartFork(id, () => Module.PrimaryActor, dispatch, delay, true, name);
 
     // create a state triggered by cast end by arbitrary actor
+    // if "interruptible" is set, the state will always last for the expected full duration of the cast
     public State ActorCastEnd(uint id, Func<Actor?> actorAcc, float castTime, bool isBoss = false, string name = "", bool interruptible = false)
     {
         var state = SimpleState(id, castTime, name).SetHint(StateMachine.StateHint.BossCastEnd, isBoss);

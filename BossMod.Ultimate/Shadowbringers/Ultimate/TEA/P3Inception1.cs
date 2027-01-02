@@ -128,12 +128,9 @@ class P3Inception1(BossModule module) : Components.CastCounter(module, AID.Judgm
                     spotDir = -spotDir;
                 _assignedPositions[slot] = Module.Center + 18 * spotDir.ToDirection();
             }
-            else
-            {
-                // TODO: consider assigning concrete spots...
-                _assignedPositions[slot] = boxPos;
-            }
         }
+
+        Module.FindComponent<P3Inception2>()?.AssignBaiters(_assignedPositions);
 
         foreach (var ((slot, _), offset) in Raid.WithSlot().WhereSlot(slot => _tetherSources[slot] == null).OrderBy(a => a.Item2.InstanceID).Zip(CurveApprox.Rect(new(5.2f, 0), new(0, 5.2f))))
             _adHocCrystalPositions[slot] = boxPos + offset;

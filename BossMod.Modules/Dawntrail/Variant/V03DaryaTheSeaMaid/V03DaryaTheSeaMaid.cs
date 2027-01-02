@@ -83,7 +83,7 @@ class Hydrocannon(BossModule module) : Components.GenericBaitAway(module, AID.Hy
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        var target = WorldState.Actors.Find(spell.TargetID)!;
+        var target = WorldState.Actors.Find(spell.TargetID);
         if (spell.Action == WatchedAction && target != null)
             CurrentBaits.Add(new(caster, target, _shape));
     }

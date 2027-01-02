@@ -4,6 +4,7 @@ class P2SuperJump(BossModule module) : Components.GenericBaitAway(module, AID.Su
 {
     private static readonly AOEShapeCircle _shape = new(10);
     private readonly DateTime _activation = module.WorldState.FutureTime(7.5f);
+    protected static readonly WPos TakeJumpAt = new(118.5f, 100);
 
     public override void Update()
     {
@@ -17,8 +18,23 @@ class P2SuperJump(BossModule module) : Components.GenericBaitAway(module, AID.Su
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (assignment == PartyRolesConfig.Assignment.R1)
-            hints.AddDestinationForced(new(118, 100), actor.Position, _activation);
+            hints.AddDestinationForced(TakeJumpAt, actor.Position, _activation);
         else
-            hints.AddForbiddenZone(ShapeDistance.Circle(new(118, 100), 25.5f), _activation);
+            hints.AddForbiddenZone(ShapeDistance.Circle(TakeJumpAt, 25.5f), _activation);
     }
+}
+
+class P3InceptionSuperJump(BossModule module) : P2SuperJump(module)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (assignment == Service.Config.Get<TEAConfig>().P3InceptionSuperjump)
+            // bj spawn position is static, so far east is always correct bait spot
+            hints.AddDestinationForced(TakeJumpAt, actor.Position);
+    }
+}
+
+class P3WormholeSuperJump(BossModule module) : P2SuperJump(module)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) { }
 }

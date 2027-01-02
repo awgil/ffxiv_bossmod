@@ -98,7 +98,7 @@ class RockThrow(BossModule module) : Components.GenericAOEs(module, AID.RockThro
         }
     }
 
-    private bool Active() => (Module.PrimaryActor.CastInfo?.IsSpell() ?? false) && (AID)Module.PrimaryActor.CastInfo!.Action.ID is AID.RockThrowFirst or AID.RockThrowRest;
+    private bool Active() => (Module.PrimaryActor.CastInfo?.IsSpell() ?? false) && (AID)Module.PrimaryActor.CastInfo.Action.ID is AID.RockThrowFirst or AID.RockThrowRest;
 }
 
 class Crosswind(BossModule module) : Components.RaidwideCast(module, AID.Crosswind);

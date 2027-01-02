@@ -22,6 +22,7 @@ class P4FinalWordDebuffs(BossModule module) : P4ForcedMarchDebuffs(module)
                 break;
             case SID.FinalWordEscapeProhibition:
                 AssignDebuff(actor, Debuff.DarkFollow);
+                SafeSpotDeadline = status.ExpireAt;
                 break;
             case SID.FinalWordEscapeDetection:
                 AssignDebuff(actor, Debuff.DarkBeacon);
@@ -46,6 +47,8 @@ class P4FinalWordDebuffs(BossModule module) : P4ForcedMarchDebuffs(module)
 class P4FinalWordStillnessMotion(BossModule module) : Components.StayMove(module)
 {
     private Requirement _first;
+    public int NumApplications;
+    private DateTime _lastApplication;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -61,7 +64,7 @@ class P4FinalWordStillnessMotion(BossModule module) : Components.StayMove(module
         if (req != Requirement.None)
         {
             _first = req;
-            Array.Fill(PlayerStates, new(req, Module.CastFinishAt(spell)));
+            Array.Fill(PlayerStates, new(req, Module.CastFinishAt(spell, -TEA.EstimatedStillnessSnapshot)));
         }
     }
 
@@ -69,9 +72,14 @@ class P4FinalWordStillnessMotion(BossModule module) : Components.StayMove(module
     {
         if ((AID)spell.Action.ID is AID.OrdainedMotionSuccess or AID.OrdainedMotionFail or AID.OrdainedStillnessSuccess or AID.OrdainedStillnessFail)
         {
+            if (_lastApplication.AddSeconds(0.5f) < WorldState.CurrentTime)
+            {
+                NumApplications++;
+                _lastApplication = WorldState.CurrentTime;
+            }
             if (Raid.TryFindSlot(spell.MainTargetID, out var slot))
             {
-                PlayerStates[slot] = PlayerStates[slot].Requirement != _first ? default : new(_first == Requirement.Move ? Requirement.Stay : Requirement.Move, WorldState.FutureTime(11));
+                PlayerStates[slot] = PlayerStates[slot].Requirement != _first ? default : new(_first == Requirement.Move ? Requirement.Stay : Requirement.Move, WorldState.FutureTime(11 - TEA.EstimatedStillnessSnapshot));
             }
         }
     }

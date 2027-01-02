@@ -11,9 +11,12 @@
       <_Parameter1>$(DalamudLibPath)</_Parameter1>
     </AssemblyAttribute>
 
-    <ProjectReference Include="$(MSBuildThisFileDirectory)\..\DalaMock\DalaMock\DalaMock.Core.csproj" Condition="'$(LocalDalamock)' == 'true'" />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)\..\DalaMock\DalaMock\DalaMock.Core.csproj"
+      Condition="'$(LocalDalamock)' == 'true'" />
 
-    <PackageReference Include="DalaMock.Core" Version="6.2.2" Condition="'$(LocalDalamock)' != 'true'" />
+    <PackageReference Include="DalaMock.Core" Version="6.2.2"
+      Condition="'$(LocalDalamock)' != 'true'" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,7 +25,7 @@
     <PackageReference Include="DalaMock.Host" Version="6.2.2" />
     <PackageReference Include="DalaMock.Shared" Version="6.2.2" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="11.0.0" />
-    <PackageReference Include="Pictomancy" Version="1.0.10" />
+    <PackageReference Include="Pictomancy" Version="2.0.0" />
 
     <ProjectReference Include="..\CodeAnalysis\CodeAnalysis.csproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
@@ -39,7 +42,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Autorotation\OptionRenames.json" />
     <EmbeddedResource Include="Data\EnemyBehavior.tsv" />
-    <EmbeddedResource Include="Pathfinding\ObstacleMaps\*" />
     <EmbeddedResource Include="Dev\Shadowcast\*.json" />
   </ItemGroup>
 

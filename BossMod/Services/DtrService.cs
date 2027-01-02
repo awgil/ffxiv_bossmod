@@ -19,14 +19,23 @@ internal sealed class DtrService(RotationModuleManager manager, IDtrBar dtrBar, 
     private readonly AIConfig aiConfig = Service.Config.Get<AIConfig>();
     private readonly DtrConfig dtrConfig = Service.Config.Get<DtrConfig>();
     private readonly List<(string, IDtrBarEntry)> _autorotEntries = [];
-    private readonly IDtrBarEntry _arEntry = dtrBar.Get("vbm-ar");
-    private readonly IDtrBarEntry _aiEntry = dtrBar.Get("vbm-ai");
-    private readonly IDtrBarEntry _statsEntry = dtrBar.Get("vbm-stats");
+    private IDtrBarEntry? _arEntry;
+    private IDtrBarEntry? _aiEntry;
+    private IDtrBarEntry? _statsEntry;
     private bool _wantOpenPopup;
     private string? _popupFor;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        uiBuilder.Draw += Update;
+
+        return Task.CompletedTask;
+    }
+
+    // entries are created on first draw together with their click handlers: bar replacements (e.g. Umbra) only check whether an entry is clickable when it first appears
+    private void CreateEntries()
+    {
+        _aiEntry = dtrBar.Get("vbm-ai");
         _aiEntry.Tooltip = "Left click: toggle AI - Right click: toggle window";
         _aiEntry.OnClick = ev =>
         {
@@ -37,13 +46,13 @@ internal sealed class DtrService(RotationModuleManager manager, IDtrBar dtrBar, 
             aiConfig.Modified.Fire();
         };
 
+        _arEntry = dtrBar.Get("vbm-ar");
         _arEntry.Tooltip = "Left click: open preset selector; right click: disable all";
         _arEntry.OnClick = OnAutorotClick;
 
-        uiBuilder.Draw += Update;
-
-        return Task.CompletedTask;
+        _statsEntry = dtrBar.Get("vbm-stats");
     }
+
     public Task StopAsync(CancellationToken cancellationToken)
     {
         uiBuilder.Draw -= Update;
@@ -55,13 +64,16 @@ internal sealed class DtrService(RotationModuleManager manager, IDtrBar dtrBar, 
     {
         foreach (var (_, e) in _autorotEntries)
             e.Dispose();
-        _aiEntry.Dispose();
-        _arEntry.Dispose();
-        _statsEntry.Dispose();
+        _aiEntry?.Dispose();
+        _arEntry?.Dispose();
+        _statsEntry?.Dispose();
     }
 
     public void Update()
     {
+        if (_arEntry == null || _aiEntry == null || _statsEntry == null)
+            CreateEntries();
+
         if (_autorotEntries.Count != dtrConfig.ShowPresets.Count)
         {
             foreach (var (_, e) in _autorotEntries)
@@ -81,15 +93,15 @@ internal sealed class DtrService(RotationModuleManager manager, IDtrBar dtrBar, 
         foreach (var (p, e) in _autorotEntries)
             e.Text = $"{p}: {(manager.PresetNames.Contains(p, StringComparison.Ordinal) ? "On" : "Off")}";
 
-        _arEntry.Shown = dtrConfig.ShowAutorot != DtrConfig.DtrStatus.None;
+        _arEntry!.Shown = dtrConfig.ShowAutorot != DtrConfig.DtrStatus.None;
         var (icon, name) = manager.Presets.Count == 0 ? (BitmapFontIcon.SwordSheathed, "Idle") : manager.IsForceDisabled ? (BitmapFontIcon.SwordSheathed, "Disabled") : (BitmapFontIcon.SwordUnsheathed, $"{manager.Presets.Count} active");
         Payload prefix = dtrConfig.ShowAutorot == DtrConfig.DtrStatus.TextOnly ? new TextPayload("vbm: ") : new IconPayload(icon);
         _arEntry.Text = new SeString(prefix, new TextPayload(name));
 
-        _aiEntry.Shown = dtrConfig.ShowAI;
+        _aiEntry!.Shown = dtrConfig.ShowAI;
         _aiEntry.Text = "AI: " + (aiConfig.Enabled ? "On" : "Off");
 
-        _statsEntry.Shown = dtrConfig.ShowStats;
+        _statsEntry!.Shown = dtrConfig.ShowStats;
         _statsEntry.Text = manager.LastPathfindMs > 0
             ? $"Pathfind: {manager.LastRasterizeMs:f1}ms (r) {manager.LastPathfindMs:f1}ms (p)"
             : $"Pathfind: -";

@@ -4,7 +4,6 @@ using BossMod.ActionTweaks;
 using BossMod.ActionTweaks.CustomCombos;
 using BossMod.Autorotation;
 using BossMod.Interfaces;
-using BossMod.Pathfinding;
 using BossMod.Services;
 using DalaMock.Host.Hosting;
 using DalaMock.Host.Mediator;
@@ -26,8 +25,7 @@ public enum Keys
     PlanDatabase,
     PlanManifest,
     ConfigDirectory,
-    ReplayDirectory,
-    BitmapDirectory
+    ReplayDirectory
 }
 
 public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
@@ -52,8 +50,6 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
             .Keyed<FileInfo>(Keys.PlanManifest);
         containerBuilder.Register(ctx => new DirectoryInfo(Path.Join(ctx.ResolveKeyed<DirectoryInfo>(Keys.ConfigDirectory).FullName, "replays")))
             .Keyed<DirectoryInfo>(Keys.ReplayDirectory);
-        containerBuilder.Register(ctx => new DirectoryInfo(Path.Join(ctx.ResolveKeyed<DirectoryInfo>(Keys.ConfigDirectory).FullName, "obstacles")))
-            .Keyed<DirectoryInfo>(Keys.BitmapDirectory);
 
         // lower level stuff
         containerBuilder.Register(ctx => new ReplayVisualization.GaugeVisualizer(ctx.Resolve<IUiBuilder>().FontAtlas)).SingleInstance();
@@ -73,7 +69,7 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
         containerBuilder.RegisterSingletonSelfAndInterfaces<PresetDatabase>().WithAttributeFiltering();
         containerBuilder.RegisterSingletonSelfAndInterfaces<PlanDatabase>().WithAttributeFiltering();
         containerBuilder.RegisterSingletonSelf<RotationDatabase>();
-        containerBuilder.RegisterSingletonSelf<ObstacleMapManager>();
+        containerBuilder.RegisterSingletonSelfAndInterfaces<FloorGridService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<ReplayManager>().WithAttributeFiltering();
 
         // everything defined in this section is created on demand during replay parsing/viewing
@@ -109,7 +105,6 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
 
             Service.Camera = scope.Resolve<ICamera>();
             Service.Shadowcast = scope.Resolve<IShadowcast>();
-            Service.BitmapDirectory = scope.ResolveKeyed<DirectoryInfo>(Keys.BitmapDirectory);
 
             Service.WindowSystem = scope.Resolve<IWindowSystemFactory>().Create("vbm");
         });
@@ -133,7 +128,6 @@ public class Plugin(IDalamudPluginInterface dalamud) : HostedPlugin(dalamud)
         containerBuilder.RegisterSingletonSelfAndInterfaces<Camera>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<Shadowcast>();
 
-        containerBuilder.RegisterSingletonSelfAndInterfaces<AutoBitmapService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<PingService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<SaveConfigService>();
         containerBuilder.RegisterSingletonSelfAndInterfaces<SlashCommandService>();

@@ -108,6 +108,12 @@ public class TEAConfig() : ConfigNode()
         return r;
     }
 
+    [PropertyDisplay("P3: Inception Super Jump baiter (at edge)")]
+    public PartyRolesConfig.Assignment P3InceptionSuperjump = PartyRolesConfig.Assignment.OT;
+
+    [PropertyDisplay("P4: Temporal Prison soak order")]
+    public GroupAssignmentUnique P4TemporalPrison = new() { Assignments = [3, 2, 1, 0, 7, 6, 4, 5] };
+
     [SectionStart("AI-only settings")]
     [PropertyDisplay("P1: Jagd Doll feed order")]
     [GroupDetails(["1", "2", "3", "4", "-"])]

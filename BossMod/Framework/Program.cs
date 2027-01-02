@@ -2,6 +2,7 @@
 using Autofac;
 using BossMod;
 using BossMod.Dev;
+using BossMod.Dev.Tools;
 using BossMod.Interfaces;
 using BossMod.Services;
 using DalaMock.Core.Mocks;
@@ -32,6 +33,7 @@ static class Program
             {
                 Service.IsMock = true;
 
+                MockUnlocks.UnlockAll(scope.Resolve<IUnlockState>(), scope.Resolve<IDataManager>().GameData);
                 scope.Resolve<IDataManager>().GameData.Options.RsvResolver = Service.LuminaRSV.TryGetValue;
             });
 
@@ -64,6 +66,7 @@ static class Program
         "Dalamud.Common",
         "FFXIVClientStructs",
         "Lumina",
+        "Lumina.Excel",
         "NativeFileDialogSharp",
         "Serilog",
         "Serilog.Sinks.Console",
@@ -116,10 +119,16 @@ static class Program
         ui.Run();
     }
 
-    static void Main()
+    // separate from Main, since assembly resolver has to be installed before anything that uses dalamud is jitted
+    static int RunTool(string[] args) => DevTools.Run(args);
+
+    static int Main(string[] args)
     {
         Initialize();
+        if (args.Length > 0)
+            return RunTool(args);
         RealMain();
+        return 0;
     }
 }
 #endif

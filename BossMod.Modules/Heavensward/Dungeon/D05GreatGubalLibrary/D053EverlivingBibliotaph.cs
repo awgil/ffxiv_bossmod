@@ -112,6 +112,16 @@ class VoidCall(BossModule module) : BossComponent(module)
             _towers.RemoveAll(t => t.Position.AlmostEqual(actor.Position, 0.5f));
         }
     }
+    public override void OnActorTimelineStateChange(Actor actor, uint state)
+    {
+        if ((OID)actor.OID is OID.SummonPad && state >> 16 == 0x0010)
+            _towers.RemoveAll(t => t.Position.AlmostEqual(actor.Position, 0.5f));
+    }
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if ((AID)spell.Action.ID is AID.VoidCall)
+            _towers.Clear();
+    }
 
     public static void DrawTower(MiniArena arena, WPos pos, float radius, bool safe)
     {
@@ -124,8 +134,6 @@ class VoidCall(BossModule module) : BossComponent(module)
     }
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_towers.Count == 0)
-            return;
         var minSoakers = _pads.Count switch
         {
             6 => 1,
@@ -133,30 +141,16 @@ class VoidCall(BossModule module) : BossComponent(module)
             2 => 3,
             _ => 0
         };
-        var bestTower = _towers[0];
-        var maxEval = -1;
-        foreach (var t in _towers)
-        {
-            var curEval = Raid.WithSlot().InRadius(t.Position, 1.5f).Count();
-            if (curEval > maxEval)
-            {
-                maxEval = curEval;
-                bestTower = t;
-            }
-        }
-        var curSoakers = Raid.WithSlot().InRadius(bestTower.Position, 1.5f).Count();
-        if (minSoakers == 3 && curSoakers == 2 ||
-            minSoakers == 2 && curSoakers == 1 ||
-            minSoakers == 1 && curSoakers == 0)
-        {
-            hints.AddForbiddenZone(new AOEShapeDonut(1.5f, 50), bestTower.Position);
-        }
-        else if (curSoakers < minSoakers)
-        {
-            hints.AddForbiddenZone(new AOEShapeDonut(1.5f, 50), bestTower.Position);
-        }
-        else
-            _towers.Remove(bestTower);
+        if (Raid.WithoutSlot().Count() < minSoakers)
+            return;
+
+        var allies = Raid.WithoutSlot().Exclude(actor).ToList();
+        var candidates = _towers.Where(t => allies.InRadius(t.Position, 2.5f).Count() < minSoakers);
+        var ordered = minSoakers == 1
+            ? candidates.OrderBy(t => allies.InRadius(t.Position, (actor.Position - t.Position).Length()).Any())
+            : candidates.OrderByDescending(t => Math.Min(allies.InRadius(t.Position, 8).Count(), minSoakers - 1));
+        foreach (var t in ordered.ThenBy(t => (actor.Position - t.Position).LengthSq()).Take(1))
+            hints.AddForbiddenZone(new AOEShapeDonut(1.5f, 50), t.Position);
     }
 }
 class MultiAddsModule(BossModule module) : Components.AddsMulti(module, [OID.Voidsphere, OID.Bibliophile, OID.Bibliomancer, OID.Biblioklept, OID.AbyssalLance])

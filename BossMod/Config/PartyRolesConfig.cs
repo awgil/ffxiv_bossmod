@@ -31,6 +31,14 @@ public class PartyRolesConfig : ConfigNode
         return res;
     }
 
+    public Assignment[] TryAssignmentsPerSlot(PartyState party)
+    {
+        var assignments = AssignmentsPerSlot(party);
+        if (assignments.Length == 0)
+            assignments = Utils.MakeArray(PartyState.MaxPartySize, Assignment.Unassigned);
+        return assignments;
+    }
+
     // return either array of party slots per assigned role (if each role is assigned exactly once) or empty array (if assignments are invalid)
     public int[] SlotsPerAssignment(PartyState party)
     {
@@ -156,6 +164,7 @@ public class PartyRolesConfig : ConfigNode
     };
 }
 
+#pragma warning disable CA1024 // analyzer doesn't understand extension blocks
 public static class AssignmentExtensions
 {
     extension(PartyRolesConfig.Assignment assignment)
@@ -169,9 +178,5 @@ public static class AssignmentExtensions
             _ => Role.None
         };
     }
-
-    extension(PartyRolesConfig.Assignment[] assignments)
-    {
-        public PartyRolesConfig.Assignment[] OrUnassigned() => assignments.Length == 0 ? Utils.MakeArray(PartyState.MaxPartySize, PartyRolesConfig.Assignment.Unassigned) : assignments;
-    }
 }
+#pragma warning restore CA1024

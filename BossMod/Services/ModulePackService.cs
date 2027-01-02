@@ -4,6 +4,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Microsoft.Extensions.Hosting;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -41,12 +42,11 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
     private readonly Dictionary<string, LoadContext> _loadContexts = [];
     private readonly SensibleFileWatcher _watcher = new(filter: "*.dll", includeSubdirectories: true);
     private readonly EventSubscriptions _modified = new();
+    private readonly ConcurrentQueue<Action> _pending = [];
     public readonly string ModuleDir = Path.Join(Plugin.GetStorageDir(), dalamud.IsDev ? "modules-dev" : "modules");
 
     public IEnumerable<Assembly> Loaded => _loadContexts.Values.SelectMany(c => c.Assemblies);
 
-    // fired when a reload is triggered, before any registries have processed anything
-    public readonly Event BeforeModified = new();
     // fired after all the registries are done
     public readonly Event Modified = new();
 
@@ -57,9 +57,9 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
         ReloadFrom(ModuleDir);
 
         _modified.Add(
-            _watcher.Renamed.Subscribe(OnFileRenamed),
-            _watcher.Changed.Subscribe(f => OnFileChanged(f.FullPath)),
-            _watcher.Deleted.Subscribe(f => OnFileDeleted(f.FullPath))
+            _watcher.Renamed.Subscribe(e => _pending.Enqueue(() => OnFileRenamed(e))),
+            _watcher.Changed.Subscribe(f => _pending.Enqueue(() => OnFileChanged(f.FullPath))),
+            _watcher.Deleted.Subscribe(f => _pending.Enqueue(() => OnFileDeleted(f.FullPath)))
         );
         _watcher.EnableRaisingEvents = true;
     }
@@ -67,6 +67,22 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
     async Task IHostedService.StopAsync(CancellationToken cancellationToken)
     {
         _watcher.EnableRaisingEvents = false;
+    }
+
+    // file watcher events are fired from background threads, but reloading replaces modules that could be in the middle of an update, so wait until it's safe
+    public void Update()
+    {
+        while (_pending.TryDequeue(out var action))
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                logger.Error(ex, "Failed to reload modules");
+            }
+        }
     }
 
     private void ReloadFrom(string packDirectory)
@@ -140,7 +156,6 @@ public sealed class ModulePackService(IDalamudPluginInterface dalamud, IPluginLo
 
     public void ReloadAll(IEnumerable<Assembly> oldAssemblies, IEnumerable<Assembly> newAssemblies)
     {
-        BeforeModified.Fire();
         Service.Config.Reload(oldAssemblies, newAssemblies);
         BossModuleRegistry.Reload(oldAssemblies, newAssemblies);
         RotationModuleRegistry.Reload(oldAssemblies, newAssemblies);
