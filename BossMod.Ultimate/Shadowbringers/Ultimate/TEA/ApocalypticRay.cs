@@ -29,6 +29,7 @@ class ApocalypticRay(BossModule module) : Components.GenericAOEs(module)
 
         if ((AID)spell.Action.ID == AID.ApocalypticRayAOE)
         {
+            NumCasts++;
             PredictedSource = null;
             CurrentTarget = null;
             ActiveSource = (caster.Position, spell.Rotation);
@@ -51,6 +52,18 @@ class ApocalypticRay(BossModule module) : Components.GenericAOEs(module)
         CurrentTarget = null;
         if (PredictedSource is { } src)
             CurrentTarget = Raid.WithoutSlot().Farthest(src);
+    }
+}
+
+class P2ApocalypticRay(BossModule module) : ApocalypticRay(module)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        base.AddAIHints(slot, actor, assignment, hints);
+
+        // FIXME: rasterization error kills R1 at random
+        if (PredictedSource is { } src)
+            hints.AddForbiddenZone(ShapeDistance.Circle(src, 1), Activation);
     }
 }
 

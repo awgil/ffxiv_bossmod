@@ -184,7 +184,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
         };
 
         if (CurrentState is >= State.NisiAssign and < State.BlasterBait or State.Photon)
-            return new(clockSpot.ToDirection() * 4 + Arena.Center, UseForbiddenZone: true);
+            return new(clockSpot.ToDirection() * 4 + Arena.Center);
 
         if (CurrentState == State.BlasterBait)
         {
@@ -193,7 +193,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
                 case Assignment.MT:
                     return new(Arena.Center + ChakramMeleeNorth.ToDirection() * 16, 3);
                 case Assignment.M1:
-                    return new(Arena.Center + (ChakramMeleeNorth + 10.Degrees()).ToDirection() * 15, 2);
+                    return new(Arena.Center + (ChakramMeleeNorth + 10.Degrees()).ToDirection() * 15, 2, UseForbiddenZone: true);
                 case Assignment.M2:
                     return new(Arena.Center + (ChakramMeleeNorth - 10.Degrees()).ToDirection() * 15, 1);
                 default:

@@ -379,13 +379,13 @@ class TEAStates : StateMachineBuilder
     {
         ActorCastStart(id, _module.BruteJustice, AID.SuperJump, delay)
             .ActivateOnEnter<P2SuperJump>()
-            .ActivateOnEnter<ApocalypticRay>();
+            .ActivateOnEnter<P2ApocalypticRay>();
         ComponentCondition<P2SuperJump>(id + 2, 4.3f, comp => comp.NumCasts > 0, "Jump")
             .DeactivateOnExit<P2SuperJump>();
 
-        ComponentCondition<ApocalypticRay>(id + 0x10, 2.3f, comp => comp.IsActive);
-        ComponentCondition<ApocalypticRay>(id + 0x15, 4.9f, comp => comp.NumCasts >= 5, "AOE end")
-            .DeactivateOnExit<ApocalypticRay>();
+        ComponentCondition<P2ApocalypticRay>(id + 0x10, 2.3f, comp => comp.IsActive);
+        ComponentCondition<P2ApocalypticRay>(id + 0x15, 4.9f, comp => comp.NumCasts >= 5, "AOE end")
+            .DeactivateOnExit<P2ApocalypticRay>();
     }
 
     private void P2Whirlwind(uint id, float delay)
@@ -407,12 +407,13 @@ class TEAStates : StateMachineBuilder
 
     private void P3TemporalStasis(uint id, float delay)
     {
-        ActorTargetable(id, _module.AlexPrime, false, delay);
+        ActorTargetable(id, _module.AlexPrime, false, delay)
+            .ExecOnEnter<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 5));
         ActorCast(id + 0x10, _module.AlexPrime, AID.TemporalStasis, 7.5f, 8, true)
             .ActivateOnEnter<P3TemporalStasis>();
         ComponentCondition<P3TemporalStasis>(id + 0x20, 1.2f, comp => comp.Frozen, "Temporal stasis");
         ComponentCondition<P3TemporalStasis>(id + 0x30, 6.4f, comp => comp.NumCasts >= 2)
-            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (_module.Arena.Center, _module.AlexPrime()!.HitboxRadius + 3))
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 10.7f))
             .DeactivateOnExit<P3TemporalStasis>();
         ActorTargetable(id + 0x40, _module.AlexPrime, true, 3.7f, "Boss appears")
             .SetHint(StateMachine.StateHint.DowntimeEnd);
@@ -447,7 +448,7 @@ class TEAStates : StateMachineBuilder
         ActorCast(id + 0x30, _module.AlexPrime, AID.JudgmentCrystal, 4.2f, 3, true);
         // +0.7s: remaining 4 players get icon 96
         ComponentCondition<P3Inception1>(id + 0x40, 5.8f, comp => comp.CrystalsDone, "Crystals")
-            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 5));
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Arena.Center, 10.7f));
         ActorTargetable(id + 0x50, _module.TrueHeart, true, 0.7f);
 
         ComponentCondition<P3Inception2>(id + 0x100, 10.6f, comp => comp.NumCasts >= 1, "Bait 1")
@@ -480,7 +481,7 @@ class TEAStates : StateMachineBuilder
         ActorCastEnd(id + 0x304, _module.BruteJustice, 0.8f);
         ComponentCondition<P3InceptionSuperJump>(id + 0x305, 0.3f, comp => comp.NumCasts > 0, "Jump")
             .DeactivateOnExit<P3InceptionSuperJump>()
-            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Center, 4));
+            .ExecOnExit<PartyPositioning>(p => p.DesiredPosition = (Module.Center, 10.7f));
 
         ActorTargetable(id + 0x400, _module.AlexPrime, true, 2.1f, "Boss reappears (inception end)")
             .SetHint(StateMachine.StateHint.DowntimeEnd);
@@ -513,10 +514,10 @@ class TEAStates : StateMachineBuilder
 
         ActorCastStart(id + 0x200, _module.AlexPrime, AID.SacramentWormhole, 0.8f, true);
         // +0.6s: blasty charge @ 2
-        ComponentCondition<P3ApocalypticRay>(id + 0x210, 1.6f, comp => comp.IsActive)
+        ComponentCondition<P3ApocalypticRay>(id + 0x210, 2.1f, comp => comp.IsActive)
             .ActivateOnEnter<P3WormholeSacrament>();
         // +1.8s: alpha sword @ 3
-        ComponentCondition<P3WormholeRepentance>(id + 0x220, 2.1f, comp => comp.NumSoaks >= 1, "Wormhole 1");
+        ComponentCondition<P3WormholeRepentance>(id + 0x220, 1.6f, comp => comp.NumSoaks >= 1, "Wormhole 1");
         // +1.2s: blasty charge @ 4
         ActorCastEnd(id + 0x230, _module.AlexPrime, 2.3f, true)
             .DeactivateOnExit<P3WormholeSacrament>();
@@ -573,7 +574,8 @@ class TEAStates : StateMachineBuilder
         var i = 2u;
         while (i < 10)
         {
-            ComponentCondition<P3JWave>(id + 0x30 + i, 3, jw => jw.NumCasts == i || jw.Ended, $"Raidwide {i}", checkDelay: 3);
+            var ii = i;
+            ComponentCondition<P3JWave>(id + 0x30 + i, 3, jw => jw.NumCasts == ii || jw.Ended, $"Raidwide {ii}", checkDelay: 3);
             castEnd -= 3;
             i += 1;
         }
@@ -586,7 +588,7 @@ class TEAStates : StateMachineBuilder
     {
         P4Intermission(id, 2.1f);
         P4FinalWord(id + 0x10000, 10.1f);
-        P4DoubleOpticalSight(id + 0x20000, 7.2f);
+        P4DoubleOpticalSight(id + 0x20000, 7);
         P4FateCalibrationAlpha(id + 0x30000, 7.9f);
         P4OrdainedPunishment(id + 0x40000, 5.1f);
         P4FateCalibrationBeta(id + 0x50000, 10.1f);
@@ -607,24 +609,24 @@ class TEAStates : StateMachineBuilder
             .SetHint(StateMachine.StateHint.Raidwide);
         ActorTargetable(id + 2, _module.PerfectAlex, true, 57.8f, "Alex appear")
             .SetHint(StateMachine.StateHint.DowntimeEnd)
-            .ExecOnEnter<PartyPositioning>(p => p.DesiredPosition = (Module.Center, 8));
+            .ExecOnEnter<PartyPositioning>(p => p.DesiredPosition = (Module.Center, 5));
     }
 
-    private State P4OrdainedMotionStillness(uint id, float delay)
+    private State P4OrdainedMotionStillness(uint id, float delay, int iter)
     {
-        return ActorCastMulti(id, _module.PerfectAlex, [AID.OrdainedMotion, AID.OrdainedStillness], delay, 4, true, "Stay/move");
+        ActorCastMulti(id, _module.PerfectAlex, [AID.OrdainedMotion, AID.OrdainedStillness], delay, 4, true);
+        return ComponentCondition<P4FinalWordStillnessMotion>(id + 2, 0.1f, p => p.NumApplications == iter, "Stay/move");
     }
 
     private void P4FinalWord(uint id, float delay)
     {
         ActorCast(id, _module.PerfectAlex, AID.FinalWord, delay, 4, true)
-            .ActivateOnEnter<P4FinalWordDebuffs>(); // debuffs appear ~0.8s after cast
-        P4OrdainedMotionStillness(id + 0x10, 3.1f)
+            .ActivateOnEnter<P4FinalWordDebuffs>() // debuffs appear ~0.8s after cast
             .ActivateOnEnter<P4FinalWordStillnessMotion>();
+        P4OrdainedMotionStillness(id + 0x10, 3.1f, 1);
         ComponentCondition<P4FinalWordDebuffs>(id + 0x20, 3.5f, comp => comp.Done, "Forced march");
-        P4OrdainedMotionStillness(id + 0x30, 3.6f)
-            .DeactivateOnExit<P4FinalWordDebuffs>() // forced movement resolve is ~1.4 after cast start
-            .DeactivateOnExit<P4FinalWordStillnessMotion>();
+        P4OrdainedMotionStillness(id + 0x30, 3.5f, 2)
+            .DeactivateOnExit<P4FinalWordDebuffs>(); // forced movement resolve is ~1.4 after cast start
     }
 
     private void P4OpticalSight(uint id, float delay)
@@ -688,12 +690,12 @@ class TEAStates : StateMachineBuilder
         // +3.0s: defamation
         // +3.5s: shared sentence
         ComponentCondition<P4FateCalibrationAlphaStillnessMotion>(id + 0x140, 4.1f, comp => comp.NumCasts >= 2, "Stay/move") // also aggravated resolve & sacrament 1
-            .DeactivateOnExit<P4FateCalibrationAlphaDebuffs>()
-            .DeactivateOnExit<P4FateCalibrationAlphaStillnessMotion>();
+            .DeactivateOnExit<P4FateCalibrationAlphaDebuffs>();
         // +0.5s: sacrament 2
         ComponentCondition<P4FateCalibrationAlphaSacrament>(id + 0x160, 1.1f, comp => comp.NumCasts >= 3)
             .DeactivateOnExit<P4FateCalibrationAlphaSacrament>()
-            .DeactivateOnExit<P4FateProjection>();
+            .DeactivateOnExit<P4FateProjection>()
+            .DeactivateOnExit<P4FateCalibrationAlphaStillnessMotion>();
 
         ActorTargetable(id + 0x200, _module.PerfectAlex, true, 5.1f, "Boss reappear")
             .SetHint(StateMachine.StateHint.DowntimeEnd);
@@ -706,6 +708,7 @@ class TEAStates : StateMachineBuilder
         ActorCast(id + 0x10, _module.PerfectAlex, AID.FateCalibrationBeta, 3.2f, 35, true)
             .ActivateOnEnter<P4FateCalibrationBetaDebuffs>()
             .ActivateOnEnter<P4FateCalibrationBetaJJump>()
+            .ActivateOnEnter<P4FateCalibrationBetaSharedSentence>()
             .ActivateOnEnter<P4FateCalibrationBetaOpticalSight>()
             .ActivateOnEnter<P4FateCalibrationBetaRadiantSacrament>();
         // timeline during fate calibration cast:
@@ -740,9 +743,11 @@ class TEAStates : StateMachineBuilder
     {
         ActorCast(id, _module.PerfectAlex, AID.AlmightyJudgment, delay, 3, true);
         ActorCastStart(id + 0x10, _module.PerfectAlex, AID.IrresistibleGrace, 11.1f, true, "Exatrines 1") // first exatrine aoe happens together with cast start
-            .ActivateOnEnter<P4AlmightyJudgment>();
+            .ActivateOnEnter<P4AlmightyJudgment>()
+            .ActivateOnEnter<P4IrresistibleGrace>();
         ComponentCondition<P4AlmightyJudgment>(id + 0x20, 4, comp => !comp.Active, "Exatrines 3")
-            .DeactivateOnExit<P4AlmightyJudgment>();
+            .DeactivateOnExit<P4AlmightyJudgment>()
+            .ExecOnExit<P4IrresistibleGrace>(p => p.EnableHints = true);
         ActorCastEnd(id + 0x30, _module.PerfectAlex, 1, true, "Stack")
             .SetHint(StateMachine.StateHint.Raidwide);
     }
