@@ -40,9 +40,6 @@ class ApocalypticRay(BossModule module) : Components.GenericAOEs(module)
     {
         base.AddAIHints(slot, actor, assignment, hints);
 
-        // if (PredictedSource is { } src)
-        //     hints.AddForbiddenZone(ShapeDistance.Circle(src, 0.5f), Activation);
-
         if (PredictedSource.HasValue || ActiveSource.HasValue)
             hints.FindEnemy(((TEA)Module).BruteJustice())?.CanMove = false;
     }

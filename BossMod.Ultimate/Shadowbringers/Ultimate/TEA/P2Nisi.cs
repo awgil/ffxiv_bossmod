@@ -7,13 +7,11 @@ class P2Nisi : BossComponent
     public int ShowPassHint; // show hints for Nth pass
     public int NumActiveNisi { get; private set; }
     private int _numNisiApplications;
-    private bool ErrorOnExpire = true;
     private readonly int[] _partners = Utils.MakeArray(PartyState.MaxPartySize, -1);
     public readonly int[] PairNumber = Utils.MakeArray(PartyState.MaxPartySize, -1);
     public readonly Nisi[] Current = new Nisi[PartyState.MaxPartySize];
     public readonly Nisi[] Judgment = new Nisi[PartyState.MaxPartySize];
     public readonly DateTime[] Expiration = new DateTime[PartyState.MaxPartySize];
-    private readonly Nisi[] Expected = new Nisi[PartyState.MaxPartySize];
 
     public P2Nisi(BossModule module) : base(module)
     {
@@ -40,10 +38,6 @@ class P2Nisi : BossComponent
         {
             hints.Add("Pass nisi!");
         }
-
-#if DEBUG
-        hints.Add($"Pair #{PairNumber[slot]}: {PassPartnerSlot(slot)}", false);
-#endif
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
@@ -60,20 +54,8 @@ class P2Nisi : BossComponent
         var nisi = NisiForSID((SID)status.ID);
         if (nisi != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var slot))
         {
-#if DEBUG
-            if (Expected[slot] != Nisi.None && Expected[slot] != nisi)
-                Service.ChatError($"{actor} gains incorrect nisi {nisi}!");
-#endif
-
             if (Current[slot] != nisi) // sometimes same nisi is reapplied, which is weird...
-            {
                 ++_numNisiApplications;
-
-                if (Expected[slot] == Nisi.None)
-                    Expected[slot] = nisi;
-                if (Expected.BoundSafeAt(_partners[slot], Nisi.Alpha) == Nisi.None)
-                    Expected[_partners[slot]] = nisi;
-            }
             if (Current[slot] == Nisi.None) // sometimes same nisi is reapplied, which is weird... - also i guess nisi could change in a single frame...
                 ++NumActiveNisi;
             Current[slot] = nisi;
@@ -89,10 +71,7 @@ class P2Nisi : BossComponent
             _ => Nisi.None
         };
         if (judgment != Nisi.None && Raid.TryFindSlot(actor.InstanceID, out var judgmentSlot))
-        {
             Judgment[judgmentSlot] = judgment;
-            Expected[judgmentSlot] = judgment;
-        }
     }
 
     public override void OnStatusLose(Actor actor, ActorStatus status)
@@ -103,20 +82,7 @@ class P2Nisi : BossComponent
             Current[slot] = Nisi.None;
             Expiration[slot] = default;
             --NumActiveNisi;
-
-#if DEBUG
-            if (!Current.Contains(nisi) && ErrorOnExpire)
-                Service.ChatError($"{actor} loses {nisi} without passing!");
-#endif
         }
-    }
-
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        base.OnEventCast(caster, spell);
-
-        if ((AID)spell.Action.ID == AID.Gavel)
-            ErrorOnExpire = false;
     }
 
     public bool IsSameAndNotExpiring(int slot1, int slot2) => Current[slot1] == Current[slot2] && (Expiration[slot1] > WorldState.FutureTime(1) && Expiration[slot2] > WorldState.FutureTime(1) || Judgment[slot1] != Nisi.None && Judgment[slot1] == Judgment[slot2]);
@@ -177,3 +143,6 @@ class P2Nisi : BossComponent
         return -1;
     }
 }
+
+// TODO: full-auto implementation should use "Strat 5" full uptime stacked boss raidplan
+// https://ff14.toolboxgaming.space/?id=599731067479261

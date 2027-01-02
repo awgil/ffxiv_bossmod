@@ -1,6 +1,4 @@
-﻿using Lumina.Excel.Sheets;
-
-namespace BossMod.Shadowbringers.Ultimate.TEA;
+﻿namespace BossMod.Shadowbringers.Ultimate.TEA;
 
 class P4OpticalSight(BossModule module) : Components.StrictUniformStackSpread(module, 6, 6, 4)
 {

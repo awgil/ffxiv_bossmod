@@ -17,11 +17,6 @@ class P3Inception2 : Components.GenericBaitAway
         _nextBait = WorldState.FutureTime(28.5f);
     }
 
-    public override void AddGlobalHints(GlobalHints hints)
-    {
-        hints.Add($"Take order: {string.Join(", ", _takeOrder)}");
-    }
-
     public override void Update()
     {
         CurrentBaits.Clear();

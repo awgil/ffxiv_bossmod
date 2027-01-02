@@ -1,5 +1,3 @@
-using FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
-
 namespace BossMod.Shadowbringers.Ultimate.TEA;
 
 class P3TrueHeart(BossModule module) : BossComponent(module)

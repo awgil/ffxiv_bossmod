@@ -48,6 +48,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             SlotsPerAssignment = Utils.MakeArray(PartyState.MaxPartySize, -1);
     }
 
+#if DEBUG
     readonly uint[] ColorCode = [0xFF0000FF, 0xFF0080FF, 0xFF00FFFF, 0xFF00FF80, 0xFF00FF00, 0xFF80FF00, 0xFFFFFF00, 0xFFFF8000];
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
@@ -69,6 +70,7 @@ class P2BJCCAI : Components.StateMachineComponent<P2BJCCAI.State>
             }
         }
     }
+#endif
 
     public override void AddAIHints(int slot, Actor actor, Assignment assignment, AIHints hints)
     {
